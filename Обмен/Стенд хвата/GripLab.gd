@@ -48,6 +48,14 @@ func rebuild():
   rig.set_bone_pose_rotation(i,t.basis.orthonormalized().get_rotation_quaternion())
   rig.set_bone_pose_scale(i,t.basis.get_scale())
  rig.force_update_all_bone_transforms()
+ for side in ["_l","_r"]:
+  var lower=rig.find_bone("lowerarm"+side)
+  for k in range(1,4):
+   var helper=rig.add_bone("sleeve%d%s"%[k,side])
+   rig.set_bone_parent(helper,rig.get_bone_parent(lower))
+   rig.set_bone_rest(helper,rig.get_bone_rest(lower))
+   rig.reset_bone_pose(helper)
+ rig.force_update_all_bone_transforms()
  pose_arms()
  right=socket("hand_r")
  left=socket("hand_l")
@@ -368,7 +376,10 @@ func update_layers():
    var wrist=bone_p(id)
    var axis=bone_p("lowerarm_"+side).direction_to(wrist)
    var palm=holder.to_global(Vector3.UP*PALM)
-   center=palm-axis*.061
+   # Keep the proximal opening on the forearm during wrist rotation.
+   var opening=wrist-axis*.106
+   axis=opening.direction_to(palm)
+   center=palm-axis*.078
    axes=Basis(Quaternion(Vector3.DOWN,axis))
   elif id.begins_with("thigh_") or id.begins_with("calf_"):
    var end=bone_p(("calf_" if id.begins_with("thigh_") else "foot_")+id.right(1))
@@ -422,6 +433,12 @@ func apply_clip(time:float):
   hit[0].basis=current.inverse()*rot
   hit[0].position=Vector3.UP*PALM-hit[0].basis*hit[1]
   arm("l",palm+offset,facing)
+ for side in ["_l","_r"]:
+  var lower=rig.find_bone("lowerarm"+side)
+  var neutral=rig.get_bone_rest(lower).basis.orthonormalized().get_rotation_quaternion()
+  for k in range(1,4):
+   rig.set_bone_pose_rotation(rig.find_bone("sleeve%d%s"%[k,side]),neutral.slerp(rig.get_bone_pose_rotation(lower),k*.25))
+ rig.force_update_all_bone_transforms()
  for attachment in rig.get_children():
   if attachment is BoneAttachment3D:attachment.transform=rig.get_bone_global_pose(attachment.bone_idx)
  update_layers()

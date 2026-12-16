@@ -48,23 +48,34 @@ static func build(rig:Skeleton3D,covered:bool)->ArrayMesh:
     pos.z=lerpf(lerpf(hip.z,ankle.z,f),pos.z,.64)
     if f<.30 or f>.68:zone=1
   else:
-   var along=clampf(((x-1.68)*.59+(5.98-p.y)*.81)/5.,0.,1.)
-   var sleeve=smoothstep(1.59,2.1,x)*smoothstep(1.4,2.,p.y)
+   var along=clampf(((x-1.68)*.59+(5.98-p.y)*.81)/4.78,0.,1.)
+   var sleeve=smoothstep(1.52,2.05,x)*smoothstep(1.55,2.24,p.y)
    var h=lerpf(waist.y,neck.y,(p.y-.04)/6.7)
    var width=lerpf(.108,shoulder.x/1.82,smoothstep(3.,6.,p.y))
    pos=Vector3(x*width,h,waist.z+(p.z-.18)*.118)
-   var sx=lerpf(shoulder.x,cuff,along)
+   var sx=lerpf(shoulder.x,cuff+(.012 if covered else .049),along)
    var cross_section=(x-1.68)*.81+(p.y-5.98)*.59
-   var sleeve_pos=Vector3(sx,shoulder.y+cross_section*.089,shoulder.z+(p.z-.10-1.52*smoothstep(.48,1.,along))*.091)
+   # Centre each cross section on the rest arm before skinning.
+   var radial=cross_section-(.1+.19*along+.32*smoothstep(.56,1.,along))
+   var depth=p.z-(.16+.31*along+1.30*smoothstep(.62,1.,along))
+   var section=Vector2(radial*.095,depth*.084)
+   var taper=smoothstep(.60,.93,along)
+   var radius=lerpf(.065,.033 if covered else .038,taper)
+   var section_len=section.length()
+   if section_len>.0001:
+    section=section.normalized()*lerpf(section_len,clampf(section_len,radius*.84,radius*1.1),smoothstep(.10,.39,along))
+   var sleeve_pos=Vector3(sx,shoulder.y+section.x,shoulder.z+section.y)
    pos=pos.lerp(sleeve_pos,sleeve)
    if sleeve>.01:
     u="spine_03"
     v="upperarm"+side
     t=sleeve
-    if sx>elbow-.075 and sleeve>.9:
-     u="upperarm"+side
-     v="lowerarm"+side
-     t=smoothstep(elbow-.075,elbow+.075,sx)
+    if sx>elbow-.105 and sleeve>.90:
+     var band=4.*smoothstep(elbow-.105,elbow+.105,sx)
+     var k=mini(3,floori(band))
+     u="upperarm"+side if k==0 else "sleeve%d%s"%[k,side]
+     v="lowerarm"+side if k==3 else "sleeve%d%s"%[k+1,side]
+     t=band-k
    elif p.y<2.8:
     t=smoothstep(.85,2.8,p.y)
    else:
