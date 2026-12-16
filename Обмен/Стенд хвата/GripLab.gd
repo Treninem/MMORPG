@@ -1,5 +1,5 @@
 extends Node3D
-const FILES=["sword_1handed","sword_2handed","dagger","shield_round","shield_square","shield_spikes"]
+const FILES=["sword_1handed","sword_2handed","dagger","shield_round","shield_square","shield_spikes","18-Geometric","19-Heirloom","27-Pattern","9-Floral","20-Leaf","22-Antler","24-Coral","26-Wooden","dagger002"]
 const BODIES=["Male","Female"]
 const REPORT_POSES=["Rest","Walk sample","Attack sample"]
 const COLORS=[Color("c7845e"),Color("89a9cc"),Color("b1aa7d")]
@@ -65,6 +65,8 @@ func _unhandled_key_input(event):
  if not event.pressed or event.echo:return
  if event.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]:
   mode_index=event.physical_keycode-KEY_1
+ elif event.physical_keycode in [KEY_LEFT,KEY_RIGHT]:
+  mode_index=posmod(mode_index+(1 if event.physical_keycode==KEY_RIGHT else -1),FILES.size())
  elif event.physical_keycode==KEY_TAB:
   model_index=(model_index+1)%BODIES.size()
  elif event.physical_keycode==KEY_SPACE:
@@ -117,6 +119,15 @@ func preview_limbs():
 const PALM=.067
 # Uniform scale, local contact, pitch correction, optional secondary contact.
 const PROFILES={
+ "18-Geometric":[.70,Vector3(0,-.14,0),-5.],
+ "19-Heirloom":[.66,Vector3(0,-.17,0),-10.],
+ "27-Pattern":[.81,Vector3(0,-.13,0),-3.],
+ "9-Floral":[.63,Vector3(0,-.23,0),-6.],
+ "20-Leaf":[.74,Vector3(0,-.095,0),0.,Vector3(0,-.27,0)],
+ "22-Antler":[.72,Vector3(-.01,-.065,0),-4.,Vector3(-.01,-.235,0)],
+ "24-Coral":[.83,Vector3(0,-.1,0),-6.,Vector3(0,-.26,0)],
+ "26-Wooden":[.76,Vector3(.007,-.075,0),-3.,Vector3(.007,-.24,0)],
+ "dagger002":[1.9,Vector3(0,-.04,0),9.],
  "sword_1handed":[.56,Vector3(0,-.045,0),-8.],
  "sword_2handed":[.68,Vector3(0,.044,0),0.,Vector3(0,-.154,0)],
  "dagger":[.44,Vector3(0,-.012,0),12.],
@@ -155,10 +166,10 @@ func pose_arms():
  var shoulder=bone_p("upperarm_r")
  var palm=Vector3(shoulder.x-.085,shoulder.y-[.30,.26,.12][pose_index],[.22,.31,.43][pose_index])
  var other=Vector3(-palm.x,palm.y,.24)
- if mode_index==1:
+ if PROFILES[FILES[mode_index]].size()==4:
   palm=Vector3(-.025,shoulder.y-.155,[.257,.285,.35][pose_index])
-  var profile=PROFILES.sword_2handed
-  other=palm+orientation("sword_2handed")*((profile[3]-profile[1])*profile[0])
+  var profile=PROFILES[FILES[mode_index]]
+  other=palm+orientation(FILES[mode_index])*((profile[3]-profile[1])*profile[0])
  arm("r",palm)
  arm("l",other)
 
@@ -167,7 +178,8 @@ func orientation(id:String)->Basis:
 
 func mount(id:String,joint:BoneAttachment3D,anchor:Vector3,rotation_basis:Basis):
  var data=PROFILES[id]
- var model=load("res://assets/"+id+".gltf").instantiate()
+ var source="res://assets/"+id
+ var model=load(source+(".gltf" if id in FILES.slice(0,6) else ".glb")).instantiate()
  model.name="Weapon_"+id
  joint.add_child(model)
  var world_basis=rotation_basis.scaled(Vector3.ONE*data[0])
@@ -177,15 +189,15 @@ func mount(id:String,joint:BoneAttachment3D,anchor:Vector3,rotation_basis:Basis)
 
 func add_items():
  contacts.clear()
- var primary=FILES[mode_index] if mode_index<3 else FILES[0]
+ var primary=FILES[mode_index] if mode_index<3 or mode_index>=6 else FILES[0]
  var item=mount(primary,right,Vector3.UP*PALM,orientation(primary))
- if mode_index==1:
+ if PROFILES[FILES[mode_index]].size()==4:
   var support=PROFILES[primary][3]
   contacts.append([item,support,left,Vector3.UP*PALM])
   sphere(item,support,.025,Color("6ba8e9"))
- elif mode_index==2:
-  mount(primary,left,Vector3.UP*PALM,Basis(Vector3.UP,-.22)*orientation(primary))
- elif mode_index>=3:
+ elif primary in ["dagger","dagger002"]:
+  mount("dagger002" if primary=="dagger" else "dagger",left,Vector3.UP*PALM,Basis(Vector3.UP,-.22)*orientation("dagger002" if primary=="dagger" else "dagger"))
+ elif mode_index in [3,4,5]:
   var forearm=socket("lowerarm_l")
   var id=FILES[mode_index]
   var point=bone_p("lowerarm_l").lerp(bone_p("hand_l"),.62)+Vector3(.048,0,.056)
@@ -236,7 +248,7 @@ func self_test():
     mode_index=equip
     rebuild()
     await get_tree().process_frame
-    var ok=contacts.size()==(1 if equip==0 else 2)
+    var ok=contacts.size()==(1 if equip in [0,6,7,8,9] else 2)
     for check in contacts:
      var err=check[0].to_global(check[1]).distance_to(check[2].to_global(check[3]))
      worst=maxf(worst,err)
@@ -245,7 +257,7 @@ func self_test():
     else:
      print("FAIL ",b," ",pose," ",equip," ",worst)
      fails+=1
-    if "--shots" in OS.get_cmdline_user_args() and pose==2 and equip in [1,3]:
+    if "--shots" in OS.get_cmdline_user_args() and pose==2 and equip in [2,6,10,11,14]:
      await RenderingServer.frame_post_draw
      get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/check%d_%d.png"%[b,equip]))
  print("GRIP_FIXTURE_OK=",count," FAIL=",fails," max_mm=",worst*1000)

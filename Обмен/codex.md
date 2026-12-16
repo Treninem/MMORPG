@@ -30,3 +30,23 @@ Godot 4.7.1. Исходный тест 18/18. После доработки об
 ## Осталось
 
 До требуемого набора недостаёт двух разных одноручных и двух двуручных моделей, второго уникального кинжала и раздельных шлема, нагрудника, перчаток, штанов и сапог. В проверенной папке официального архива их нет. Цветовой вариант не учитывался. Остановлено после первого рабочего прохода.
+
+## Мечи и кинжалы · второй проход
+
+Клавиши ← и → перебирают 15 вариантов, включая перестановку двух разных кинжалов. У мечей 5 профилей с одной точкой и 5 с двумя. Стенд использует статические позы, проверка измеряет совпадение маркеров и креплений.
+
+[CC0 Game Assets, Swordtember 2022](https://opengameart.org/content/30-unique-lowpoly-swords-cc0-swordtember2022). Из архива взяты отдельные модели, Draco распакован в Blender 5.2. [daniloMattos, Simple 3d Dagger](https://opengameart.org/content/simple-3d-dagger) переведён в GLB с текстурами 512 px.
+
+| Модель | Прямой архив | Лицензия | Путь от Обмен |
+|---|---|---|---|
+| 18-Geometric | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/18-Geometric.glb |
+| 19-Heirloom | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/19-Heirloom.glb |
+| 27-Pattern | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/27-Pattern.glb |
+| 9-Floral | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/9-Floral.glb |
+| 20-Leaf | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/20-Leaf.glb |
+| 22-Antler | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/22-Antler.glb |
+| 24-Coral | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/24-Coral.glb |
+| 26-Wooden | [ZIP](https://opengameart.org/sites/default/files/swordtember2022_glb_0.zip) | CC0 | Стенд хвата/assets/26-Wooden.glb |
+| Dagger002 | [ZIP](https://opengameart.org/sites/default/files/dagger002.zip) | CC0 | Стенд хвата/assets/dagger002.glb |
+
+Godot 4.7.1, графический --self-test --shots, 90/90, FAIL=0, максимальная ошибка маркера 0,00036 мм. Изменены GripLab.gd, этот журнал и девять GLB из таблицы. Броня проверяется отдельно.
