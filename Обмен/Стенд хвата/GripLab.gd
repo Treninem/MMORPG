@@ -186,7 +186,9 @@ func arm(side:String,center:Vector3,forward:Vector3=Vector3.BACK):
  var n=delta.normalized()
  var dist=clampf(delta.length(),abs(u-v)+.001,u+v-.001)
  var along=(u*u-v*v+dist*dist)/(2.*dist)
- var pole=Vector3(-.72 if side=="r" else .72,-1.,0.).slide(n).normalized()
+ var lateral=bone_p("upperarm_r").direction_to(bone_p("upperarm_l"))
+ var out=lateral*(-1. if side=="r" else 1.)
+ var pole=(out*1.25+Vector3.DOWN+forward*.42).slide(n).normalized()
  var elbow=a+n*along+pole*sqrt(maxf(0.,u*u-along*along))
  rotate_to(upper,elbow-a)
  rotate_to(lower,wrist-bone_p(lower))
@@ -419,6 +421,11 @@ func apply_clip(time:float):
   var lateral=(primary+offset*.5-body).dot(across)
   primary-=across*(lateral-clampf(lateral,-.095,.095))
   primary+=facing*maxf(0.,.26-(primary+offset-body).dot(facing))
+  var up=bone_p("pelvis").direction_to(bone_p("neck_01"))
+  var shoulders=bone_p("upperarm_l").lerp(bone_p("upperarm_r"),.5)
+  var middle=primary+offset*.5-shoulders
+  primary+=up*maxf(0.,-.235-middle.dot(up))
+  primary+=facing*maxf(0.,.39-middle.dot(facing))
   var wrist=primary-facing*PALM
   for loop in 5:
    for side in ["r","l"]:

@@ -44,12 +44,14 @@ static func build(rig:Skeleton3D,covered:bool)->ArrayMesh:
     v="calf"+side
     t=smoothstep(-.095,.095,knee.y-h)
    if covered:
-    pos.x=lerpf(hip.x,pos.x,.68)
-    pos.z=lerpf(lerpf(hip.z,ankle.z,f),pos.z,.64)
-    if f<.30 or f>.68:zone=1
+    pos.x=lerpf(hip.x,pos.x,.52)
+    pos.z=lerpf(lerpf(hip.z,ankle.z,f),pos.z,.50)
+    if f<.39 or f>.61:zone=1
   else:
    var along=clampf(((x-1.68)*.59+(5.98-p.y)*.81)/4.78,0.,1.)
-   var sleeve=smoothstep(1.52,2.05,x)*smoothstep(1.55,2.24,p.y)
+   # The torso also widens at the waist. Only the shoulder joins the arm.
+   var seam=lerpf(2.40,1.56,smoothstep(3.35,5.25,p.y))
+   var sleeve=smoothstep(seam,seam+.48,x)*smoothstep(1.55,2.24,p.y)
    var h=lerpf(waist.y,neck.y,(p.y-.04)/6.7)
    var width=lerpf(.108,shoulder.x/1.82,smoothstep(3.,6.,p.y))
    pos=Vector3(x*width,h,waist.z+(p.z-.18)*.118)
@@ -59,8 +61,8 @@ static func build(rig:Skeleton3D,covered:bool)->ArrayMesh:
    var radial=cross_section-(.1+.19*along+.32*smoothstep(.56,1.,along))
    var depth=p.z-(.16+.31*along+1.30*smoothstep(.62,1.,along))
    var section=Vector2(radial*.095,depth*.084)
-   var taper=smoothstep(.60,.93,along)
-   var radius=lerpf(.065,.033 if covered else .038,taper)
+   var taper=smoothstep(.52,.81,along)
+   var radius=lerpf(.065,.026 if covered else .038,taper)
    var section_len=section.length()
    if section_len>.0001:
     section=section.normalized()*lerpf(section_len,clampf(section_len,radius*.84,radius*1.1),smoothstep(.10,.39,along))
@@ -82,7 +84,11 @@ static func build(rig:Skeleton3D,covered:bool)->ArrayMesh:
     u="spine_01"
     v="spine_03"
     t=smoothstep(2.8,5.1,p.y)
-   if covered and sleeve<.04 and p.y<5.55:zone=1
+   if covered:
+    # Tuck the collar and cuffs inside the rigid pieces.
+    if sleeve<.1 and (p.y<5.84 or p.y>6.25):zone=1
+    if sleeve<.3:pos.z=lerpf(waist.z,pos.z,.77)
+    if sleeve>.9 and along>.88:zone=1
   pos.x*=signf(p.x)
   verts[i]=pos
   zones.append(zone)
