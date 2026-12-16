@@ -51,6 +51,7 @@ func rebuild():
  axis_marker(right,Color("d89b67"))
  axis_marker(left,Color("6ba8e9"))
  preview_limbs()
+ dress_lab()
  add_items()
  fit_armor()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
@@ -68,6 +69,8 @@ func _unhandled_key_input(event):
   mode_index=event.physical_keycode-KEY_1
  elif event.physical_keycode in [KEY_LEFT,KEY_RIGHT]:
   mode_index=posmod(mode_index+(1 if event.physical_keycode==KEY_RIGHT else -1),FILES.size())
+ elif event.physical_keycode==KEY_C:
+  cloth_on=not cloth_on
  elif event.physical_keycode==KEY_A:
   armor_on=not armor_on
  elif event.physical_keycode==KEY_TAB:
@@ -107,6 +110,8 @@ func preview_limbs():
  ]
  for b in bones:
   if rig.find_bone(b[0])<0 or rig.find_bone(b[1])<0:continue
+  if cloth_on and not armor_on:continue
+  if cloth_on and ("arm" in b[0] or "thigh" in b[0] or "calf" in b[0]):continue
   var x=bone_p(b[0])
   var y=bone_p(b[1])
   var d=y-x
@@ -210,6 +215,19 @@ func add_items():
   var point=bone_p("lowerarm_l").lerp(bone_p("hand_l"),.62)+Vector3(.048,0,.056)
   mount(id,forearm,forearm.to_local(point),Basis(Vector3.UP,.68)*Basis(Vector3.BACK,deg_to_rad(PROFILES[id][2])))
 
+var cloth_on=true
+var cloth_cache={}
+var cloth:MeshInstance3D
+func dress_lab():
+ if not cloth_on:return
+ var key=model_index*2+int(armor_on)
+ if not cloth_cache.has(key):cloth_cache[key]=preload("res://Cloth.gd").build(rig,armor_on)
+ cloth=MeshInstance3D.new()
+ rig.add_child(cloth)
+ cloth.mesh=cloth_cache[key]
+ cloth.skin=rig.create_skin_from_rest_transforms()
+ cloth.skeleton=NodePath("..")
+
 var armor_on=true
 var worn=[]
 var armor_cache={}
@@ -296,10 +314,11 @@ func self_test():
     model_index=b
     pose_index=pose
     mode_index=equip
+    armor_on=not "--cloth" in OS.get_cmdline_user_args()
     rebuild()
     await get_tree().process_frame
     var ok=contacts.size()==(1 if equip in [0,6,7,8,9] else 2)
-    ok=ok and worn.size()==11
+    ok=ok and worn.size()==(11 if armor_on else 0) and cloth.mesh.get_surface_count()==1 and cloth.skin.get_bind_count()==rig.get_bone_count()
     for piece in worn:
      var actual=piece[0].to_global(piece[1])
      var intended=piece[2].to_global(piece[3])
@@ -317,6 +336,6 @@ func self_test():
      fails+=1
     if "--shots" in OS.get_cmdline_user_args() and equip==10:
      await RenderingServer.frame_post_draw
-     get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/armor%d_%d.png"%[b,pose]))
+     get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/layer%d_%d.png"%[b,pose]))
  print("GRIP_FIXTURE_OK=",count," FAIL=",fails," max_mm=",worst*1000)
  get_tree().quit(fails)
