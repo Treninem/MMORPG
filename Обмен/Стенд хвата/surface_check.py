@@ -13,30 +13,31 @@ def audit(path):
             return np.frombuffer(f.read(n*4),dtype)
         def array(width, dtype='<f4'):
             return read(count()*width,dtype).reshape(-1,width)
-        verts=array(3)
-        faces=array(1,'<i4').reshape(-1,3)
-        bones=array(1,'<i4').reshape(-1,4)
-        weights=array(1).reshape(-1,4)
+        meshes={}
         pieces={}
         for _ in range(count()):
             name=f.readline().decode().strip()
             pts=array(3)
             pieces[name]=(pts,np.arange(len(pts)).reshape(-1,3).tolist())
-        n=count()
         writer=csv.writer(report)
         writer.writerow(['pose','mode','frame',*pieces])
-        triangles=faces.tolist()
         cache={}
         rows=[]
         while line:=f.readline():
-            key=read((n+len(pieces))*12).tobytes()
+            mid=struct.unpack('<Q',f.read(8))[0]
+            if mid not in meshes:
+                xyz=array(3)
+                ids=array(1,'<i4').reshape(-1,3)
+                assert len(ids)>0 and np.isfinite(xyz).all()
+                meshes[mid]=(xyz, ids)
+            data=read(len(pieces)*12)
+            key=(mid,data.tobytes())
             if key not in cache:
-                mats=np.frombuffer(key,'<f4').reshape(-1,4,3)
-                transforms=np.einsum('ij,ijkl->ikl',weights,mats[bones])
-                skinned=np.einsum('ij,ijk->ik',verts,transforms[:,:3])+transforms[:,3]
-                tree=BVHTree.FromPolygons(skinned.tolist(),triangles,all_triangles=True)
+                mats=data.reshape(-1,4,3)
+                xyz,ids=meshes[mid]
+                tree=BVHTree.FromPolygons(xyz.tolist(),ids.tolist(),all_triangles=True)
                 result=[]
-                for matrix,(points,ids) in zip(mats[n:],pieces.values()):
+                for matrix,(points,ids) in zip(mats,pieces.values()):
                     mesh=BVHTree.FromPolygons((points@matrix[:3]+matrix[3]).tolist(),ids,all_triangles=True)
                     result.append(len(tree.overlap(mesh)))
                 cache[key]=result
@@ -46,5 +47,9 @@ def audit(path):
         print(path.name,len(rows),'samples',len(cache),'distinct',list(pieces))
         print('frames with contact',np.count_nonzero(rows,axis=0),'peak pairs',np.max(rows,axis=0))
 
+        return bool(np.any(rows))
+
+errors=[]
 for i in range(2):
-    audit(Path(__file__).parent/'.godot'/f'body{i}.bin')
+    errors.append(audit(Path(__file__).parent/'.godot'/f'body{i}.bin'))
+if any(errors):raise RuntimeError('Cloth contacts detected')

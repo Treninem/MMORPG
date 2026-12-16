@@ -21,11 +21,6 @@ func run():
   lab.mode_index=10
   lab.rebuild()
   stream=FileAccess.open("res://.godot/body%d.bin"%b,FileAccess.WRITE)
-  var a=lab.cloth.mesh.surface_get_arrays(0)
-  array(a[Mesh.ARRAY_VERTEX])
-  array(a[Mesh.ARRAY_INDEX])
-  array(a[Mesh.ARRAY_BONES])
-  array(a[Mesh.ARRAY_WEIGHTS])
   stream.store_32(lab.worn.size())
   for piece in lab.worn:
    var points=PackedVector3Array()
@@ -33,7 +28,7 @@ func run():
     points.append_array((piece[0].global_transform.affine_inverse()*m.global_transform)*m.mesh.get_faces())
    stream.store_line(piece[4])
    array(points)
-  stream.store_32(lab.rig.get_bone_count())
+  var exported={}
   for pose in 3:
    lab.pose_index=pose
    for mode in lab.FILES.size():
@@ -42,8 +37,15 @@ func run():
     for f in 13:
      lab.apply_clip(lab.duration*f/12.)
      stream.store_line("%d %d %d"%[pose,mode,f])
-     for i in lab.rig.get_bone_count():
-      matrix(lab.rig.get_bone_global_pose(i)*lab.rig.get_bone_global_rest(i).affine_inverse())
+     # Read the actual CPU-fitted mesh that is passed to the renderer.
+     var shown=lab.cloth.mesh
+     var id=shown.get_instance_id()
+     stream.store_64(id)
+     if not exported.has(id):
+      var arrays=shown.surface_get_arrays(0)
+      array(lab.cloth.global_transform*arrays[Mesh.ARRAY_VERTEX])
+      array(arrays[Mesh.ARRAY_INDEX])
+      exported[id]=true
      for piece in lab.worn:matrix(piece[0].global_transform)
     await process_frame
   stream.close()

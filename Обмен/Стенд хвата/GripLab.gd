@@ -65,6 +65,10 @@ func rebuild():
  dress_lab()
  add_items()
  fit_armor()
+ layer_fit=null
+ if armor_on and cloth_on:
+  layer_fit=preload("res://LayerFit.gd").new(rig,cloth.mesh,worn)
+  cloth.skeleton=NodePath("")
  grip_basis=contacts[0][0].basis
  prepare_clip()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
@@ -235,6 +239,8 @@ func add_items():
   var point=bone_p("lowerarm_l").lerp(bone_p("hand_l"),.62)+Vector3(.048,0,.056)
   mount(id,forearm,forearm.to_local(point),Basis(Vector3.UP,.68)*Basis(Vector3.BACK,deg_to_rad(PROFILES[id][2])))
 
+var layer_fit
+var layer_cache={}
 var cloth_on=true
 var cloth_cache={}
 var cloth:MeshInstance3D
@@ -284,8 +290,8 @@ func fit_armor():
   var palm=bone_p("hand_"+side)
   var elbow=bone_p("lowerarm_"+side)
   var down=Vector3.DOWN
-  wear("thigh_"+side,"thigh_"+side,hip.lerp(knee,.5),Vector3(.188,hip.distance_to(knee)+.055,.212),Basis(Quaternion(down,hip.direction_to(knee))))
-  wear("shin_"+side,"calf_"+side,knee.lerp(foot,.5),Vector3(.17,knee.distance_to(foot)+.075,.19),Basis(Quaternion(down,knee.direction_to(foot))))
+  wear("thigh_"+side,"thigh_"+side,hip.lerp(knee,.5),Vector3(.188,hip.distance_to(knee)-.022,.212),Basis(Quaternion(down,hip.direction_to(knee))))
+  wear("shin_"+side,"calf_"+side,knee.lerp(foot,.5),Vector3(.17,knee.distance_to(foot)-.018,.19),Basis(Quaternion(down,knee.direction_to(foot))))
   wear("boot_"+side,"foot_"+side,Vector3(foot.x,.073,foot.z+.062),Vector3(.156,.146,.31))
   var axis=elbow.direction_to(palm)
   wear("glove_"+side,"hand_"+side,palm+Vector3.BACK*PALM-axis*.061,Vector3(.115,.258,.115),Basis(Quaternion(down,axis)))
@@ -449,6 +455,8 @@ func apply_clip(time:float):
  for attachment in rig.get_children():
   if attachment is BoneAttachment3D:attachment.transform=rig.get_bone_global_pose(attachment.bone_idx)
  update_layers()
+ if layer_fit:
+  cloth.mesh=layer_fit.pose(rig,layer_cache)
  for part in segments:
   var x=bone_p(part[1])
   var y=bone_p(part[2])
@@ -458,7 +466,7 @@ func apply_clip(time:float):
 func _process(dt):
  if testing or paused or duration<=0:return
  clock_time=fmod(clock_time+dt,duration)
- apply_clip(clock_time)
+ apply_clip(floor(clock_time*30.)/30.)
 
 func self_test():
  armor_on=true
