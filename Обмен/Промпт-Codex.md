@@ -10,3 +10,5 @@
 Запуск стенда из корня: `godot --headless --path "Обмен/Стенд хвата" --editor --import`, затем `godot --headless --path "Обмен/Стенд хвата" -- --self-test`. Если стенда не видно, `git fetch origin`, затем `git restore --source=origin/main -- "Обмен/Стенд хвата"`. Стенд проверяет крепления и позы, не заменяет финальную игровую анимацию.
 
 Подходящие страницы для точечного добора (проверяй лицензию конкретной загрузки): [двуручный меч](https://stuffin3d.com/en/model/medieval-longsword), [рунный меч](https://stuffin3d.com/en/model/runic-fantasy-sword), [рукавицы](https://stuffin3d.com/en/model/knight-gauntlets), [нагрудник](https://stuffin3d.com/en/model/knight-breastplate). Сохраняй прямую ссылку на архив или файл в своём реестре.
+
+Три CC0-щита KayKit уже лежат в `Обмен/Стенд хвата/assets/`: `shield_round.gltf`, `shield_square.gltf`, `shield_spikes.gltf`. Каждый самодостаточен: геометрия и текстура встроены. Не скачивай повторно; их крепление остаётся твоей задачей.
