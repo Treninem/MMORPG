@@ -123,7 +123,7 @@ func refresh_quick(b,i):
  var id=quick[i]
  b.tooltip_text="" if id=="" else items[id][0]
  if id!="":
-  preview(b,items[id][1],2,2,34,34)
+  inventory_preview(b,id,2,2,34,34)
   b.move_child(b.get_child(-1),0)
 func drag_quick(_at,i):
  return quick[i] if quick[i]!="" else null
@@ -267,13 +267,13 @@ func confirm():
  btn(window,"Да",40,140,200,50,world.action.bind(4))
  btn(window,"Отмена",300,140,200,50,close)
 const InvTheme=preload("res://Код/СумкаТема.gd")
-const INV_SERIF=preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf")
+const INV_SERIF=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
 var bag_page=0
 func inv_center(p,s,x,y,w,h,sz=18):
  var o=label(p,s,x,y,w,h,sz)
  o.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  return o
-const BAG_TITLE=preload("res://Ресурсы игры/Интерфейс/PlayfairDisplay_700Bold.ttf")
+const BAG_TITLE=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
 const BAG_BODY=preload("res://Ресурсы игры/Интерфейс/Jost_400Regular.ttf")
 const BAG_EMPHASIS=preload("res://Ресурсы игры/Интерфейс/Jost_700Bold.ttf")
 func bag_btn(p,s,x,y,w,h,action,sz=18):
@@ -330,7 +330,7 @@ func inventory():
  var tones=[Color("b75353"),Color("5485b5"),Color("85a794"),Color("d4a266"),Color("a9a2c2")]
  for i in names.size():
   var y=228+i*63
-  inv_emblem(window,["✚","◈","⬡","╱","➤"][i],57,y+4,42,tones[i])
+  inv_emblem(window,["life","mana","armor","damage","speed"][i],57,y+4,42,tones[i])
   bag_label(window,names[i],112,y-1,199,22,17)
   bag_label(window,stats_text[i],112,y+22,199,27,23).add_theme_color_override("font_color",tones[i].lightened(.38))
  bag_btn(window,"Все параметры  ›",54,555,218,37,stats,16)
@@ -344,7 +344,7 @@ func inventory():
   var b=inv_slot(window,x,y,66,63,Color("3c5664"),use.bind(id) if not id.is_empty() else Callable())
   b.set_drag_forwarding(drag_quick.bind(i),can_quick,drop_inv_quick.bind(i))
   if not id.is_empty():
-   preview(b,items[id][1],9,8,50,45)
+   inventory_preview(b,id,9,8,50,45)
    b.tooltip_text=items[id][0]
    bag_label(b,str(amount(id)),39,37,23,21,17)
   bag_label(b,key(i+11),4,2,27,18,14).add_theme_color_override("font_color",gold)
@@ -359,7 +359,7 @@ func inventory():
   var active=not id.is_empty()
   var b=inv_slot(window,x,y,114,113,Color("647e59") if i<5 else Color("ad8651"),inspect_item.bind(id) if active else Callable())
   if active:
-   preview(b,items[id][1],8,8,98,97)
+   inventory_preview(b,id,8,8,98,97)
    b.tooltip_text=items[id][0]+" · ПКМ: снять"
    b.gui_input.connect(right_click.bind(id))
   else:
@@ -416,6 +416,15 @@ func inventory():
   bag_btn(bag,"›",630,648,38,37,move_bag_page.bind(1)).disabled=bag_page>=pages-1
  bag_label(window,"ЛКМ · сведения    /    ПКМ · надеть, снять или использовать",1178,986,688,44,16).add_theme_color_override("font_color",Color("c4b391"))
 func inventory_preview(p,id,x,y,w,h):
+ var art=preload("res://Код/ИконкиПредметов.gd").get_icon(id)
+ if art:
+  var card=TextureRect.new()
+  card.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+  card.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+  card.mouse_filter=MOUSE_FILTER_IGNORE
+  card.texture=art
+  put(p,card,x,y,w,h)
+  return
  if id not in ["book_path","book_skill"]:
   preview(p,items[id][1],x,y,w,h)
   return
@@ -443,13 +452,16 @@ func inv_slot(p,x,y,w,h,c,action):
  node.add_theme_stylebox_override("pressed",InvTheme.slot(w,h,c,1))
  node.add_theme_stylebox_override("disabled",InvTheme.slot(w,h,c,2))
  return node
-func inv_emblem(p,glyph,x,y,w,c):
- var o=put(p,Control.new(),x,y,w,w)
- o.mouse_filter=MOUSE_FILTER_IGNORE
- o.draw.connect(func():
-  o.draw_circle(Vector2.ONE*w*.5,w*.46,Color("171a1c"))
-  o.draw_arc(Vector2.ONE*w*.5,w*.45,0.,TAU,32,c,1.8,true))
- inv_center(o,glyph,0,0,w,w,25).add_theme_color_override("font_color",c.lightened(.3))
+const STAT_ART="res://Ресурсы игры/Интерфейс/Знаки/"
+var stat_art:Dictionary={}
+func inv_emblem(p,key,x,y,w,c):
+ var icon=TextureRect.new()
+ icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+ icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ icon.mouse_filter=MOUSE_FILTER_IGNORE
+ if not stat_art.has(key):stat_art[key]=load(STAT_ART+key+".svg")
+ icon.texture=stat_art[key]
+ put(p,icon,x,y,w,w)
 func draw_inventory_ground(o):
  o.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,o.size),false)
  for i in 38:
@@ -462,7 +474,7 @@ func draw_inventory_ground(o):
  o.draw_set_transform(Vector2.ZERO)
  o.draw_texture(InvTheme.dais(),Vector2(335,825))
  for pad in [12.,20.]:
-  o.draw_rect(Rect2(Vector2.ONE*pad,o.size-Vector2.ONE*pad*2.),Color("735936") if pad==12. else Color("332e2b"),false,1.)
+  o.draw_rect(Rect2(Vector2.ONE*pad,o.size-Vector2.ONE*pad*2.),Color("8582a5") if pad==12. else Color("3b3948"),false,1.)
  for side in [-1,1]:
   var x=960+side*923
   for side_y in [-1,1]:
@@ -541,12 +553,12 @@ func stats_view():
  close()
  mode="K"
  window=panel_at(self,365,86,1190,907)
- window.add_theme_stylebox_override("panel",skin(Color("181619"),gold))
+ window.add_theme_stylebox_override("panel",skin(Color("181619"),Color("8582a5")))
  var leather=put(window,Control.new(),2,2,1186,903)
  leather.mouse_filter=MOUSE_FILTER_IGNORE
  leather.draw.connect(func():
   leather.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,leather.size),false)
-  leather.draw_rect(Rect2(Vector2(8,8),leather.size-Vector2(16,16)),Color("735936"),false,1.))
+  leather.draw_rect(Rect2(Vector2(8,8),leather.size-Vector2(16,16)),Color("57536c"),false,1.))
  var h=label(window,"Характеристики",43,29,505,54,38)
  h.add_theme_font_override("font",INV_SERIF)
  h.add_theme_color_override("font_color",pale)
@@ -567,7 +579,7 @@ func stats_view():
   var row=panel_at(window,43,y,1102,74)
   row.mouse_filter=MOUSE_FILTER_IGNORE
   row.add_theme_stylebox_override("panel",skin(Color("151519").lerp(tone,.095 if k%2==0 else .058),Color("675440")))
-  inv_emblem(row,["╱","➤","✦","♥","»","◆"][i],21,16,42,tone)
+  inv_emblem(row,["strength","agility","intellect","endurance","speed","luck"][i],21,16,42,tone)
   label(row,ATTR_NAMES[i],76,4,244,36,24).add_theme_color_override("font_color",pale)
   label(row,ATTR_HINTS[i],76,39,556,28,18).add_theme_color_override("font_color",tone.lightened(.20))
   inv_center(row,str(world.total_attr(i)),637,9,117,54,25)
@@ -654,7 +666,7 @@ func tree():
  banner.mouse_filter=MOUSE_FILTER_IGNORE
  var title=label(window,"ДРЕВО НАВЫКОВ",0,29,1920,60,46)
  title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- title.add_theme_font_override("font",preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf"))
+ title.add_theme_font_override("font",BAG_TITLE)
  var sub=label(window,Profiles.NAMES[Profiles.index(world.class_id)]+"  ·  УРОВЕНЬ "+str(world.level)+"  ·  1 000 УЗЛОВ / "+str(preload("res://Код/Ветви.gd").LIVE_COUNT)+" РАБОЧИХ",0,100,1920,30,18)
  sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  btn(window,"Закрыть  ×",1720,43,161,46,close)

@@ -23,24 +23,25 @@ static func grain(w:int,h:int,count:int,seed_value:int,alpha:float) -> String:
 static func slot(w:int,h:int,tone:Color,state:int) -> StyleBoxTexture:
  var id="%d:%d:%s:%d"%[w,h,tone.to_html(),state]
  if styles.has(id):return styles[id]
- var metal=tone.lerp(Color("967951"),.58)
- if state==1:metal=metal.lerp(Color("f0c283"),.55)
- if state==2:metal=Color("64543d")
+ var metal=Color("8582a5").lerp(tone,.14)
+ if state==1:metal=metal.lerp(Color("a7a4c6"),.45)
+ if state==2:metal=Color("59576e")
  var top=metal.lightened(.24).to_html(false)
  var base=metal.darkened(.50).to_html(false)
- var core_color=Color("2a201a").lerp(tone,.18)
- if state==2:core_color=Color("151414")
+ var core_color=Color("222030").lerp(tone,.12)
+ if state==2:core_color=Color("13121a")
  if state==1:core_color=core_color.lightened(.11)
  var core=core_color.to_html(false)
- var body='<defs><linearGradient id="m" x2="0" y2="100%%"><stop stop-color="#29231e"/><stop offset=".18" stop-color="#%s"/><stop offset=".49" stop-color="#%s"/><stop offset=".79" stop-color="#%s"/><stop offset="1" stop-color="#383026"/></linearGradient><radialGradient id="l"><stop stop-color="#%s"/><stop offset="1" stop-color="#100f10"/></radialGradient></defs>'%[top,base,top,core]
+ var body='<defs><linearGradient id="m" x2="0" y2="100%%"><stop stop-color="#252430"/><stop offset=".18" stop-color="#%s"/><stop offset=".49" stop-color="#%s"/><stop offset=".79" stop-color="#%s"/><stop offset="1" stop-color="#38364a"/></linearGradient><radialGradient id="l"><stop stop-color="#%s"/><stop offset="1" stop-color="#100f10"/></radialGradient></defs>'%[top,base,top,core]
  body+='<rect x="1" y="2" width="%d" height="%d" rx="8" fill="#060708"/><rect x="2" y="1" width="%d" height="%d" rx="7" fill="url(#m)" stroke="#%s"/><rect x="6" y="5" width="%d" height="%d" rx="4" fill="url(#l)" stroke="#100d0b" stroke-width="2"/><rect x="8" y="7" width="%d" height="%d" rx="3" fill="none" stroke="#%s" stroke-opacity=".4"/>'%[w-2,h-2,w-4,h-4,base,w-12,h-11,w-16,h-15,top]
  # Restrict hammered texture to the rim; artwork sits on uncluttered stone.
  body+='<clipPath id="rim"><path d="M2 3H%dV%dH2Z M11 11V%dH%dV11Z" fill-rule="evenodd" clip-rule="evenodd"/></clipPath><g clip-path="url(#rim)">%s</g>'%[w-2,h-2,h-10,w-10,grain(w-4,h-4,int(w*h*.06),723,.19)]
+ body+='<rect x="10" y="9" width="%d" height="%d" rx="3" fill="none" stroke="#a29eba" stroke-opacity=".27"/>'%[w-20,h-18]
  if state!=2:
   var lip=metal.lightened(.33 if state==1 else .12).to_html(false)
   body+='<path d="M12 5H%dM6 12V%d" fill="none" stroke="#%s" stroke-opacity="%.2f" stroke-linecap="round"/>'%[w-12,h-13,lip,.93 if state==1 else .68]
  if state==1:
-  body+='<rect x="4" y="3" width="%d" height="%d" rx="6" fill="none" stroke="#e8bd7c" stroke-opacity=".86" stroke-width="1.5"/>'%[w-8,h-7]
+  body+='<rect x="4" y="3" width="%d" height="%d" rx="6" fill="none" stroke="#a9a7ce" stroke-opacity=".86" stroke-width="1.5"/>'%[w-8,h-7]
  for x in [9,w-9]:
   for y in ([8,h-8] if state!=2 else [8]):
    body+='<circle cx="%d" cy="%d" r="2.4" fill="#100c0b"/><circle cx="%d" cy="%d" r="1.6" fill="#%s"/><circle cx="%.1f" cy="%.1f" r=".65" fill="#ead5ad" opacity=".8"/>'%[x,y+1,x,y,base,x-.5,y-.5]
@@ -81,14 +82,15 @@ static func button(w:int,h:int,state:String)->StyleBoxTexture:
  var id="button:%d:%d:%s"%[w,h,state]
  if styles.has(id):return styles[id]
  var colors={
-  "normal":["63513e","413329","2d221c","985f3e"],
-  "hover":["95724d","63492e","40301e","cc9e5e"],
-  "pressed":["38291c","523b25","79552f","b57b45"],
-  "disabled":["866439","58402a","41301f","d4a465"],
-  "focus":["00000000","00000000","00000000","d4a465"]}[state]
+  "normal":["58566d","312f43","1e1d2b","8582a5"],
+  "hover":["75738c","464359","2c293d","a5a2c2"],
+  "pressed":["272536","38364c","54516e","aaa6c1"],
+  "disabled":["59566e","403d54","2e2b3d","9894b1"],
+  "focus":["00000000","00000000","00000000","a29eba"]}[state]
  var body='<defs><linearGradient id="b" x2="0" y2="100%%"><stop stop-color="#%s"/><stop offset=".35" stop-color="#%s"/><stop offset="1" stop-color="#%s"/></linearGradient></defs>'%[colors[0],colors[1],colors[2]]
  body+='<rect x="1" y="1" width="%d" height="%d" rx="6" fill="url(#b)" stroke="#%s"/>'%[w-2,h-3,colors[3]]
  if state!="focus":
+  body+='<rect x="5" y="4" width="%d" height="%d" rx="3" fill="none" stroke="#a29eba" stroke-opacity=".35"/>'%[w-10,h-9]
   body+='<path d="M7 4h%d" stroke="#ffe0a2" stroke-opacity=".24"/><path d="M6 %dh%d" stroke="#160e0a" stroke-opacity=".76" stroke-width="2"/>'%[w-14,h-6,w-12]
   body+=grain(w-2,h-2,int(w*h*.028),551,.13)
  var box=StyleBoxTexture.new()
