@@ -552,7 +552,10 @@ func stats_view():
  h.add_theme_color_override("font_color",pale)
  label(window,"Уровень %d   ·   Каждый новый уровень даёт 3 очка"%world.level,46,87,640,31,20)
  var available:int=world.points-stats_used()
- label(window,"ДОСТУПНО:  %d / %d"%[available,world.points],838,89,320,31,21).add_theme_color_override("font_color",gold)
+ var points_card=panel_at(window,805,83,337,48)
+ points_card.add_theme_stylebox_override("panel",skin(Color("211a14"),Color("8b6d44")))
+ label(points_card,"ОЧКИ: %d ИЗ %d СВОБОДНО"%[available,world.points],14,1,307,27,20).add_theme_color_override("font_color",gold)
+ label(points_card,"Распределено: %d"%stats_used(),14,23,307,23,15).add_theme_color_override("font_color",Color("bedd9d") if stats_used()>0 else pale)
  btn(window,"×",1093,34,48,44,close,25)
  label(window,"ПАРАМЕТР",119,138,354,31,17).add_theme_color_override("font_color",gold)
  inv_center(window,"СЕЙЧАС",680,138,117,31,17).add_theme_color_override("font_color",gold)
@@ -570,6 +573,11 @@ func stats_view():
   inv_center(row,str(world.total_attr(i)),637,9,117,54,25)
   inv_center(row,"→",747,9,22,54,20).add_theme_color_override("font_color",gold)
   inv_center(row,str(world.total_attr(i)+draft[i]),759,9,107,54,25).add_theme_color_override("font_color",Color("bedd9d") if draft[i]>0 else pale)
+  if draft[i]>0:
+   var delta=panel_at(row,869,22,44,28)
+   delta.mouse_filter=MOUSE_FILTER_IGNORE
+   delta.add_theme_stylebox_override("panel",skin(Color("263021"),Color("758451")))
+   inv_center(delta,"+"+str(draft[i]),0,0,44,28,17).add_theme_color_override("font_color",Color("cbe4ae"))
   btn(row,"−",917,13,57,48,inc.bind(i,-1),26).disabled=draft[i]<=0
   btn(row,"+",986,13,57,48,inc.bind(i,1),26).disabled=available<=0
  var summary=panel_at(window,43,683,1102,124)

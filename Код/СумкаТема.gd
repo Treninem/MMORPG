@@ -28,12 +28,21 @@ static func slot(w:int,h:int,tone:Color,state:int) -> StyleBoxTexture:
  if state==2:metal=Color("64543d")
  var top=metal.lightened(.24).to_html(false)
  var base=metal.darkened(.50).to_html(false)
- var core=Color("201813").lerp(tone,.14).to_html(false)
+ var core_color=Color("2a201a").lerp(tone,.18)
+ if state==2:core_color=Color("151414")
+ if state==1:core_color=core_color.lightened(.11)
+ var core=core_color.to_html(false)
  var body='<defs><linearGradient id="m" x2="0" y2="100%%"><stop stop-color="#29231e"/><stop offset=".18" stop-color="#%s"/><stop offset=".49" stop-color="#%s"/><stop offset=".79" stop-color="#%s"/><stop offset="1" stop-color="#383026"/></linearGradient><radialGradient id="l"><stop stop-color="#%s"/><stop offset="1" stop-color="#100f10"/></radialGradient></defs>'%[top,base,top,core]
  body+='<rect x="1" y="2" width="%d" height="%d" rx="8" fill="#060708"/><rect x="2" y="1" width="%d" height="%d" rx="7" fill="url(#m)" stroke="#%s"/><rect x="6" y="5" width="%d" height="%d" rx="4" fill="url(#l)" stroke="#100d0b" stroke-width="2"/><rect x="8" y="7" width="%d" height="%d" rx="3" fill="none" stroke="#%s" stroke-opacity=".4"/>'%[w-2,h-2,w-4,h-4,base,w-12,h-11,w-16,h-15,top]
- body+=grain(w-4,h-4,int(w*h*.06),723,.17)
+ # Restrict hammered texture to the rim; artwork sits on uncluttered stone.
+ body+='<clipPath id="rim"><path d="M2 3H%dV%dH2Z M11 11V%dH%dV11Z" fill-rule="evenodd" clip-rule="evenodd"/></clipPath><g clip-path="url(#rim)">%s</g>'%[w-2,h-2,h-10,w-10,grain(w-4,h-4,int(w*h*.06),723,.19)]
+ if state!=2:
+  var lip=metal.lightened(.33 if state==1 else .12).to_html(false)
+  body+='<path d="M12 5H%dM6 12V%d" fill="none" stroke="#%s" stroke-opacity="%.2f" stroke-linecap="round"/>'%[w-12,h-13,lip,.93 if state==1 else .68]
+ if state==1:
+  body+='<rect x="4" y="3" width="%d" height="%d" rx="6" fill="none" stroke="#e8bd7c" stroke-opacity=".86" stroke-width="1.5"/>'%[w-8,h-7]
  for x in [9,w-9]:
-  for y in [8,h-8]:
+  for y in ([8,h-8] if state!=2 else [8]):
    body+='<circle cx="%d" cy="%d" r="2.4" fill="#100c0b"/><circle cx="%d" cy="%d" r="1.6" fill="#%s"/><circle cx="%.1f" cy="%.1f" r=".65" fill="#ead5ad" opacity=".8"/>'%[x,y+1,x,y,base,x-.5,y-.5]
  var box=StyleBoxTexture.new()
  box.texture=texture(w,h,body)
