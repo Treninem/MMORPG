@@ -1,2 +1,6 @@
 *.import
 assets/shield_*_knight_texture.png
+# Copies extracted from the embedded GLB textures by Godot
+assets/[0-9]*-*_*.png
+assets/dagger002_dagger_*.png
+assets/armor/glove_?_Image_*.png

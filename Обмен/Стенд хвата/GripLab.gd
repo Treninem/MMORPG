@@ -52,6 +52,7 @@ func rebuild():
  axis_marker(left,Color("6ba8e9"))
  preview_limbs()
  add_items()
+ fit_armor()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
 func socket(name:String)->BoneAttachment3D:
  var a=BoneAttachment3D.new()
@@ -67,6 +68,8 @@ func _unhandled_key_input(event):
   mode_index=event.physical_keycode-KEY_1
  elif event.physical_keycode in [KEY_LEFT,KEY_RIGHT]:
   mode_index=posmod(mode_index+(1 if event.physical_keycode==KEY_RIGHT else -1),FILES.size())
+ elif event.physical_keycode==KEY_A:
+  armor_on=not armor_on
  elif event.physical_keycode==KEY_TAB:
   model_index=(model_index+1)%BODIES.size()
  elif event.physical_keycode==KEY_SPACE:
@@ -88,7 +91,7 @@ func sphere(parent:Node3D,p:Vector3,r:float,c:Color):
  parent.add_child(i)
  i.position=p
 func axis_marker(a:BoneAttachment3D,c:Color):
- sphere(a,Vector3.UP*PALM,.034,c)
+ if not armor_on:sphere(a,Vector3.UP*PALM,.034,c)
 func bone_p(key:String)->Vector3:
  var i=rig.find_bone(key)
  return rig.to_global(rig.get_bone_global_pose(i).origin)
@@ -110,12 +113,16 @@ func preview_limbs():
   if d.length()<.015:continue
   var i=MeshInstance3D.new()
   var m=CylinderMesh.new()
-  m.top_radius=b[2]*.73;m.bottom_radius=b[2];m.height=d.length()
+  var hidden_layer=armor_on and not ("arm" in b[0] or "arm" in b[1])
+  var radius=b[2]*(.63 if hidden_layer else 1.)
+  m.top_radius=radius*.73
+  m.bottom_radius=radius
+  m.height=d.length()
   i.mesh=m
   i.material_override=material(Color("59687a"))
   manikin.add_child(i)
   i.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,d.normalized())),(x+y)*.5)
- sphere(manikin,bone_p("Head")+Vector3.UP*.075,.11,Color("788596"))
+ sphere(manikin,bone_p("Head")+Vector3.UP*.075,.085 if armor_on else .11,Color("788596"))
 const PALM=.067
 # Uniform scale, local contact, pitch correction, optional secondary contact.
 const PROFILES={
@@ -194,7 +201,7 @@ func add_items():
  if PROFILES[FILES[mode_index]].size()==4:
   var support=PROFILES[primary][3]
   contacts.append([item,support,left,Vector3.UP*PALM])
-  sphere(item,support,.025,Color("6ba8e9"))
+  if not armor_on:sphere(item,support,.025,Color("6ba8e9"))
  elif primary in ["dagger","dagger002"]:
   mount("dagger002" if primary=="dagger" else "dagger",left,Vector3.UP*PALM,Basis(Vector3.UP,-.22)*orientation("dagger002" if primary=="dagger" else "dagger"))
  elif mode_index in [3,4,5]:
@@ -203,13 +210,55 @@ func add_items():
   var point=bone_p("lowerarm_l").lerp(bone_p("hand_l"),.62)+Vector3(.048,0,.056)
   mount(id,forearm,forearm.to_local(point),Basis(Vector3.UP,.68)*Basis(Vector3.BACK,deg_to_rad(PROFILES[id][2])))
 
+var armor_on=true
+var worn=[]
+var armor_cache={}
+func wear(id:String,bone:String,center:Vector3,size:Vector3,axes:Basis=Basis.IDENTITY):
+ var holder=socket(bone)
+ if not armor_cache.has(id):armor_cache[id]=load("res://assets/armor/"+id+".glb")
+ var part=armor_cache[id].instantiate()
+ holder.add_child(part)
+ var bounds=AABB()
+ for mesh in part.find_children("*","MeshInstance3D",true,false):
+  var box=(part.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
+  bounds=box if not bounds.has_volume() else bounds.merge(box)
+ if not bounds.has_volume():
+  push_error("Empty armor: "+id)
+  return
+ var basis=axes*Basis.from_scale(size/bounds.size)
+ part.global_transform=Transform3D(basis,center-basis*bounds.get_center())
+ worn.append([part,bounds.get_center(),holder,holder.to_local(center),bone])
+
+func fit_armor():
+ worn.clear()
+ if not armor_on:return
+ var waist=bone_p("pelvis")
+ var neck=bone_p("neck_01")
+ var width=bone_p("upperarm_l").distance_to(bone_p("upperarm_r"))
+ var chest_width=clampf(width+.075,.40,.49)
+ wear("helm","Head",bone_p("Head")+Vector3.UP*.075,Vector3(.34,.32,.28))
+ wear("chest","spine_03",waist.lerp(neck,.49),Vector3(chest_width,(neck.y-waist.y)*1.17,.35))
+ wear("belt","pelvis",waist-Vector3.UP*.032,Vector3(.43,.235,.355))
+ for side in ["l","r"]:
+  var foot=bone_p("foot_"+side)
+  var knee=bone_p("calf_"+side)
+  var hip=bone_p("thigh_"+side)
+  var palm=bone_p("hand_"+side)
+  var elbow=bone_p("lowerarm_"+side)
+  var down=Vector3.DOWN
+  wear("thigh_"+side,"thigh_"+side,hip.lerp(knee,.5),Vector3(.188,hip.distance_to(knee)+.055,.212),Basis(Quaternion(down,hip.direction_to(knee))))
+  wear("shin_"+side,"calf_"+side,knee.lerp(foot,.5),Vector3(.17,knee.distance_to(foot)+.075,.19),Basis(Quaternion(down,knee.direction_to(foot))))
+  wear("boot_"+side,"foot_"+side,Vector3(foot.x,.073,foot.z+.062),Vector3(.156,.146,.31))
+  var axis=elbow.direction_to(palm)
+  wear("glove_"+side,"hand_"+side,palm+Vector3.BACK*PALM-axis*.061,Vector3(.115,.258,.115),Basis(Quaternion(down,axis)))
+
 func setup_stage():
  var camera=Camera3D.new()
  camera.projection=Camera3D.PROJECTION_ORTHOGONAL
- camera.size=2.75
+ camera.size=3.12
  add_child(camera)
  camera.position=Vector3(2.4,1.55,3.8)
- camera.look_at(Vector3(0.,.93,0.))
+ camera.look_at(Vector3(0.,1.16,0.))
  camera.current=true
  var sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-50.,-34.,0.)
@@ -237,6 +286,7 @@ func setup_stage():
  title.add_theme_constant_override("outline_size",5)
  overlay.add_child(title)
 func self_test():
+ armor_on=true
  var fails=0
  var count=0
  var worst=0.
@@ -249,6 +299,14 @@ func self_test():
     rebuild()
     await get_tree().process_frame
     var ok=contacts.size()==(1 if equip in [0,6,7,8,9] else 2)
+    ok=ok and worn.size()==11
+    for piece in worn:
+     var actual=piece[0].to_global(piece[1])
+     var intended=piece[2].to_global(piece[3])
+     var joint=bone_p(piece[4])
+     var reach=.36 if piece[4].begins_with("spine") else .29
+     ok=ok and actual.distance_to(joint)<reach
+     ok=ok and actual.is_finite() and actual.distance_to(intended)<.002 and piece[2].bone_name==piece[4]
     for check in contacts:
      var err=check[0].to_global(check[1]).distance_to(check[2].to_global(check[3]))
      worst=maxf(worst,err)
@@ -257,8 +315,8 @@ func self_test():
     else:
      print("FAIL ",b," ",pose," ",equip," ",worst)
      fails+=1
-    if "--shots" in OS.get_cmdline_user_args() and pose==2 and equip in [2,6,10,11,14]:
+    if "--shots" in OS.get_cmdline_user_args() and equip==10:
      await RenderingServer.frame_post_draw
-     get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/check%d_%d.png"%[b,equip]))
+     get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/armor%d_%d.png"%[b,pose]))
  print("GRIP_FIXTURE_OK=",count," FAIL=",fails," max_mm=",worst*1000)
  get_tree().quit(fails)
