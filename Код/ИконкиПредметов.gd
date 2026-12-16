@@ -5,9 +5,11 @@ const IDS=["health","mana","bread","meat","herb","ore","sword","blade","staff","
 static var cache:Dictionary={}
 
 static func get_icon(id:String)->Texture2D:
- if id not in IDS:return null
+ if id.length()>64 or not id.is_valid_identifier():return null
  if not cache.has(id):
   var source=ART+id+".webp"
   if not ResourceLoader.exists(source):source=ART+id+".svg"
-  cache[id]=load(source) if ResourceLoader.exists(source) else null
+  if not ResourceLoader.exists(source):return null
+  if cache.size()>=256:cache.erase(cache.keys()[0])
+  cache[id]=load(source)
  return cache[id]
