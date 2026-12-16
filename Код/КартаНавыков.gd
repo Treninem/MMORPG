@@ -13,6 +13,7 @@ const ZONES=[Color("8ca9df"),Color("96af81"),Color("dcac5c"),Color("a999dc"),Col
 const ORIGIN=Vector2(960,540)
 var world
 var selected=-1
+var focused_requirement: int=-1
 var hovered=-1
 var sector=-1
 var over_sector=-1
@@ -34,12 +35,22 @@ func pos(id:int)->Vector2:
  return ORIGIN+shift+(Vector2.ZERO if id<0 else Branches.NODE[id][0])*zoom
 func radius(id:int)->float:
  return (29. if id<6 else 25. if Branches.HYBRIDS.has(id) else 19. if Branches.NODE[id][6] else 10.)*zoom
+func focus_node(id:int, requirement:=true):
+ if not Branches.NODE.has(id):return
+ focused_requirement=id if requirement else -1
+ zoom=clampf(zoom,.9,1.35)
+ # Keep the target outside the right-hand card, header and HUD.
+ shift=Vector2(790.,520.)-ORIGIN-Branches.NODE[id][0]*zoom
+ sector=-1
+ queue_redraw()
 func reset():
+ focused_requirement=-1
  zoom=ZOOM_DEFAULT
  shift=Vector2.ZERO
  sector=-1
  queue_redraw()
 func overview():
+ focused_requirement=-1
  zoom=FAR
  shift=Vector2.ZERO
  sector=-1
@@ -241,6 +252,7 @@ func _draw():
   draw_line(aa,bb,Color("79bdd6"),maxf(1.2,2.*zoom),true)
  for id in Branches.NODE:
   if is_in_view(pos(id)):node_art(id)
+ if focused_requirement>=0:draw_requirement_marker(focused_requirement)
  var c=pos(-1)
  var rr=68.*zoom
  if not is_in_view(c):return
@@ -352,6 +364,22 @@ func line_between(a:int,b:int):
  if zoom>.65:draw_polyline(pts,Color(.035,.023,.02,.72),maxf(2.4,4.*zoom),true)
  draw_polyline(pts,c,maxf(.79,(2.7 if acquired else 1.25)*zoom),true)
  if acquired and zoom>.65:draw_polyline(pts,Color("ffe5a0"),maxf(.75,zoom),true)
+func draw_requirement_marker(id:int):
+ var at=pos(id)
+ if not is_in_view(at):return
+ var r=radius(id)+9.*zoom
+ var cyan=Color("9dd5ea")
+ for i in 4:
+  var start=i*TAU/4.+.16
+  draw_arc(at,r,start,start+TAU/4.-.32,14,Color(.02,.07,.09,.9),5.,true)
+  draw_arc(at,r,start,start+TAU/4.-.32,14,cyan,2.1,true)
+ var caption="ТРЕБУЕТСЯ ДЛЯ СТЫКА"
+ var at_label=at+Vector2(0.,-r-7.)
+ var w=Serif.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+ var rect=Rect2(at_label-Vector2(w*.5+9.,19.),Vector2(w+18.,24.))
+ draw_rect(rect,Color("111923"))
+ draw_rect(rect,Color("4f788a"),false,1.)
+ title_at(at_label,caption,16,cyan)
 func node_art(id:int):
  var p=pos(id)
  var r=radius(id)

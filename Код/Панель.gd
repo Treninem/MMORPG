@@ -416,6 +416,10 @@ func inventory():
   bag_btn(bag,"›",630,648,38,37,move_bag_page.bind(1)).disabled=bag_page>=pages-1
  bag_label(window,"ЛКМ · сведения    /    ПКМ · надеть, снять или использовать",1178,986,688,44,16).add_theme_color_override("font_color",Color("c4b391"))
 func inventory_preview(p,id,x,y,w,h):
+ # Match the scene equipped on the character; preview renders the item only once.
+ if Profiles.WEAPONS.has(id):
+  preview(p,Profiles.WEAPONS[id].path,x,y,w,h,false,{},true)
+  return
  var art=preload("res://Код/ИконкиПредметов.gd").get_icon(id)
  if art:
   var card=TextureRect.new()
@@ -613,9 +617,17 @@ func stats_view():
   var before:String=card[3]%card[1]
   var after:String=card[3]%card[2]
   inv_center(summary,before+" → "+after if after!=before else before,x,71,181,35,20).add_theme_color_override("font_color",Color("bedd9d") if after!=before else pale)
- label(window,"Изменения вступят в силу после применения.",46,837,640,38,19)
+ var allocated:=stats_used()
+ var note:="Очки не потрачены. Изменения можно сбросить." if allocated>0 else "Выбери характеристики кнопками +."
+ if world.points==0:note="Нет свободных очков. Получи новый уровень."
+ label(window,note,46,837,495,38,17)
+ btn(window,"Сбросить",552,831,168,53,reset_stats_draft,21).disabled=allocated==0
  btn(window,"Отмена",735,831,175,53,close,21)
- btn(window,"Применить",925,831,220,53,commit,22).disabled=stats_used()==0
+ btn(window,"Применить",925,831,220,53,commit,22).disabled=allocated==0
+func reset_stats_draft():
+ if mode!="K" or stats_used()==0:return
+ draft=[0,0,0,0,0,0]
+ stats_view()
 func inc(i,v):
  if mode!="K" or i<0 or i>=draft.size():return
  if draft[i]+v>=0 and (v<0 or stats_used()<world.points):draft[i]+=v
@@ -695,10 +707,12 @@ func overview_tree():
  skill_board.overview()
  update_tree_card()
 func choose_skill(i):
+ skill_board.focused_requirement=-1
  selected_sector=-1
  selected=i
  update_tree_card()
 func choose_sector(i:int):
+ skill_board.focused_requirement=-1
  selected=-1
  selected_sector=i
  update_tree_card()
@@ -792,7 +806,9 @@ func render_hybrid(data,branches):
  var planned=not branches.is_live(selected)
  var n:int=data.sectors.size()
  var caption="СТЫК "+["","","ДВУХ","ТРЁХ","ЧЕТЫРЁХ"][n]+" НАПРАВЛЕНИЙ"
- label(card,caption,19,12,395,28,16).add_theme_color_override("font_color",gold)
+ label(card,caption,19,12,296,28,16).add_theme_color_override("font_color",gold)
+ var back=btn(card,"К стыку",316,9,86,30,skill_board.focus_node.bind(selected,false),14)
+ back.tooltip_text="Показать выбранный стык на дереве"
  label(card,data.name,19,44,327,39,26).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  add_catalog_badge(card,selected,351,40)
  var intro=label(card,data.effect,19,87,387,154,17)
@@ -812,12 +828,17 @@ func render_hybrid(data,branches):
   var state="✓" if met else "○"
   var heading=label(card,state+"  "+branches.SECTORS[c]+" · "+rank,19,292+60*i,387,25,17)
   heading.add_theme_color_override("font_color",Color("a4c391") if met else Color("d3b88a"))
-  var prereq=label(card,"Нужен узел: "+name,41,317+60*i,365,25,15)
+  var prereq=label(card,"Нужен узел: "+name,41,317+60*i,270,25,15)
   prereq.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+  var jump=btn(card,"К узлу",320,314+60*i,82,30,skill_board.focus_node.bind(anchor),13)
+  jump.tooltip_text="Показать узел «"+name+"» на дереве"
  var y=293+60*n
  for id in data.get("requires",[]):
   var present:bool=world.learned_skill(id)
-  label(card,("✓  " if present else "○  ")+"Стык: "+branches.HYBRIDS[id].name,19,y,387,24,16)
+  var prereq_name:String=branches.HYBRIDS[id].name
+  label(card,("✓  " if present else "○  ")+"Стык: "+prereq_name,19,y,292,24,16).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+  var jump=btn(card,"К узлу",320,y-1,82,24,skill_board.focus_node.bind(id),13)
+  jump.tooltip_text="Показать стык «"+prereq_name+"» на дереве"
   y+=25
  if planned:return
  if world.learned_skill(selected):

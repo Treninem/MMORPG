@@ -44,7 +44,7 @@ func clear(o):
  for n in o.get_children():
   o.remove_child(n)
   n.queue_free()
-func preview(parent,path,x,y,w,h,character=false,look:Dictionary={}):
+func preview(parent,path,x,y,w,h,character=false,look:Dictionary={},weapon_preview=false):
  var con=put(parent,SubViewportContainer.new(),x,y,w,h)
  var v=SubViewport.new()
  v.own_world_3d=true
@@ -92,14 +92,20 @@ func preview(parent,path,x,y,w,h,character=false,look:Dictionary={}):
  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
  cam.size=radius
  cam.position=center+Vector3(.32,.08,1.3)*radius if character else center+Vector3(.9,.65,1.3)*radius
+ if weapon_preview:
+  # View the widest face of the actual mesh without altering its materials.
+  var face=Vector3.RIGHT if bounds.size.x<bounds.size.z else Vector3.BACK
+  cam.position=center+(face+Vector3.UP*.10+face.cross(Vector3.UP)*.16)*radius*1.65
+  cam.size=radius*.94
  cam.look_at(center)
+ if weapon_preview:cam.rotate_object_local(Vector3.BACK,deg_to_rad(30.))
  var light=DirectionalLight3D.new()
  light.rotation_degrees=Vector3(-42,30,0)
  v.add_child(light)
  var env=Environment.new()
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color=Color.WHITE
- env.ambient_light_energy=.55
+ env.ambient_light_energy=.74 if weapon_preview and "Sword_Bronze" in path else .55
  cam.environment=env
  if not character:
   var bounce=DirectionalLight3D.new()
@@ -107,6 +113,10 @@ func preview(parent,path,x,y,w,h,character=false,look:Dictionary={}):
   bounce.light_energy=.45
   bounce.rotation_degrees=Vector3(-24,135,0)
   v.add_child(bounce)
+  if weapon_preview:
+   bounce.global_transform=cam.global_transform
+   bounce.light_color=Color("fff1d2")
+   bounce.light_energy=3.0 if "Sword_Bronze" in path else .30
  if character:
   con.gui_input.connect(func(e):
    if e is InputEventMouseMotion and e.button_mask&1:root.rotate_y(e.relative.x*.012))
