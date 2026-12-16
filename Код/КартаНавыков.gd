@@ -205,6 +205,20 @@ func sector_silhouette(c:Vector2,index:int,active:bool):
  if symbol:
   var r=23.*zoom
   draw_texture_rect(symbol,Rect2(c-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color.WHITE if active else Color(.86,.86,.86,1.))
+func draw_art_origin(c:Vector2)->bool:
+ var plate=engraving_texture("origin_plate")
+ if plate==null:return false
+ var r=85.*zoom
+ var bounds=Rect2(c-Vector2.ONE*r,Vector2.ONE*r*2.)
+ draw_circle(c+Vector2(0,2.4)*zoom,82.*zoom,Color(.02,.012,.008,.28),true,-1.,true)
+ draw_texture_rect(plate,bounds,false)
+ for i in world.sectors:
+  var highlight=engraving_texture("origin_lit_%d"%i)
+  if highlight:draw_texture_rect(highlight,bounds,false)
+ if over_sector>=0 and zoom>.52:
+  var a=-PI*.5+over_sector*TAU/6.
+  draw_arc(c,67.8*zoom,a-PI/6.+.05,a+PI/6.-.05,22,Color("d9b677"),1.15*zoom,true)
+ return true
 func _draw():
  if not is_instance_valid(world):return
  frame_art()
@@ -228,58 +242,59 @@ func _draw():
  var c=pos(-1)
  var rr=68.*zoom
  if not is_in_view(c):return
- for k in [16.,10.,6.]:
-  draw_circle(c,rr+k*zoom,Color(.02,.01,.015,.32),true,-1.,true)
- draw_circle(c,rr+5.*zoom,Color("241a1a"),true,-1.,true)
- draw_circle(c,rr+8.*zoom,Color("2a1c17"),true,-1.,true)
- draw_circle(c,rr+4.8*zoom,Color("684325"),true,-1.,true)
- draw_circle(c,rr,Color("171313"),true,-1.,true)
- if zoom>.48:
-  metal_rim(c,rr+8.*zoom,true)
-  metal_rim(c,rr+4.9*zoom,false)
-  for n in 72:
-   var radial=Vector2.from_angle(n*TAU/72.)
-   draw_line(c+radial*(rr+1.5*zoom),c+radial*(rr+4.4*zoom),Color("c69a5e") if n%6==0 else Color("523621"),.95*zoom,true)
- for i in 6:
-  var theta=-PI*.5+i*TAU/6.
-  var pts=PackedVector2Array([c])
-  for j in 17:
-   var edge=theta-PI/6.+PI/3.*float(j)/16.
-   pts.append(c+Vector2.from_angle(edge)*(rr-3.*zoom))
-  var tint=ZONES[i]
-  var on:bool=i in world.sectors
-  var color=Color("2b1d17").lerp(Color("ac6328") if on else tint,.68 if on else .22 if over_sector==i or sector==i else .10)
-  draw_colored_polygon(pts,color)
-  if on and zoom>.56:
-   var glint=PackedVector2Array([c])
-   for v in range(1,pts.size()):glint.append(c+(pts[v]-c)*.81)
-   draw_colored_polygon(glint,Color(.91,.62,.24,.13))
-   draw_arc(c,rr-8.*zoom,theta-PI/6.+.05,theta+PI/6.-.05,21,Color("e2ad5c"),1.1*zoom,true)
-  var separator=Vector2.from_angle(theta-PI/6.)*rr
-  draw_line(c,c+separator,Color("26160e"),3.7*zoom,true)
-  draw_line(c,c+separator,BRASS,1.3*zoom,true)
-  if on:draw_arc(c,rr-1.*zoom,theta-PI/6.+.025,theta+PI/6.-.025,16,LIT,3.8*zoom,true)
-  var d=Vector2.from_angle(theta)
-  var center=c+d*rr*.65
+ if not draw_art_origin(c):
+  for k in [16.,10.,6.]:
+   draw_circle(c,rr+k*zoom,Color(.02,.01,.015,.32),true,-1.,true)
+  draw_circle(c,rr+5.*zoom,Color("241a1a"),true,-1.,true)
+  draw_circle(c,rr+8.*zoom,Color("2a1c17"),true,-1.,true)
+  draw_circle(c,rr+4.8*zoom,Color("684325"),true,-1.,true)
+  draw_circle(c,rr,Color("171313"),true,-1.,true)
   if zoom>.48:
-   var color_light=Color(.99,.69,.30,.15) if on else Color(.82,.71,.56,.05)
-   for ray in range(-2,3):
-    var end=Vector2.from_angle(theta+ray*.117)
-    draw_line(c+end*22.*zoom,c+end*59.*zoom,color_light,.85*zoom,true)
-   sector_silhouette(center,i,on)
-   var crown=c+Vector2.from_angle(theta-PI/6.)*rr
-   var tangent=(crown-c).orthogonal().normalized()
-   var out=(crown-c).normalized()
-   var jewel=PackedVector2Array([crown+out*14.*zoom,crown+tangent*4.*zoom,crown-out*7.*zoom,crown-tangent*4.*zoom])
-   draw_colored_polygon(jewel,Color("a87a49"))
-   draw_line(jewel[3],jewel[0],Color("edc793"),1.0*zoom,true)
-   draw_line(jewel[0],jewel[1],Color("534230"),1.4*zoom,true)
-  else:
-   draw_circle(center,3.8*zoom,LIT if on else Color("837363"),true,-1.,true)
- metal_rim(c,rr,true)
- draw_circle(c,13.4*zoom,Color("331f15"),true,-1.,true)
- metal_rim(c,12.6*zoom,true)
- glyph(c,7.*zoom,7,LIT)
+   metal_rim(c,rr+8.*zoom,true)
+   metal_rim(c,rr+4.9*zoom,false)
+   for n in 72:
+    var radial=Vector2.from_angle(n*TAU/72.)
+    draw_line(c+radial*(rr+1.5*zoom),c+radial*(rr+4.4*zoom),Color("c69a5e") if n%6==0 else Color("523621"),.95*zoom,true)
+  for i in 6:
+   var theta=-PI*.5+i*TAU/6.
+   var pts=PackedVector2Array([c])
+   for j in 17:
+    var edge=theta-PI/6.+PI/3.*float(j)/16.
+    pts.append(c+Vector2.from_angle(edge)*(rr-3.*zoom))
+   var tint=ZONES[i]
+   var on:bool=i in world.sectors
+   var color=Color("2b1d17").lerp(Color("ac6328") if on else tint,.68 if on else .22 if over_sector==i or sector==i else .10)
+   draw_colored_polygon(pts,color)
+   if on and zoom>.56:
+    var glint=PackedVector2Array([c])
+    for v in range(1,pts.size()):glint.append(c+(pts[v]-c)*.81)
+    draw_colored_polygon(glint,Color(.91,.62,.24,.13))
+    draw_arc(c,rr-8.*zoom,theta-PI/6.+.05,theta+PI/6.-.05,21,Color("e2ad5c"),1.1*zoom,true)
+   var separator=Vector2.from_angle(theta-PI/6.)*rr
+   draw_line(c,c+separator,Color("26160e"),3.7*zoom,true)
+   draw_line(c,c+separator,BRASS,1.3*zoom,true)
+   if on:draw_arc(c,rr-1.*zoom,theta-PI/6.+.025,theta+PI/6.-.025,16,LIT,3.8*zoom,true)
+   var d=Vector2.from_angle(theta)
+   var center=c+d*rr*.65
+   if zoom>.48:
+    var color_light=Color(.99,.69,.30,.15) if on else Color(.82,.71,.56,.05)
+    for ray in range(-2,3):
+     var end=Vector2.from_angle(theta+ray*.117)
+     draw_line(c+end*22.*zoom,c+end*59.*zoom,color_light,.85*zoom,true)
+    sector_silhouette(center,i,on)
+    var crown=c+Vector2.from_angle(theta-PI/6.)*rr
+    var tangent=(crown-c).orthogonal().normalized()
+    var out=(crown-c).normalized()
+    var jewel=PackedVector2Array([crown+out*14.*zoom,crown+tangent*4.*zoom,crown-out*7.*zoom,crown-tangent*4.*zoom])
+    draw_colored_polygon(jewel,Color("a87a49"))
+    draw_line(jewel[3],jewel[0],Color("edc793"),1.0*zoom,true)
+    draw_line(jewel[0],jewel[1],Color("534230"),1.4*zoom,true)
+   else:
+    draw_circle(center,3.8*zoom,LIT if on else Color("837363"),true,-1.,true)
+  metal_rim(c,rr,true)
+  draw_circle(c,13.4*zoom,Color("331f15"),true,-1.,true)
+  metal_rim(c,12.6*zoom,true)
+  glyph(c,7.*zoom,7,LIT)
  if over_sector>=0 and zoom>.55:
   var caption:String=Branches.SECTORS[over_sector]
   var w=Serif.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
