@@ -1,5 +1,5 @@
 extends Node3D
-const FILES=["sword_1handed","sword_2handed","dagger"]
+const FILES=["sword_1handed","sword_2handed","dagger","shield_round","shield_square","shield_spikes"]
 const BODIES=["Male","Female"]
 const REPORT_POSES=["Rest","Walk sample","Attack sample"]
 const COLORS=[Color("c7845e"),Color("89a9cc"),Color("b1aa7d")]
@@ -44,19 +44,15 @@ func rebuild():
   rig.set_bone_pose_position(i,t.origin)
   rig.set_bone_pose_rotation(i,t.basis.orthonormalized().get_rotation_quaternion())
   rig.set_bone_pose_scale(i,t.basis.get_scale())
- if pose_index>0:
-  bend("upperarm_r",Vector3.RIGHT,-.36 if pose_index==1 else -.82)
-  bend("lowerarm_r",Vector3.BACK,.28 if pose_index==1 else .58)
-  bend("upperarm_l",Vector3.RIGHT,.24 if pose_index==1 else -.61)
-  bend("lowerarm_l",Vector3.BACK,-.25 if pose_index==1 else -.53)
  rig.force_update_all_bone_transforms()
+ pose_arms()
  right=socket("hand_r")
  left=socket("hand_l")
  axis_marker(right,Color("d89b67"))
  axis_marker(left,Color("6ba8e9"))
  preview_limbs()
  add_items()
- title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
+ title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
 func socket(name:String)->BoneAttachment3D:
  var a=BoneAttachment3D.new()
  rig.add_child(a)
@@ -67,7 +63,7 @@ func bend(name:String,axis:Vector3,angle:float):
  if i>=0:rig.set_bone_pose_rotation(i,rig.get_bone_pose_rotation(i)*Quaternion(axis,angle))
 func _unhandled_key_input(event):
  if not event.pressed or event.echo:return
- if event.physical_keycode in [KEY_1,KEY_2,KEY_3]:
+ if event.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]:
   mode_index=event.physical_keycode-KEY_1
  elif event.physical_keycode==KEY_TAB:
   model_index=(model_index+1)%BODIES.size()
@@ -90,7 +86,7 @@ func sphere(parent:Node3D,p:Vector3,r:float,c:Color):
  parent.add_child(i)
  i.position=p
 func axis_marker(a:BoneAttachment3D,c:Color):
- sphere(a,Vector3.ZERO,.05,c)
+ sphere(a,Vector3.UP*PALM,.034,c)
 func bone_p(key:String)->Vector3:
  var i=rig.find_bone(key)
  return rig.to_global(rig.get_bone_global_pose(i).origin)
@@ -118,23 +114,83 @@ func preview_limbs():
   manikin.add_child(i)
   i.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,d.normalized())),(x+y)*.5)
  sphere(manikin,bone_p("Head")+Vector3.UP*.075,.11,Color("788596"))
-func fit_asset(id:String,parent:Node3D,deg:float,mult:float)->Node3D:
+const PALM=.067
+# Uniform scale, local contact, pitch correction, optional secondary contact.
+const PROFILES={
+ "sword_1handed":[.56,Vector3(0,-.045,0),-8.],
+ "sword_2handed":[.68,Vector3(0,.044,0),0.,Vector3(0,-.154,0)],
+ "dagger":[.44,Vector3(0,-.012,0),12.],
+ "shield_round":[.57,Vector3(0,0,-.115),0.],
+ "shield_square":[.61,Vector3(0,.015,-.115),-4.],
+ "shield_spikes":[.54,Vector3(0,-.02,-.115),5.]
+}
+var contacts=[]
+func rotate_to(key:String,dir:Vector3):
+ var i=rig.find_bone(key)
+ var old=rig.get_bone_global_pose(i).basis.orthonormalized()
+ var parent=rig.get_bone_global_pose(rig.get_bone_parent(i)).basis.orthonormalized()
+ var rot=Basis(Quaternion(old.y,dir.normalized()))*old
+ rig.set_bone_pose_rotation(i,(parent.inverse()*rot).orthonormalized().get_rotation_quaternion())
+ rig.force_update_all_bone_transforms()
+
+func arm(side:String,center:Vector3):
+ var upper="upperarm_"+side
+ var lower="lowerarm_"+side
+ var hand="hand_"+side
+ var a=bone_p(upper)
+ var u=a.distance_to(bone_p(lower))
+ var v=bone_p(lower).distance_to(bone_p(hand))
+ var wrist=center-Vector3.BACK*PALM
+ var delta=wrist-a
+ var n=delta.normalized()
+ var dist=clampf(delta.length(),abs(u-v)+.001,u+v-.001)
+ var along=(u*u-v*v+dist*dist)/(2.*dist)
+ var pole=Vector3(-.72 if side=="r" else .72,-1.,0.).slide(n).normalized()
+ var elbow=a+n*along+pole*sqrt(maxf(0.,u*u-along*along))
+ rotate_to(upper,elbow-a)
+ rotate_to(lower,wrist-bone_p(lower))
+ rotate_to(hand,Vector3.BACK)
+
+func pose_arms():
+ var shoulder=bone_p("upperarm_r")
+ var palm=Vector3(shoulder.x-.085,shoulder.y-[.30,.26,.12][pose_index],[.22,.31,.43][pose_index])
+ var other=Vector3(-palm.x,palm.y,.24)
+ if mode_index==1:
+  palm=Vector3(-.025,shoulder.y-.155,[.257,.285,.35][pose_index])
+  var profile=PROFILES.sword_2handed
+  other=palm+orientation("sword_2handed")*((profile[3]-profile[1])*profile[0])
+ arm("r",palm)
+ arm("l",other)
+
+func orientation(id:String)->Basis:
+ return Basis(Vector3.RIGHT,deg_to_rad([24.,43.,73.][pose_index]+PROFILES[id][2]))
+
+func mount(id:String,joint:BoneAttachment3D,anchor:Vector3,rotation_basis:Basis):
+ var data=PROFILES[id]
  var model=load("res://assets/"+id+".gltf").instantiate()
  model.name="Weapon_"+id
- parent.add_child(model)
- model.rotation_degrees.x=deg
- model.scale=Vector3.ONE*mult
+ joint.add_child(model)
+ var world_basis=rotation_basis.scaled(Vector3.ONE*data[0])
+ model.global_transform=Transform3D(world_basis,joint.to_global(anchor)-world_basis*data[1])
+ contacts.append([model,data[1],joint,anchor])
  return model
+
 func add_items():
- # This is the iteration-zero reference, not a play-ready two-handed/dual-wield implementation.
- # Two-handed mode exposes the support contact marker so the Codex task can align the left arm.
- if mode_index==0:fit_asset("sword_1handed",right,-90.,.56)
- elif mode_index==1:
-  var s=fit_asset("sword_2handed",right,-90.,.68)
-  sphere(s,Vector3(0,.27,0),.055,Color("6ba8e9"))
- else:
-  fit_asset("dagger",right,-90.,.48)
-  fit_asset("dagger",left,-90.,.48)
+ contacts.clear()
+ var primary=FILES[mode_index] if mode_index<3 else FILES[0]
+ var item=mount(primary,right,Vector3.UP*PALM,orientation(primary))
+ if mode_index==1:
+  var support=PROFILES[primary][3]
+  contacts.append([item,support,left,Vector3.UP*PALM])
+  sphere(item,support,.025,Color("6ba8e9"))
+ elif mode_index==2:
+  mount(primary,left,Vector3.UP*PALM,Basis(Vector3.UP,-.22)*orientation(primary))
+ elif mode_index>=3:
+  var forearm=socket("lowerarm_l")
+  var id=FILES[mode_index]
+  var point=bone_p("lowerarm_l").lerp(bone_p("hand_l"),.62)+Vector3(.048,0,.056)
+  mount(id,forearm,forearm.to_local(point),Basis(Vector3.UP,.68)*Basis(Vector3.BACK,deg_to_rad(PROFILES[id][2])))
+
 func setup_stage():
  var camera=Camera3D.new()
  camera.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -169,16 +225,28 @@ func setup_stage():
  title.add_theme_constant_override("outline_size",5)
  overlay.add_child(title)
 func self_test():
- var count=0
  var fails=0
+ var count=0
+ var worst=0.
  for b in 2:
   for pose in 3:
-   for equip in 3:
-    model_index=b;pose_index=pose;mode_index=equip
+   for equip in FILES.size():
+    model_index=b
+    pose_index=pose
+    mode_index=equip
     rebuild()
-    var located=rig.find_bone("hand_r")>=0 and rig.find_bone("hand_l")>=0
-    var intended=right.has_node("Weapon_"+FILES[equip]) and left.has_node("Weapon_dagger")== (equip==2)
-    if located and intended:count+=1
-    else:fails+=1
- print("GRIP_FIXTURE_OK=",count,"  FAIL=",fails,"  (rig and attachment smoke test; not grip validation)")
+    await get_tree().process_frame
+    var ok=contacts.size()==(1 if equip==0 else 2)
+    for check in contacts:
+     var err=check[0].to_global(check[1]).distance_to(check[2].to_global(check[3]))
+     worst=maxf(worst,err)
+     ok=ok and err<.002 and check[0].is_inside_tree() and check[2].bone_idx>=0
+    if ok:count+=1
+    else:
+     print("FAIL ",b," ",pose," ",equip," ",worst)
+     fails+=1
+    if "--shots" in OS.get_cmdline_user_args() and pose==2 and equip in [1,3]:
+     await RenderingServer.frame_post_draw
+     get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/check%d_%d.png"%[b,equip]))
+ print("GRIP_FIXTURE_OK=",count," FAIL=",fails," max_mm=",worst*1000)
  get_tree().quit(fails)
