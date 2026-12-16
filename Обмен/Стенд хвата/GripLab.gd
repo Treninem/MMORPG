@@ -1,7 +1,7 @@
 extends Node3D
 const FILES=["sword_1handed","sword_2handed","dagger","shield_round","shield_square","shield_spikes","18-Geometric","19-Heirloom","27-Pattern","9-Floral","20-Leaf","22-Antler","24-Coral","26-Wooden","dagger002"]
 const BODIES=["Male","Female"]
-const REPORT_POSES=["Rest","Walk sample","Attack sample"]
+const REPORT_POSES=["Sword_Idle","Walk_Loop","Sword_Attack"]
 const COLORS=[Color("c7845e"),Color("89a9cc"),Color("b1aa7d")]
 var rig:Skeleton3D
 var table:Dictionary
@@ -27,6 +27,9 @@ func scalar(t:Array,i:int)->Vector3:
 func unpack(t:Array)->Transform3D:
  return Transform3D(Basis(scalar(t,0),scalar(t,3),scalar(t,6)),scalar(t,9))
 func rebuild():
+ segments.clear()
+ contacts.clear()
+ head_marker=null
  for node in [manikin,gear]:
   for n in node.get_children():
    node.remove_child(n)
@@ -54,6 +57,8 @@ func rebuild():
  dress_lab()
  add_items()
  fit_armor()
+ grip_basis=contacts[0][0].basis
+ prepare_clip()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
 func socket(name:String)->BoneAttachment3D:
  var a=BoneAttachment3D.new()
@@ -69,6 +74,9 @@ func _unhandled_key_input(event):
   mode_index=event.physical_keycode-KEY_1
  elif event.physical_keycode in [KEY_LEFT,KEY_RIGHT]:
   mode_index=posmod(mode_index+(1 if event.physical_keycode==KEY_RIGHT else -1),FILES.size())
+ elif event.physical_keycode==KEY_P:
+  paused=not paused
+  return
  elif event.physical_keycode==KEY_C:
   cloth_on=not cloth_on
  elif event.physical_keycode==KEY_A:
@@ -126,8 +134,10 @@ func preview_limbs():
   i.mesh=m
   i.material_override=material(Color("59687a"))
   manikin.add_child(i)
+  segments.append([i,b[0],b[1]])
   i.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,d.normalized())),(x+y)*.5)
  sphere(manikin,bone_p("Head")+Vector3.UP*.075,.085 if armor_on else .11,Color("788596"))
+ head_marker=manikin.get_child(-1)
 const PALM=.067
 # Uniform scale, local contact, pitch correction, optional secondary contact.
 const PROFILES={
@@ -156,14 +166,14 @@ func rotate_to(key:String,dir:Vector3):
  rig.set_bone_pose_rotation(i,(parent.inverse()*rot).orthonormalized().get_rotation_quaternion())
  rig.force_update_all_bone_transforms()
 
-func arm(side:String,center:Vector3):
+func arm(side:String,center:Vector3,forward:Vector3=Vector3.BACK):
  var upper="upperarm_"+side
  var lower="lowerarm_"+side
  var hand="hand_"+side
  var a=bone_p(upper)
  var u=a.distance_to(bone_p(lower))
  var v=bone_p(lower).distance_to(bone_p(hand))
- var wrist=center-Vector3.BACK*PALM
+ var wrist=center-forward*PALM
  var delta=wrist-a
  var n=delta.normalized()
  var dist=clampf(delta.length(),abs(u-v)+.001,u+v-.001)
@@ -172,7 +182,7 @@ func arm(side:String,center:Vector3):
  var elbow=a+n*along+pole*sqrt(maxf(0.,u*u-along*along))
  rotate_to(upper,elbow-a)
  rotate_to(lower,wrist-bone_p(lower))
- rotate_to(hand,Vector3.BACK)
+ rotate_to(hand,forward)
 
 func pose_arms():
  var shoulder=bone_p("upperarm_r")
@@ -245,7 +255,7 @@ func wear(id:String,bone:String,center:Vector3,size:Vector3,axes:Basis=Basis.IDE
   return
  var basis=axes*Basis.from_scale(size/bounds.size)
  part.global_transform=Transform3D(basis,center-basis*bounds.get_center())
- worn.append([part,bounds.get_center(),holder,holder.to_local(center),bone])
+ worn.append([part,bounds.get_center(),holder,holder.to_local(center),bone,basis.get_scale(),holder.global_basis.inverse()*axes])
 
 func fit_armor():
  worn.clear()
@@ -303,6 +313,129 @@ func setup_stage():
  title.add_theme_font_size_override("font_size",19)
  title.add_theme_constant_override("outline_size",5)
  overlay.add_child(title)
+var clips=JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/UAL.json"))
+var clock_time=0.
+var paused=false
+var testing="--self-test" in OS.get_cmdline_user_args()
+var tracks=[]
+var duration=0.
+var head_marker:Node3D
+var samples=0
+var grip_basis:Basis
+var segments=[]
+
+func prepare_clip():
+ tracks.clear()
+ duration=0.
+ clock_time=0.
+ for data in clips[REPORT_POSES[pose_index]]:
+  var i=rig.find_bone(data[0])
+  if i<0:continue
+  var times=PackedFloat32Array(data[2])
+  duration=maxf(duration,times[-1])
+  var keys=[]
+  for k in data[3]:
+   if k.size()==4:
+    var r=data[1]
+    var rest_q=Quaternion(r[0],r[1],r[2],r[3]).normalized()
+    var q=Quaternion(k[0],k[1],k[2],k[3]).normalized()
+    var target=rig.get_bone_rest(i).basis.orthonormalized().get_rotation_quaternion()
+    keys.append((target*rest_q.inverse()*q).normalized())
+   else:keys.append(rig.get_bone_rest(i).origin+scalar(k,0)-scalar(data[1],0))
+  tracks.append([i,times,keys])
+ apply_clip(0.)
+
+func update_layers():
+ var hip=bone_p("pelvis")
+ var neck=bone_p("neck_01")
+ var up=hip.direction_to(neck)
+ var lateral=bone_p("upperarm_r").direction_to(bone_p("upperarm_l"))
+ var front=lateral.cross(up).normalized()
+ var frame=Basis(up.cross(front),up,front)
+ for piece in worn:
+  var id=piece[4]
+  var holder=piece[2]
+  var part=piece[0]
+  var center:Vector3
+  var axes=frame
+  if id=="spine_03":
+   center=hip.lerp(neck,.49)
+  elif id=="Head":
+   center=bone_p(id)+neck.direction_to(bone_p(id))*.075
+   axes=holder.global_basis*piece[6]
+  elif id.begins_with("hand_"):
+   var side=id.right(1)
+   var wrist=bone_p(id)
+   var axis=bone_p("lowerarm_"+side).direction_to(wrist)
+   var palm=holder.to_global(Vector3.UP*PALM)
+   center=palm-axis*.061
+   axes=Basis(Quaternion(Vector3.DOWN,axis))
+  elif id.begins_with("thigh_") or id.begins_with("calf_"):
+   var end=bone_p(("calf_" if id.begins_with("thigh_") else "foot_")+id.right(1))
+   var direction=bone_p(id).direction_to(end)
+   center=bone_p(id).lerp(end,.5)
+   var across=front.cross(direction).normalized()
+   axes=Basis(across,-direction,across.cross(-direction))
+  else:continue
+  var basis=axes*Basis.from_scale(piece[5])
+  part.global_transform=Transform3D(basis,center-basis*piece[1])
+  piece[3]=holder.to_local(center)
+
+func apply_clip(time:float):
+ for track in tracks:
+  var times:PackedFloat32Array=track[1]
+  var b=mini(times.bsearch(time),times.size()-1)
+  var a=maxi(0,b-1)
+  var t=0. if a==b else clampf(inverse_lerp(times[a],times[b],time),0.,1.)
+  var keys=track[2]
+  if keys[0] is Quaternion:rig.set_bone_pose_rotation(track[0],keys[a].slerp(keys[b],t))
+  else:rig.set_bone_pose_position(track[0],keys[a].lerp(keys[b],t))
+ rig.force_update_all_bone_transforms()
+ if PROFILES[FILES[mode_index]].size()==4 and contacts.size()==2:
+  var hit=contacts[0]
+  var primary=bone_p("hand_r")+rig.get_bone_global_pose(rig.find_bone("hand_r")).basis.y*PALM
+  var rot=rig.get_bone_global_pose(rig.find_bone("hand_r")).basis*grip_basis
+  var axis=rot.y.normalized()
+  var safe=Vector3(axis.x,maxf(axis.y,-.32),axis.z).normalized()
+  if axis.y<-.32:
+   safe=Vector3(axis.x,0,axis.z).normalized()*.95+Vector3.DOWN*.31
+   rot=Basis(Quaternion(axis,safe.normalized()))*rot
+  var offset=rot*(contacts[1][1]-hit[1])
+  var body=bone_p("spine_03")
+  var across=bone_p("upperarm_r").direction_to(bone_p("upperarm_l"))
+  var facing=across.cross(bone_p("pelvis").direction_to(bone_p("neck_01"))).normalized()
+  primary+=facing*maxf(0.,.29-(primary-body).dot(facing))
+  var lateral=(primary+offset*.5-body).dot(across)
+  primary-=across*(lateral-clampf(lateral,-.095,.095))
+  primary+=facing*maxf(0.,.26-(primary+offset-body).dot(facing))
+  var wrist=primary-facing*PALM
+  for loop in 5:
+   for side in ["r","l"]:
+    var center=bone_p("upperarm_"+side)
+    var mid=bone_p("lowerarm_"+side)
+    var radius=center.distance_to(mid)+mid.distance_to(bone_p("hand_"+side))-.008
+    if side=="l":center-=offset
+    wrist=center+(wrist-center).limit_length(radius)
+  var palm=wrist+facing*PALM
+  arm("r",palm,facing)
+  var current=rig.get_bone_global_pose(rig.find_bone("hand_r")).basis
+  hit[0].basis=current.inverse()*rot
+  hit[0].position=Vector3.UP*PALM-hit[0].basis*hit[1]
+  arm("l",palm+offset,facing)
+ for attachment in rig.get_children():
+  if attachment is BoneAttachment3D:attachment.transform=rig.get_bone_global_pose(attachment.bone_idx)
+ update_layers()
+ for part in segments:
+  var x=bone_p(part[1])
+  var y=bone_p(part[2])
+  part[0].global_transform=Transform3D(Basis(Quaternion(Vector3.UP,(y-x).normalized())),(x+y)*.5)
+ if is_instance_valid(head_marker):head_marker.position=bone_p("Head")+Vector3.UP*.075
+
+func _process(dt):
+ if testing or paused or duration<=0:return
+ clock_time=fmod(clock_time+dt,duration)
+ apply_clip(clock_time)
+
 func self_test():
  armor_on=true
  var fails=0
@@ -319,23 +452,32 @@ func self_test():
     await get_tree().process_frame
     var ok=contacts.size()==(1 if equip in [0,6,7,8,9] else 2)
     ok=ok and worn.size()==(11 if armor_on else 0) and cloth.mesh.get_surface_count()==1 and cloth.skin.get_bind_count()==rig.get_bone_count()
-    for piece in worn:
-     var actual=piece[0].to_global(piece[1])
-     var intended=piece[2].to_global(piece[3])
-     var joint=bone_p(piece[4])
-     var reach=.36 if piece[4].begins_with("spine") else .29
-     ok=ok and actual.distance_to(joint)<reach
-     ok=ok and actual.is_finite() and actual.distance_to(intended)<.002 and piece[2].bone_name==piece[4]
-    for check in contacts:
-     var err=check[0].to_global(check[1]).distance_to(check[2].to_global(check[3]))
-     worst=maxf(worst,err)
-     ok=ok and err<.002 and check[0].is_inside_tree() and check[2].bone_idx>=0
+    var before=bone_p("hand_r")
+    var moved=false
+    for frame in 13:
+     apply_clip(duration*frame/12.)
+     samples+=1
+     moved=moved or before.distance_to(bone_p("hand_r"))>.001
+     for piece in worn:
+      var actual=piece[0].to_global(piece[1])
+      var intended=piece[2].to_global(piece[3])
+      var joint=bone_p(piece[4])
+      var reach=.36 if piece[4].begins_with("spine") else .29
+      ok=ok and actual.distance_to(joint)<reach
+      ok=ok and actual.is_finite() and actual.distance_to(intended)<.002 and piece[2].bone_name==piece[4]
+     for check in contacts:
+      var err=check[0].to_global(check[1]).distance_to(check[2].to_global(check[3]))
+      worst=maxf(worst,err)
+      ok=ok and err<.002 and check[0].is_inside_tree() and check[2].bone_idx>=0
+    ok=ok and moved
     if ok:count+=1
     else:
      print("FAIL ",b," ",pose," ",equip," ",worst)
      fails+=1
     if "--shots" in OS.get_cmdline_user_args() and equip==10:
+     apply_clip(duration*.42)
+     await get_tree().process_frame
      await RenderingServer.frame_post_draw
-     get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/layer%d_%d.png"%[b,pose]))
- print("GRIP_FIXTURE_OK=",count," FAIL=",fails," max_mm=",worst*1000)
+     get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/%s%d_%d.png"%["animated" if armor_on else "base",b,pose]))
+ print("GRIP_FIXTURE_OK=",count," FAIL=",fails," max_mm=",worst*1000," frames=",samples)
  get_tree().quit(fails)

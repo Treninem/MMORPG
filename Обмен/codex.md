@@ -69,3 +69,17 @@ Godot 4.7.1, графический --self-test --shots, 90/90, FAIL=0, макс
 [MakeHuman system assets, CC0](https://static.makehumancommunity.org/assets/assetpacks.html), [прямой ZIP](https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip), clothes/male_casualsuit01. В Стенд хвата/assets/cloth находятся исходный OBJ и diffuse PNG. Это общий меш рубашки и тканевых штанов. В Cloth.gd он подгоняется по пропорциям скелета и получает веса, под бронёй скрываются закрытые участки. GripLab.gd включает одежду по C и броню по A. Изменены только эти файлы и журнал.
 
 Godot 4.7.1, --self-test --shots и --self-test --shots --cloth. По 90/90 проверок статических поз с бронёй и без неё. Проверяются меш и количество привязок скелета, геометрические пересечения требуют визуальной проверки.
+
+## Анимации
+
+Одежда синхронизирована в [cc35465](https://github.com/Treninem/MMORPG/commit/cc35465125b977fbe4f4b26d0fa19431028d4c7a). На этом этапе изменены GripLab.gd, fixtures/UAL.json и журнал. [Quaternius Universal Animation Library Standard, CC0](https://quaternius.com/packs/universalanimationlibrary.html), [GLB](https://github.com/WaviestSun/atelier-packs/releases/download/characters-1/UAL1_Standard.glb), SHA256 69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997. Извлечены ключи вращений и движения таза Sword_Idle, Walk_Loop и Sword_Attack. Повороты перенесены относительно исходной позы. Двуручный вариант дополнен коррекцией обеих рук. Поддерживаются те же три клипа для всех предметов.
+
+Пробел меняет клип, P ставит на паузу, Tab меняет фигуру, A переключает броню, C переключает одежду, стрелки влево и вправо перебирают предметы.
+
+~~~powershell
+godot --headless --path "Обмен/Стенд хвата" --editor --import
+godot --path "Обмен/Стенд хвата" --rendering-method gl_compatibility -- --self-test --shots
+godot --path "Обмен/Стенд хвата" --rendering-method gl_compatibility -- --self-test --shots --cloth
+~~~
+
+Godot 4.7.1, оба запуска 90/90, FAIL=0, по 1170 замеров (13 моментов × 15 вариантов × 3 клипа × 2 скелета). Максимальное расхождение маркеров менее 0,001 мм. Снимки в .godot/animated* и .godot/base*. Тест проверяет движение, крепления, расстояние до суставов и наличие слоёв. Не проверяет треугольники на пересечения. В некоторых ракурсах видны зазоры у рукавов, открытые края ткани и складки у локтей. У манекенов без брони кисти показаны маркерами, нет мешей стоп и пальцев. В основной проект ничего не переносилось.
