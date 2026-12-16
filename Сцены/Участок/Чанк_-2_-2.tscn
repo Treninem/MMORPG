@@ -1,0 +1,29 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/lantern-glass.glb" id="r0"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Bush_Common.gltf" id="r1"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_3.gltf" id="r2"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Flower_3_Group.gltf" id="r3"]
+[node name="Чанк_-2_-2" type="Node3D"]
+[node name="T-H16" parent="." instance=ExtResource("r2")]
+position = Vector3(-110,0,-173)
+rotation = Vector3(0,36.0,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(0.75,0.75)
+[node name="T-H17" parent="." instance=ExtResource("r2")]
+position = Vector3(-126,0,-199)
+rotation = Vector3(0,38.4,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(0.75,0.75)
+[node name="BUSH18" parent="." instance=ExtResource("r1")]
+position = Vector3(-117,0,-200)
+rotation = Vector3(0,40.8,0)
+scale = Vector3(0.67,0.67,0.67)
+[node name="PLANT25" parent="." instance=ExtResource("r3")]
+position = Vector3(-111,0,-185)
+rotation = Vector3(0,57.599999999999994,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="P08_4" parent="." instance=ExtResource("r0")]
+position = Vector3(-106,0,-188)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.8,1.8,1.8)
+metadata/foot = Vector2(0.4,0.4)

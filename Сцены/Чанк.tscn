@@ -1,0 +1,21 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/crypt-a.glb" id="crypt-a"]
+[node name="Чанк" type="Node3D"]
+[node name="Моб0" parent="." type="Marker3D"]
+position = Vector3(1,0,10)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Вход1" parent="." instance=ExtResource("crypt-a")]
+position = Vector3(0,0,-38)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Лиса31" type="Marker3D" parent="."]
+position = Vector3(-4,0,31)
+[node name="Лиса46" type="Marker3D" parent="."]
+position = Vector3(2,0,46)
+[node name="Орк54" type="Marker3D" parent="."]
+position = Vector3(2,0,54)
+[node name="Орк26" type="Marker3D" parent="."]
+position = Vector3(-3,0,-26)
+[node name="Орк110" type="Marker3D" parent="."]
+position = Vector3(1,0,110)

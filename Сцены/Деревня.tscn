@@ -1,0 +1,13 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Prop_Wagon.gltf" id="Prop_Wagon"]
+[ext_resource type="PackedScene" path="res://Сцены/Усадьба.tscn" id="house"]
+[node name="Деревня" type="Node3D"]
+[node name="Дом 0" parent="." instance=ExtResource("house")]
+position = Vector3(-6.1000,0.0000,-1.0000)
+rotation = Vector3(0,0.18,0)
+[node name="Дом 1" parent="." instance=ExtResource("house")]
+position = Vector3(7.4000,0.0000,-3.0000)
+rotation = Vector3(0,-0.48,0)
+[node name="Телега 2" parent="." instance=ExtResource("Prop_Wagon")]
+position = Vector3(-7.4000,0.0000,6.0000)
+rotation = Vector3(0,1.65,0)

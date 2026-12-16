@@ -1,0 +1,6 @@
+[gd_scene format=3]
+[node name="Чанк_0_0" type="Node3D"]
+[node name="Старт" parent="." type="Marker3D"]
+position = Vector3(0,0,0)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)

@@ -1,0 +1,158 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/brick-wall.glb" id="brick-wall"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/candle-multiple.glb" id="candle-multiple"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/coffin.glb" id="coffin"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/column-large.glb" id="column-large"]
+[node name="Усыпальница" type="Node3D"]
+[node name="Колонна0" parent="." instance=ExtResource("column-large")]
+position = Vector3(-4,0,-6)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Колонна1" parent="." instance=ExtResource("column-large")]
+position = Vector3(-4,0,-2)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Колонна2" parent="." instance=ExtResource("column-large")]
+position = Vector3(-4,0,2)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Колонна3" parent="." instance=ExtResource("column-large")]
+position = Vector3(-4,0,6)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Колонна4" parent="." instance=ExtResource("column-large")]
+position = Vector3(4,0,-6)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Колонна5" parent="." instance=ExtResource("column-large")]
+position = Vector3(4,0,-2)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Колонна6" parent="." instance=ExtResource("column-large")]
+position = Vector3(4,0,2)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Колонна7" parent="." instance=ExtResource("column-large")]
+position = Vector3(4,0,6)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Саркофаг8" parent="." instance=ExtResource("coffin")]
+position = Vector3(0,0,-5)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)
+[node name="Свечи9" parent="." instance=ExtResource("candle-multiple")]
+position = Vector3(1,0,-4)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Моб10" parent="." type="Marker3D"]
+position = Vector3(1,0,0)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Стена11" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена12" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,-8)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена13" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,-8)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена14" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-6,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена15" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,-6)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена16" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,-6)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена17" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-4,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена18" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,-4)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена19" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,-4)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена20" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-2,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена21" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,-2)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена22" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,-2)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена23" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(0,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена24" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,0)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена25" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,0)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена26" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(2,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена27" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,2)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена28" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,2)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена29" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(4,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена30" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,4)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена31" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,4)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена32" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(6,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена33" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,6)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена34" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,6)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена35" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,-8)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Стена36" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(-8,0,8)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)
+[node name="Стена37" parent="." instance=ExtResource("brick-wall")]
+position = Vector3(8,0,8)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(3,3,3)

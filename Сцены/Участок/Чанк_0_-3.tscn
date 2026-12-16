@@ -1,0 +1,69 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/rock_largeA.glb" id="r0"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/sign.glb" id="r1"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Bush_Common.gltf" id="r2"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_2.gltf" id="r3"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Female.gltf" id="r4"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Male.gltf" id="r5"]
+[ext_resource type="PackedScene" path="res://Сцены/H03.tscn" id="r6"]
+[ext_resource type="PackedScene" path="res://Сцены/H04.tscn" id="r7"]
+[ext_resource type="PackedScene" path="res://Сцены/H05.tscn" id="r8"]
+[ext_resource type="PackedScene" path="res://Сцены/Изгородь6.tscn" id="r9"]
+[ext_resource type="PackedScene" path="res://Сцены/Изгородь7.tscn" id="r10"]
+[node name="Чанк_0_-3" type="Node3D"]
+[node name="H03" parent="." instance=ExtResource("r6")]
+position = Vector3(14,0,-201)
+rotation = Vector3(0,1.373400766945016,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(6,6)
+[node name="H04" parent="." instance=ExtResource("r7")]
+position = Vector3(19,0,-216)
+rotation = Vector3(0,1.1902899496825317,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(6,6)
+[node name="H05" parent="." instance=ExtResource("r8")]
+position = Vector3(56,0,-208)
+rotation = Vector3(0,1.5707963267948966,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(6,6)
+[node name="T-M18" parent="." instance=ExtResource("r3")]
+position = Vector3(78,0,-214)
+rotation = Vector3(0,40.8,0)
+scale = Vector3(0.88,0.88,0.88)
+metadata/foot = Vector2(0.65,0.65)
+[node name="BUSH22" parent="." instance=ExtResource("r2")]
+position = Vector3(52,0,-211)
+rotation = Vector3(0,50.4,0)
+scale = Vector3(0.67,0.67,0.67)
+[node name="BUSH23" parent="." instance=ExtResource("r2")]
+position = Vector3(73,0,-204)
+rotation = Vector3(0,52.8,0)
+scale = Vector3(0.67,0.67,0.67)
+[node name="ROCK15" parent="." instance=ExtResource("r0")]
+position = Vector3(59,0,-211)
+rotation = Vector3(0,33.6,0)
+scale = Vector3(2,2,2)
+metadata/foot = Vector2(1,1)
+[node name="P07" parent="." instance=ExtResource("r1")]
+position = Vector3(45,0,-225)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)
+metadata/foot = Vector2(0.4,0.4)
+[node name="NPC4" parent="." instance=ExtResource("r4")]
+position = Vector3(45,0,-205)
+rotation = Vector3(0,4.8,0)
+scale = Vector3(1,1,1)
+[node name="NPC5" parent="." instance=ExtResource("r5")]
+position = Vector3(47,0,-220)
+rotation = Vector3(0,6.0,0)
+scale = Vector3(1,1,1)
+[node name="Ограда5" parent="." instance=ExtResource("r10")]
+position = Vector3(71.5,0,-213.0)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(7.0,0.26)
+[node name="Ограда6" parent="." instance=ExtResource("r9")]
+position = Vector3(75.0,0,-210.0)
+rotation = Vector3(0,1.570796,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(0.26,6.0)

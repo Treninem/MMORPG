@@ -1,0 +1,900 @@
+extends "res://Код/Оформление.gd"
+var world
+var danger
+var aim=false
+var aim_id=1
+var destination
+var signal_kind=0
+var until=0
+var digits=[]
+var atlas={}
+var view
+var top
+var taking=false
+var previous_cell=Vector2i(9999,9999)
+var remembered={}
+var iconset=[]
+var window
+var mode=""
+var map
+var mini
+var zoom=2.04
+var pan=Vector2.ZERO
+var mark
+var turn=false
+var seen={}
+var bars=[]
+var counts=[]
+var slots=[]
+var assign=[]
+var progression
+var guard_indicator
+var order=[]
+var quick=["health","mana","bread","meat","herb","","","",""]
+var items={"bone":["Кость","graveyard/Bone.gltf"],"health":["Лечебное зелье","Долина/Potion_1.gltf"],"mana":["Зелье маны","Долина/Potion_2.gltf"],"bread":["Хлеб","food/bread.glb"],"meat":["Мясо","food/meat-raw.glb"],"herb":["Лечебная трава","Долина/Flower_3_Group.gltf"],"ore":["Руда","nature/rock_largeA.glb"],"sword":["Бронзовый меч","Долина/Sword_Bronze.gltf"]}
+var draft=[0,0,0,0,0,0]
+var dragging=false
+var keys
+var status
+var selected=0
+var filter=0
+func _ready():
+ assign=Profiles.first_slots(world.class_id,world.startup)
+ selected=assign[0]
+ for id in Profiles.WEAPONS:
+  var weapon_data:Dictionary=Profiles.WEAPONS[id]
+  items[id]=[weapon_data.name,weapon_data.path]
+ items["book_path"]=["Книга пути",""]
+ items["book_skill"]=["Книга навыка",""]
+ items["fiber"]=["Растительное волокно","Долина/Flower_3_Group.gltf"]
+ var sex=get_tree().get_meta("model","Male")
+ for i in Wardrobe.IDS.size():
+  items[Wardrobe.IDS[i]]=[Wardrobe.NAMES[i],"Одежда/"+sex+"_"+Wardrobe.ICON_PARTS[i]+".gltf"]
+ quick=world.bag.get("_quick",quick)
+ order=world.bag.get("_order",items.keys()).duplicate()
+ for id in items:
+  if id not in order:order.append(id)
+ size=Vector2(1920,1080)
+ var cursor=Image.new()
+ cursor.load_svg_from_string('<svg width="32" height="32" xmlns="http://www.w3.org/2000/svg"><path d="M2 2L27 17L17 19L13 29Z" stroke="#10161b" stroke-width="3" fill="#c9a768"/><path d="M5 6L20 16L13 16Z" fill="#fff3cd"/></svg>')
+ Input.set_custom_mouse_cursor(ImageTexture.create_from_image(cursor),Input.CURSOR_ARROW,Vector2(2,2))
+ atlas=get_tree().get_meta("atlas",{})
+ get_tree().set_meta("atlas",atlas)
+ view=SubViewport.new()
+ view.size=Vector2i(256,256)
+ view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+ add_child(view)
+ top=Camera3D.new()
+ view.add_child(top)
+ top.cull_mask=1
+ top.projection=Camera3D.PROJECTION_ORTHOGONAL
+ top.size=64
+ top.rotation_degrees.x=-90
+ top.current=true
+ top.environment=world.cam.environment
+ for m in world.hero.find_children("*","MeshInstance3D",true,false):m.layers=2
+ mouse_filter=MOUSE_FILTER_IGNORE
+ keys=get_tree().get_meta("keys",[KEY_TAB,KEY_K,KEY_I,KEY_M,KEY_E,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_Z,KEY_X,KEY_C,KEY_V,KEY_B,KEY_N,KEY_G,KEY_H,KEY_J])
+ seen=get_tree().get_meta("seen",{})
+ get_tree().set_meta("seen",seen)
+ panel_at(self,24,810,232,246)
+ label(self,"Склеп" if world.crypt else "Долина Ясеня",40,816,202,22,17)
+ mini=canvas(self,38,844,204,204,true)
+ status=label(self,"",820,26,280,54,22)
+ for r in [[775,925,370,16,"b54137"],[775,946,370,13,"427eb5"],[775,969,181,8,"b78a42"],[964,969,181,8,"9d9181"]]:
+  var bar=put(self,ProgressBar.new(),r[0],r[1],r[2],r[3])
+  bar.show_percentage=false
+  bar.add_theme_stylebox_override("background",skin(Color("171b1f"),ink))
+  bar.add_theme_stylebox_override("fill",skin(Color(r[4]),ink))
+  bars.append(bar)
+ for i in 2:
+  var d=label(self,"",1050,922+i*20,94,18,14)
+  d.hide()
+  digits.append(d)
+ for i in [0,1]:bars[i].hide()
+ bars[2].position=Vector2(775,970)
+ bars[3].position=Vector2(964,970)
+ label(self,"Голод                         Усталость",775,948,370,19,14)
+ progression=label(self,"",775,917,370,24,16)
+ guard_indicator=label(self,"",775,885,370,24,16)
+ add_vital_pair(self)
+ for i in 6:
+  var b=btn(self,"",769+64*i,989,58,58,cast.bind(i))
+  slots.append(b)
+  iconset.append(icon_at(b,6,6,46))
+  var reload=inv_center(b,"",0,10,58,47,24)
+  reload.name="Cooldown"
+  label(b,key(i+5),4,0,50,16,14).name="Key"
+ label(self,"Расходники",1331,894,180,18,16)
+ for i in 9:
+  var b=btn(self,"",1331+44*(i%3),918+44*floori(i/3.),38,38,consume.bind(i))
+  b.set_drag_forwarding(drag_quick.bind(i),can_quick,drop_quick.bind(i))
+  refresh_quick(b,i)
+  label(b,key(i+11),1,0,24,16,13).name="Key"
+  counts.append(label(b,"",21,19,18,16,14))
+ update_slots()
+func consume(i):
+ use(quick[i])
+func refresh_quick(b,i):
+ for o in b.get_children():
+  if o is SubViewportContainer:
+   b.remove_child(o)
+   o.queue_free()
+ var id=quick[i]
+ b.tooltip_text="" if id=="" else items[id][0]
+ if id!="":
+  preview(b,items[id][1],2,2,34,34)
+  b.move_child(b.get_child(-1),0)
+func drag_quick(_at,i):
+ return quick[i] if quick[i]!="" else null
+func can_quick(_at,id):
+ return id in ["health","mana","meat","bread","herb"]
+func drop_quick(_at,id,i):
+ if not can_quick(_at,id):return
+ var j=quick.find(id)
+ if j!=-1:quick[j]=quick[i]
+ quick[i]=id
+ world.bag["_quick"]=quick
+ for k in 9:refresh_quick(counts[k].get_parent(),k)
+func drag_item(_at,id):return id
+func can_item(_at,id):return items.has(id)
+func drop_item(_at,id,other):
+ if not items.has(id):return
+ var j=order.find(id)
+ var k=order.find(other)
+ if j<0 or k<0:return
+ order[j]=other
+ order[k]=id
+ world.bag["_order"]=order
+ inventory.call_deferred()
+func key(i):return OS.get_keycode_string(keys[i])
+func update_slots():
+ for i in 6:
+  var b=slots[i]
+  b.disabled=assign[i]<0
+  b.tooltip_text=Profiles.SKILL[assign[i]] if assign[i]>=0 else "Не назначено"
+  b.text=""
+  b.get_node("Cooldown").text=""
+  iconset[i].modulate=Color.WHITE
+  iconset[i].texture=preload("res://Код/Руны.gd").get_icon(assign[i])
+func amount(id):return world.bottles if id=="health" else world.bag.get(id,0)
+func use(id):
+ if amount(id)<1:return
+ if id in ["book_path","book_skill"]:
+  tree()
+  return
+ if id in Wardrobe.IDS:world.equip_item(id)
+ elif id in Profiles.WEAPONS:world.equip_weapon(id)
+ elif id=="health":world.action(2)
+ elif world.cd<=0:
+  if id=="mana" and world.mp<world.max_mp():world.mp=minf(world.max_mp(),world.mp+30)
+  elif id=="herb" and world.hp<world.max_hp():world.hp=minf(world.max_hp(),world.hp+12)
+  elif id in ["bread","meat"] and world.hunger>0:world.hunger=maxf(0,world.hunger-25)
+  else:return
+  world.bag[id]-=1
+  world.cd=1.
+ if mode=="I":inventory.call_deferred()
+func cast(i):
+ var id=assign[i]
+ if id<0 or world.cooldowns[id]>0. or not world.learned_skill(id):return
+ if id in [1,4] and world.mp>=Profiles.MANA[id]:
+  aim=true
+  aim_id=id
+ elif id in [0,3,5]:world.cast_skill(id)
+var last_map_cell=Vector2i(9999,9999)
+var next_map=0
+var next_ui=0
+func _process(_dt):
+ var stamp=Time.get_ticks_msec()
+ if stamp<next_ui:return
+ next_ui=stamp+50
+ queue_redraw()
+ digits[0].text="%d / %d"%[world.hp,world.max_hp()]
+ digits[1].text="%d / %d"%[world.mp,world.max_mp()]
+ var vals=[world.hp,world.mp,world.hunger,world.fatigue]
+ for i in 4:
+  bars[i].max_value=[world.max_hp(),world.max_mp(),100,100][i]
+  bars[i].value=vals[i]
+  bars[i].tooltip_text=["Здоровье","Мана","Голод","Усталость"][i]+"  %d / %d"%[vals[i],bars[i].max_value]
+ for i in counts.size():
+  counts[i].text=str(amount(quick[i])) if quick[i]!="" else ""
+  counts[i].get_parent().disabled=mode!="I" and (amount(quick[i])==0 or world.cd>0)
+ for i in 6:
+  if assign[i]>=0:
+   var cd=world.cooldowns[assign[i]]
+   slots[i].get_node("Cooldown").text=str(ceili(cd)) if cd>0. else ""
+   iconset[i].modulate=Color(.43,.43,.45,1.) if cd>0. else Color.WHITE
+   slots[i].disabled=cd>0.
+ progression.text="%s · Уровень %d · Опыт %d/%d"%[Profiles.NAMES[Profiles.index(world.class_id)],world.level,world.xp,world.next_xp()]
+ guard_indicator.text="Защитная стойка · %.1f с"%world.guard_time if world.guard_time>0. else ""
+ status.text="Страж    %d HP"%world.target.get_meta("hp") if world.target and world.target.visible else ""
+ var pt=world.cell(world.hero.position)
+ var id="crypt" if world.crypt else "land"
+ if not seen.has(id):seen[id]={}
+ if not seen[id].has(pt):seen[id][pt]=true
+ if not taking and previous_cell.distance_to(pt)>(1 if world.crypt else 4):survey(pt)
+ if pt!=last_map_cell or stamp>=next_map:
+  last_map_cell=pt
+  next_map=stamp+180
+  mini.queue_redraw()
+ if mode=="M" and map:map.queue_redraw()
+func close():
+ if is_instance_valid(window):
+  remove_child(window)
+  window.queue_free()
+  window=null
+ mode=""
+func open_page(id,title,x,y,w,h):
+ close()
+ mode=id
+ window=panel_at(self,x,y,w,h)
+ label(window,title,32,18,w-100,48,32)
+ btn(window,"×",w-54,18,34,34,close)
+func options():
+ close()
+ mode="options"
+ var menu=load("res://Код/Меню.gd").new()
+ menu.embedded=true
+ menu.owner_panel=self
+ add_child(menu)
+func refresh_keys():
+ for i in 6:slots[i].get_node("Key").text=key(i+5)
+ for i in 9:counts[i].get_parent().get_node("Key").text=key(i+11)
+func _exit_tree():
+ Input.set_custom_mouse_cursor(null)
+func command(code):
+ if mode=="options":return
+ var i=keys.find(code)
+ if aim and code==KEY_ESCAPE:
+  aim=false
+  return
+ if code==KEY_ESCAPE:
+  if mode!="":close()
+  else:
+   open_page("pause","Пауза",720,340,480,400)
+   btn(window,"Продолжить",55,100,370,54,close)
+   btn(window,"Настройки",55,180,370,54,options)
+   btn(window,"В главное меню",55,260,370,54,confirm)
+ elif i in [0,1,2,3]:
+  if mode==["Tab","K","I","M"][i]:close()
+  else:[tree,stats,inventory,big_map][i].call()
+ elif mode=="":
+  if i==4:world.action(3)
+  elif i>=5 and i<11:cast(i-5)
+  elif i>=11:use(quick[i-11])
+func confirm():
+ open_page("confirm","Вернуться в меню?",680,390,560,270)
+ btn(window,"Да",40,140,200,50,world.action.bind(4))
+ btn(window,"Отмена",300,140,200,50,close)
+const InvTheme=preload("res://Код/СумкаТема.gd")
+const INV_SERIF=preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf")
+var bag_page=0
+func inv_center(p,s,x,y,w,h,sz=18):
+ var o=label(p,s,x,y,w,h,sz)
+ o.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ return o
+const BAG_TITLE=preload("res://Ресурсы игры/Интерфейс/PlayfairDisplay_700Bold.ttf")
+const BAG_BODY=preload("res://Ресурсы игры/Интерфейс/Jost_400Regular.ttf")
+const BAG_EMPHASIS=preload("res://Ресурсы игры/Интерфейс/Jost_700Bold.ttf")
+func bag_btn(p,s,x,y,w,h,action,sz=18):
+ var o=btn(p,s,x,y,w,h,action,sz)
+ for state in ["normal","hover","pressed","disabled","focus"]:
+  o.add_theme_stylebox_override(state,InvTheme.button(w,h,state))
+ o.add_theme_font_override("font",BAG_EMPHASIS)
+ o.add_theme_color_override("font_color",Color("edddba"))
+ o.add_theme_color_override("font_hover_color",Color("fff1cb"))
+ o.add_theme_color_override("font_pressed_color",Color("ffe7af"))
+ return o
+func bag_label(p,s,x,y,w,h,sz=18):
+ var o=label(p,s,x,y,w,h,sz)
+ o.add_theme_font_override("font",BAG_BODY)
+ return o
+func bag_center(p,s,x,y,w,h,sz=18):
+ var o=bag_label(p,s,x,y,w,h,sz)
+ o.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ return o
+func bag_head(o):o.add_theme_font_override("font",BAG_TITLE)
+func inventory():
+ close()
+ mode="I"
+ window=put(self,Control.new(),0,0,1920,1080)
+ var ground=put(window,Control.new(),0,0,1920,1080)
+ ground.draw.connect(draw_inventory_ground.bind(ground))
+ for i in 4:
+  var tab=bag_btn(window,["Ремесло","Инвентарь","Навыки","Карта"][i],51+i*185,40,169,46,[crafting,inventory,tree,big_map][i],21)
+  if i==1:
+   tab.disabled=true
+   tab.add_theme_color_override("font_disabled_color",Color("fff0c4"))
+ var level=bag_label(window,"УРОВЕНЬ   "+str(world.level),1430,30,276,24,17)
+ level.add_theme_color_override("font_color",gold)
+ var exp=put(window,ProgressBar.new(),1430,53,322,9)
+ exp.max_value=world.next_xp()
+ exp.value=world.xp
+ exp.show_percentage=false
+ exp.add_theme_stylebox_override("background",skin(Color("201b17"),Color("705735")))
+ exp.add_theme_stylebox_override("fill",skin(Color("b39153"),Color("e9be72")))
+ bag_label(window,"Опыт  %d / %d"%[world.xp,world.next_xp()],1430,79,275,19,15)
+ bag_btn(window,"Закрыть  ×",1766,40,102,46,close,17)
+ var hero_name=bag_center(window,str(get_tree().get_meta("hero","Герой")),278,123,562,48,36)
+ bag_head(hero_name)
+ bag_center(window,Profiles.NAMES[Profiles.index(world.class_id)],278,177,562,28,21).add_theme_color_override("font_color",gold)
+ var look:Dictionary=world.avatar_look()
+ look["preview_weapon"]=world.weapon_id
+ preview(window,"Долина/"+get_tree().get_meta("model","Male")+".gltf",277,203,566,741,true,look)
+ bag_center(window,"Зажми ЛКМ, чтобы повернуть",280,917,562,31,16).add_theme_color_override("font_color",Color("b1a58f"))
+ var attr_title=bag_label(window,"Характеристики",52,170,267,36,24)
+ bag_head(attr_title)
+ attr_title.add_theme_color_override("font_color",gold)
+ var names=["Здоровье","Мана","Броня","Урон удара","Скорость"]
+ var stats_text=["%d / %d"%[ceili(world.hp),world.max_hp()],"%d / %d"%[ceili(world.mp),world.max_mp()],"%.1f"%world.armor_value(),"%.1f"%world.skill_damage(0),"%.1f м/с"%(4.+world.total_attr(4)*.2)]
+ var tones=[Color("b75353"),Color("5485b5"),Color("85a794"),Color("d4a266"),Color("a9a2c2")]
+ for i in names.size():
+  var y=228+i*63
+  inv_emblem(window,["✚","◈","⬡","╱","➤"][i],57,y+4,42,tones[i])
+  bag_label(window,names[i],112,y-1,199,22,17)
+  bag_label(window,stats_text[i],112,y+22,199,27,23).add_theme_color_override("font_color",tones[i].lightened(.38))
+ bag_btn(window,"Все параметры  ›",54,555,218,37,stats,16)
+ var quick_title=bag_label(window,"Быстрые слоты",53,631,264,31,22)
+ bag_head(quick_title)
+ quick_title.add_theme_color_override("font_color",gold)
+ for i in 9:
+  var x=52+(i%3)*73
+  var y=676+floori(i/3.)*70
+  var id=quick[i]
+  var b=inv_slot(window,x,y,66,63,Color("3c5664"),use.bind(id) if not id.is_empty() else Callable())
+  b.set_drag_forwarding(drag_quick.bind(i),can_quick,drop_inv_quick.bind(i))
+  if not id.is_empty():
+   preview(b,items[id][1],9,8,50,45)
+   b.tooltip_text=items[id][0]
+   bag_label(b,str(amount(id)),39,37,23,21,17)
+  bag_label(b,key(i+11),4,2,27,18,14).add_theme_color_override("font_color",gold)
+ var slots_title=bag_center(window,"Экипировка",851,170,298,37,25)
+ bag_head(slots_title)
+ slots_title.add_theme_color_override("font_color",gold)
+ var gear_names=["Голова","Грудь","Руки","Ноги","Обувь","Оружие"]
+ for i in gear_names.size():
+  var x=870+i%2*137
+  var y=228+floori(i/2.)*156
+  var id=world.equipment.get(Wardrobe.SLOTS[i],"") if i<5 else world.weapon_id
+  var active=not id.is_empty()
+  var b=inv_slot(window,x,y,114,113,Color("647e59") if i<5 else Color("ad8651"),inspect_item.bind(id) if active else Callable())
+  if active:
+   preview(b,items[id][1],8,8,98,97)
+   b.tooltip_text=items[id][0]+" · ПКМ: снять"
+   b.gui_input.connect(right_click.bind(id))
+  else:
+   var mark=TextureRect.new()
+   mark.texture=InvTheme.gear_icon(i)
+   mark.mouse_filter=MOUSE_FILTER_IGNORE
+   put(b,mark,25,24,64,64)
+  bag_center(window,gear_names[i],x,y+116,114,27,17)
+ var bag=panel_at(window,1166,130,703,701)
+ bag.add_theme_stylebox_override("panel",skin(Color("171411"),Color("947647")))
+ var lining=put(bag,Control.new(),2,2,699,697)
+ lining.mouse_filter=MOUSE_FILTER_IGNORE
+ lining.draw.connect(func():
+  lining.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,lining.size),false,Color(.69,.60,.52,.78))
+  lining.draw_rect(Rect2(Vector2(5,5),lining.size-Vector2(10,10)),Color("584933"),false,1.))
+ bag_head(bag_label(bag,"Сумка",30,10,594,39,27))
+ for i in 4:
+  var b=bag_btn(bag,["Все","Снаряжение","Расходники","Ресурсы"][i],30+161*i,56,151,38,choose_filter.bind(i),17)
+  if filter==i:
+   b.disabled=true
+   b.add_theme_color_override("font_disabled_color",pale)
+ var list=[]
+ for id in order:
+  if amount(id)<=0 or id==world.weapon_id or id in world.equipment.values():continue
+  if filter and filter!=inventory_kind(id):continue
+  list.append(id)
+ var pages=maxi(1,ceili(list.size()/30.))
+ bag_page=clampi(bag_page,0,pages-1)
+ for i in 30:
+  var x=33+(i%6)*108
+  var y=111+floori(i/6.)*106
+  var idx=bag_page*30+i
+  if idx>=list.size():
+   var empty=panel_at(bag,x,y,96,96)
+   empty.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("64543d"),2))
+   empty.mouse_filter=MOUSE_FILTER_IGNORE
+   continue
+  var id=list[idx]
+  var tone=Color("657e63") if inventory_kind(id)==1 else Color("426983") if inventory_kind(id)==2 else Color("9b7450")
+  var b=inv_slot(bag,x,y,96,96,tone,inspect_item.bind(id))
+  b.tooltip_text=items[id][0]
+  b.gui_input.connect(right_click.bind(id))
+  b.set_drag_forwarding(drag_item.bind(id),can_item,drop_item.bind(id))
+  inventory_preview(b,id,9,7,78,78)
+  if amount(id)>1:
+   var count=bag_center(b,str(amount(id)),64,67,26,22,18)
+   count.add_theme_font_override("font",BAG_EMPHASIS)
+   count.add_theme_color_override("font_outline_color",Color("0c0a08"))
+   count.add_theme_constant_override("outline_size",5)
+ bag_label(bag,"Занято   %d"%list.size(),35,650,272,36,17).add_theme_color_override("font_color",gold)
+ if pages>1:
+  bag_label(bag,"%d / %d"%[bag_page+1,pages],496,649,74,36,17)
+  bag_btn(bag,"‹",578,648,38,37,move_bag_page.bind(-1)).disabled=bag_page<=0
+  bag_btn(bag,"›",630,648,38,37,move_bag_page.bind(1)).disabled=bag_page>=pages-1
+ bag_label(window,"ЛКМ · сведения    /    ПКМ · надеть, снять или использовать",1178,986,688,44,16).add_theme_color_override("font_color",Color("c4b391"))
+func inventory_preview(p,id,x,y,w,h):
+ if id not in ["book_path","book_skill"]:
+  preview(p,items[id][1],x,y,w,h)
+  return
+ var icon=TextureRect.new()
+ icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+ icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ icon.mouse_filter=MOUSE_FILTER_IGNORE
+ put(p,icon,x,y,w,h)
+ var color="#5e81a8" if id=="book_path" else "#8c5451"
+ var img=Image.new()
+ var svg='<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg"><path d="M12 12 49 9 54 15 53 53 18 58 11 52Z" fill="#c4a26a" stroke="#382b27" stroke-width="3"/><path d="M13 13 48 10 51 46 16 52Z" fill="'+color+'" stroke="#b48e5a" stroke-width="3"/><path d="M27 27 33 19 39 27 33 39Z" fill="#e1bf7b"/><path d="M18 53 51 49" stroke="#f4e3b6" stroke-width="3"/></svg>'
+ if img.load_svg_from_string(svg)==OK:icon.texture=ImageTexture.create_from_image(img)
+func inventory_kind(id):
+ return 1 if id in Profiles.WEAPONS or id in Wardrobe.IDS else 3 if id in ["ore","herb","bone","fiber","book_path","book_skill"] else 2
+func move_bag_page(step:int):
+ bag_page+=step
+ inventory()
+func drop_inv_quick(at,id,i):
+ drop_quick(at,id,i)
+ inventory.call_deferred()
+func inv_slot(p,x,y,w,h,c,action):
+ var node=btn(p,"",x,y,w,h,action)
+ node.add_theme_stylebox_override("normal",InvTheme.slot(w,h,c,0))
+ node.add_theme_stylebox_override("hover",InvTheme.slot(w,h,c,1))
+ node.add_theme_stylebox_override("pressed",InvTheme.slot(w,h,c,1))
+ node.add_theme_stylebox_override("disabled",InvTheme.slot(w,h,c,2))
+ return node
+func inv_emblem(p,glyph,x,y,w,c):
+ var o=put(p,Control.new(),x,y,w,w)
+ o.mouse_filter=MOUSE_FILTER_IGNORE
+ o.draw.connect(func():
+  o.draw_circle(Vector2.ONE*w*.5,w*.46,Color("171a1c"))
+  o.draw_arc(Vector2.ONE*w*.5,w*.45,0.,TAU,32,c,1.8,true))
+ inv_center(o,glyph,0,0,w,w,25).add_theme_color_override("font_color",c.lightened(.3))
+func draw_inventory_ground(o):
+ o.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,o.size),false)
+ for i in 38:
+  o.draw_circle(Vector2(557,528),525.-i*11.,Color(.27,.29,.26,.044))
+ for i in 9:
+  o.draw_arc(Vector2(560,842),52.+i*17.,.02,PI-.02,72,Color(.53,.43,.27,.12),1.2,true)
+ o.draw_set_transform(Vector2(560,856),0.,Vector2(1.,.26))
+ for r in [168.,177.,239.]:
+  o.draw_arc(Vector2.ZERO,r,0.,TAU,96,Color("655439"),1.8,true)
+ o.draw_set_transform(Vector2.ZERO)
+ o.draw_texture(InvTheme.dais(),Vector2(335,825))
+ for pad in [12.,20.]:
+  o.draw_rect(Rect2(Vector2.ONE*pad,o.size-Vector2.ONE*pad*2.),Color("735936") if pad==12. else Color("332e2b"),false,1.)
+ for side in [-1,1]:
+  var x=960+side*923
+  for side_y in [-1,1]:
+   var y=540+side_y*505
+   o.draw_polyline(PackedVector2Array([Vector2(x-side*111,y),Vector2(x,y),Vector2(x,y-side_y*53)]),Color("9b7a44"),1.4,true)
+ o.draw_line(Vector2(51,107),Vector2(1869,107),Color("715a3a"),1.,true)
+ o.draw_line(Vector2(51,970),Vector2(1869,970),Color("514331"),1.,true)
+ o.draw_line(Vector2(839,171),Vector2(839,896),Color("494132"),1.,true)
+
+func right_click(e,id):
+ if e is InputEventMouseButton and e.pressed and e.button_index==2:use(id)
+func choose_filter(i):
+ filter=i
+ bag_page=0
+ inventory()
+func inspect_item(id):
+ var old=window.get_node_or_null("Info")
+ if old:
+  window.remove_child(old)
+  old.queue_free()
+ var info=panel_at(window,1166,850,703,104)
+ info.name="Info"
+ info.add_theme_stylebox_override("panel",skin(Color("241d18"),gold))
+ inventory_preview(info,id,8,10,64,64)
+ var title=bag_label(info,items[id][0],86,7,454,34,20)
+ bag_head(title)
+ title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ var detail="Количество: %d"%amount(id)
+ if id=="book_path":detail="Открывает одно выбранное направление."
+ elif id=="book_skill":detail="Изучает ближайший связанный узел без очков."
+ if id in Profiles.WEAPONS:
+  var data:Dictionary=Profiles.WEAPONS[id]
+  var previous:Dictionary=Profiles.WEAPONS.get(world.weapon_id,{})
+  detail="Физический урон +%.0f"%data.physical
+  if data.fire>0.:detail+="  ·  Огонь +%.0f"%data.fire
+  if id!=world.weapon_id and not previous.is_empty():
+   detail+="  ·  Разница: %+.0f физ."%(data.physical-previous.get("physical",0.))
+ elif id in Wardrobe.IDS:
+  var gear_index=Wardrobe.IDS.find(id)
+  var worn=Wardrobe.IDS.find(world.equipment.get(Wardrobe.SLOTS[gear_index],""))
+  detail="Броня +%.0f"%Wardrobe.ARMOR[gear_index]
+  if worn!=gear_index:detail+="  ·  Разница: %+.0f"%(Wardrobe.ARMOR[gear_index]-(0. if worn<0 else Wardrobe.ARMOR[worn]))
+ bag_label(info,detail,86,42,458,28,16)
+ bag_btn(info,"×",667,6,30,30,info.queue_free,17)
+ if id not in ["ore","bone","fiber"]:
+  var equipped=id==world.weapon_id or id in world.equipment.values()
+  bag_btn(info,("Снять" if equipped else "Надеть") if id in Profiles.WEAPONS or id in Wardrobe.IDS else "К дереву" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
+
+func crafting():
+ open_page("I","Ремесло · снаряжение следопыта",310,155,1300,770)
+ label(window,"Материалы: волокно %d   ·   руда %d"%[world.bag.get("fiber",0),world.bag.get("ore",0)],55,93,1100,40,22)
+ for i in Wardrobe.IDS.size():
+  var id=Wardrobe.IDS[i]
+  var y=152+i*95
+  var r=Wardrobe.COST[i]
+  var row=panel_at(window,51,y,1198,82)
+  preview(row,items[id][1],15,9,65,65)
+  label(row,items[id][0]+"  ·  Броня +%.0f"%Wardrobe.ARMOR[i],98,4,620,37,21)
+  label(row,"Волокно: %d    Руда: %d"%[r.get("fiber",0),r.get("ore",0)],98,41,620,34,17)
+  btn(row,"Скрафтить",973,17,195,48,craft_selected.bind(id),19).disabled=not world.can_craft(id)
+ btn(window,"Назад в сумку",54,650,218,49,inventory,18)
+func craft_selected(id:String):
+ if world.craft_item(id):crafting()
+const ATTR_ORDER=[0,2,1,4,3,5]
+const ATTR_NAMES=["Сила","Ловкость","Интеллект","Выносливость","Скорость","Удача"]
+const ATTR_HINTS=["+1 физического урона","+0,5 физического урона · +0,5 п. п. крита","+2 огненного урона · +6 к запасу маны","+10 к запасу здоровья · +1,5 брони","+0,2 м/с к скорости ходьбы и бега","+0,25 п. п. к шансу критического удара"]
+const ATTR_TONES=["c88c61","8eae84","8c9fd0","b66e6d","81b5b4","d1b571"]
+func stats():
+ draft=[0,0,0,0,0,0]
+ stats_view()
+func stats_used()->int:
+ var n:=0
+ for value in draft:n+=value
+ return n
+func stats_view():
+ close()
+ mode="K"
+ window=panel_at(self,365,86,1190,907)
+ window.add_theme_stylebox_override("panel",skin(Color("181619"),gold))
+ var leather=put(window,Control.new(),2,2,1186,903)
+ leather.mouse_filter=MOUSE_FILTER_IGNORE
+ leather.draw.connect(func():
+  leather.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,leather.size),false)
+  leather.draw_rect(Rect2(Vector2(8,8),leather.size-Vector2(16,16)),Color("735936"),false,1.))
+ var h=label(window,"Характеристики",43,29,505,54,38)
+ h.add_theme_font_override("font",INV_SERIF)
+ h.add_theme_color_override("font_color",pale)
+ label(window,"Уровень %d   ·   Каждый новый уровень даёт 3 очка"%world.level,46,87,640,31,20)
+ var available:int=world.points-stats_used()
+ label(window,"ДОСТУПНО:  %d / %d"%[available,world.points],838,89,320,31,21).add_theme_color_override("font_color",gold)
+ btn(window,"×",1093,34,48,44,close,25)
+ label(window,"ПАРАМЕТР",119,138,354,31,17).add_theme_color_override("font_color",gold)
+ inv_center(window,"СЕЙЧАС",680,138,117,31,17).add_theme_color_override("font_color",gold)
+ inv_center(window,"ПОСЛЕ",802,138,107,31,17).add_theme_color_override("font_color",gold)
+ for k in ATTR_ORDER.size():
+  var i:int=ATTR_ORDER[k]
+  var y:=178+k*82
+  var tone:=Color(ATTR_TONES[i])
+  var row=panel_at(window,43,y,1102,74)
+  row.mouse_filter=MOUSE_FILTER_IGNORE
+  row.add_theme_stylebox_override("panel",skin(Color("151519").lerp(tone,.095 if k%2==0 else .058),Color("675440")))
+  inv_emblem(row,["╱","➤","✦","♥","»","◆"][i],21,16,42,tone)
+  label(row,ATTR_NAMES[i],76,4,244,36,24).add_theme_color_override("font_color",pale)
+  label(row,ATTR_HINTS[i],76,39,556,28,18).add_theme_color_override("font_color",tone.lightened(.20))
+  inv_center(row,str(world.total_attr(i)),637,9,117,54,25)
+  inv_center(row,"→",747,9,22,54,20).add_theme_color_override("font_color",gold)
+  inv_center(row,str(world.total_attr(i)+draft[i]),759,9,107,54,25).add_theme_color_override("font_color",Color("bedd9d") if draft[i]>0 else pale)
+  btn(row,"−",917,13,57,48,inc.bind(i,-1),26).disabled=draft[i]<=0
+  btn(row,"+",986,13,57,48,inc.bind(i,1),26).disabled=available<=0
+ var summary=panel_at(window,43,683,1102,124)
+ summary.add_theme_stylebox_override("panel",skin(Color("151417"),Color("8b6d44")))
+ label(summary,"ИТОГ ПОСЛЕ РАСПРЕДЕЛЕНИЯ",20,5,490,30,17).add_theme_color_override("font_color",gold)
+ var cards=[
+  ["Здоровье",world.max_hp(),world.max_hp(draft[3]),"%d"],
+  ["Мана",world.max_mp(),world.max_mp(draft[2]),"%d"],
+  ["Броня",world.armor_value(),world.armor_value(draft[3]),"%.1f"],
+  ["Урон удара",world.skill_damage(0),world.skill_damage(0,draft),"%.1f"],
+  ["Крит",world.attack_stats(0).crit*100.,world.attack_stats(0,draft).crit*100.,"%.2f%%"],
+  ["Скорость",world.walking_speed(),world.walking_speed(draft[4]),"%.1f"]]
+ for i in cards.size():
+  var card:Array=cards[i]
+  var x:=14+i*181
+  if i>0:
+   var line=put(summary,ColorRect.new(),x,41,1,67)
+   line.color=Color("574734")
+   line.mouse_filter=MOUSE_FILTER_IGNORE
+  inv_center(summary,card[0],x,40,181,29,17).add_theme_color_override("font_color",gold)
+  var before:String=card[3]%card[1]
+  var after:String=card[3]%card[2]
+  inv_center(summary,before+" → "+after if after!=before else before,x,71,181,35,20).add_theme_color_override("font_color",Color("bedd9d") if after!=before else pale)
+ label(window,"Изменения вступят в силу после применения.",46,837,640,38,19)
+ btn(window,"Отмена",735,831,175,53,close,21)
+ btn(window,"Применить",925,831,220,53,commit,22).disabled=stats_used()==0
+func inc(i,v):
+ if mode!="K" or i<0 or i>=draft.size():return
+ if draft[i]+v>=0 and (v<0 or stats_used()<world.points):draft[i]+=v
+ stats_view()
+func commit():
+ if mode=="K" and world.apply_attributes(draft):
+  draft=[0,0,0,0,0,0]
+  stats_view()
+func add_vital_pair(p):
+ for i in 2:
+  var orb=preload("res://Код/Сфера.gd").new()
+  orb.world=world
+  orb.mana=i==1
+  put(p,orb,601 if i==0 else 1167,912,150,156)
+func icon_at(p,x,y,w):
+ var icon=TextureRect.new()
+ icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+ icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ icon.mouse_filter=MOUSE_FILTER_IGNORE
+ return put(p,icon,x,y,w,w)
+func add_tree_skillbar(p):
+ var rail=panel_at(p,755,970,410,84)
+ rail.mouse_filter=MOUSE_FILTER_IGNORE
+ for i in 6:
+  var tile=panel_at(rail,13+64*i,13,58,58)
+  tile.mouse_filter=MOUSE_FILTER_IGNORE
+  var icon=icon_at(tile,6,6,46)
+  icon.texture=preload("res://Код/Руны.gd").get_icon(assign[i])
+  label(tile,key(i+5),4,0,50,16,14)
+ add_vital_pair(p)
+
+var skill_board
+var skill_card
+var skill_counter
+var draft_catalog:Dictionary={}
+var book_counter
+var selected_sector=-1
+func tree():
+ close()
+ mode="Tab"
+ window=put(self,Control.new(),0,0,1920,1080)
+ skill_board=put(window,preload("res://Код/КартаНавыков.gd").new(),0,0,1920,1080)
+ skill_board.world=world
+ skill_board.pick.connect(choose_skill)
+ skill_board.pick_sector.connect(choose_sector)
+ var banner=panel_at(window,639,20,642,113)
+ banner.add_theme_stylebox_override("panel",skin(Color("0c1019e8"),Color("665432")))
+ banner.mouse_filter=MOUSE_FILTER_IGNORE
+ var title=label(window,"ДРЕВО НАВЫКОВ",0,29,1920,60,46)
+ title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ title.add_theme_font_override("font",preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf"))
+ var sub=label(window,Profiles.NAMES[Profiles.index(world.class_id)]+"  ·  УРОВЕНЬ "+str(world.level)+"  ·  1 000 УЗЛОВ / "+str(preload("res://Код/Ветви.gd").LIVE_COUNT)+" РАБОЧИХ",0,100,1920,30,18)
+ sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ btn(window,"Закрыть  ×",1720,43,161,46,close)
+ skill_counter=label(window,"",1513,103,350,34,22)
+ skill_counter.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+ skill_counter.add_theme_color_override("font_color",Color("e9be72"))
+ book_counter=label(window,"",1418,141,445,29,17)
+ book_counter.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+ var legend=panel_at(window,36,47,247,185)
+ label(legend,"ОБОЗНАЧЕНИЯ",20,10,210,32,18)
+ label(legend,"●  Пассивный навык\n◉  Активное умение\n◆  Перекрёсток\n━  Изученный маршрут\n⊣  Конец ветки",20,45,220,130,16)
+ btn(window,"Обзор",1635,927,94,40,overview_tree,17)
+ btn(window,"−",1739,927,43,40,skill_board.center_zoom.bind(.86))
+ btn(window,"+",1789,927,43,40,skill_board.center_zoom.bind(1.16))
+ btn(window,"⌂",1839,927,43,40,skill_board.reset)
+ var hint=label(window,"ЛКМ · выбрать   /   Перетяни · осмотреть   /   Колесо · приблизить   /   "+key(0)+" · закрыть",30,1020,560,36,14)
+ hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+ add_tree_skillbar(window)
+ selected=-1
+ selected_sector=-1
+ skill_card=null
+ update_tree_card()
+func overview_tree():
+ selected=-1
+ selected_sector=-1
+ skill_board.overview()
+ update_tree_card()
+func choose_skill(i):
+ selected_sector=-1
+ selected=i
+ update_tree_card()
+func choose_sector(i:int):
+ selected=-1
+ selected_sector=i
+ update_tree_card()
+func open_selected_sector():
+ if world.unlock_sector(selected_sector):update_tree_card()
+func learn(with_book:=false):
+ if world.learn_skill(selected,with_book):update_tree_card()
+func update_tree_card():
+ skill_counter.text="ОЧКИ НАВЫКОВ   "+str(world.skill_points)
+ book_counter.text="Книги:  путь %d   ·   навык %d"%[world.bag.get("book_path",0),world.bag.get("book_skill",0)]
+ skill_board.selected=selected
+ skill_board.queue_redraw()
+ if is_instance_valid(skill_card):
+  window.remove_child(skill_card)
+  skill_card.queue_free()
+ var branches=preload("res://Код/Ветви.gd")
+ if selected_sector>=0:
+  var card=panel_at(window,1539,280,343,424)
+  skill_card=card
+  var opened:bool=selected_sector in world.sectors
+  label(card,"НАПРАВЛЕНИЕ ИСТОКА",20,10,307,31,16).add_theme_color_override("font_color",gold)
+  label(card,branches.SECTORS[selected_sector],20,47,307,39,30)
+  var msg="Открыто. Можно изучать связанные узлы." if opened else "Закрыто. Книга пути открывает это направление. Очки навыков не тратятся."
+  label(card,msg,20,110,298,114,19).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+  if not opened:btn(card,"Открыть книгой",20,349,303,49,open_selected_sector).disabled=not world.can_open_sector(selected_sector)
+  return
+ if selected<0:return
+ var node_data=branches.NODE[selected]
+ if branches.HYBRIDS.has(selected):
+  render_hybrid(branches.HYBRIDS[selected],branches)
+  return
+ var future=not branches.is_live(selected) and not world.learned_skill(selected)
+ if future:
+  render_draft_node(node_data,branches)
+  return
+ var name=Profiles.SKILL[selected] if selected<6 else ("Закрытый узел" if future else node_data[3])
+ var passive=selected>=6 or selected==2
+ skill_card=panel_at(window,1539,280,343,424)
+ var card=skill_card
+ label(card,("БУДУЩЕЕ РАСШИРЕНИЕ" if future else "ПАССИВНЫЙ НАВЫК" if passive else "АКТИВНОЕ УМЕНИЕ"),20,10,307,31,16).add_theme_color_override("font_color",gold)
+ label(card,name,20,47,234,39,25).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ add_catalog_badge(card,selected,274,42)
+ label(card,branches.SECTORS[node_data[5]]+" · "+branches.ring_name(node_data[4]),20,82,307,27,15).add_theme_color_override("font_color",Color("ac987d"))
+ var description="Ветка видна на карте, но сюда пока нельзя вложить очки." if future else Profiles.DESCRIPTION[selected] if selected<6 else "+%d%s · %s"%[branches.bonus(selected),"%" if node_data[2]==8 else "",branches.STATS[node_data[2]]]
+ var intro=label(card,description,20,118,301,100,19)
+ intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ if future:return
+ var details="Изучено" if world.learned_skill(selected) else (
+  "Сначала открой направление" if not node_data[5] in world.sectors else
+  ("Цена: 1 очко или книга" if world.can_reach_skill(selected) else "Сначала изучи связанный узел"))
+ if selected in [0,1]:
+  details+="\nУрон до защиты: %.1f\nМана: %d    Откат: %.2f с"%[world.skill_damage(selected),Profiles.MANA[selected],Profiles.COOLDOWN[selected]]
+ elif selected==2 and not world.learned_skill(0):details+="\nСначала изучи «Удар»."
+ elif not passive:details+="\nМана: %d    Откат: %.0f с"%[Profiles.MANA[selected],Profiles.COOLDOWN[selected]]
+ label(card,details,20,205,306,95,17)
+ if not world.learned_skill(selected):
+  btn(card,"За очко",20,349,142,49,learn).disabled=not world.can_learn(selected)
+  btn(card,"Книгой",177,349,146,49,learn.bind(true)).disabled=not world.can_read_skill(selected)
+ elif not passive:
+  label(card,"Назначить на клавишу",20,305,300,32,16)
+  for i in 6:btn(card,key(i+5),20+i*51,355,47,42,bind_slot.bind(i))
+
+func add_catalog_badge(card,id:int,x:float,y:float):
+ var icon=put(card,Control.new(),x,y,54,54)
+ icon.mouse_filter=MOUSE_FILTER_IGNORE
+ icon.draw.connect(skill_board.card_badge.bind(icon,id))
+
+func render_draft_node(data,branches):
+ if draft_catalog.is_empty() and FileAccess.file_exists("res://Код/ПроектУзлов.json"):
+  var parsed=JSON.parse_string(FileAccess.get_file_as_string("res://Код/ПроектУзлов.json"))
+  if parsed is Dictionary:draft_catalog=parsed
+ var row:Dictionary=draft_catalog.get(str(selected),{})
+ var card=panel_at(window,1461,215,421,535)
+ skill_card=card
+ label(card,"ПРОЕКТ · ЕЩЁ НЕЛЬЗЯ ИЗУЧИТЬ",18,10,394,30,16).add_theme_color_override("font_color",gold)
+ label(card,row.get("title",data[3]),18,46,322,44,25).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ add_catalog_badge(card,selected,350,44)
+ label(card,branches.SECTORS[data[5]]+" · "+branches.ring_name(data[4]),18,93,387,34,17)
+ label(card,row.get("effect","Эффект уточняется."),18,137,383,82,20).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ label(card,row.get("condition",""),18,226,383,96,18).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ label(card,row.get("cap",""),18,329,383,73,17).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ if row.has("level"):label(card,"Планируемый уровень: "+str(int(row.level)),18,430,383,45,17)
+ if branches.TERMINAL_WAYS.has(selected):
+  var line:Array=branches.TERMINAL_WAYS[selected]
+  label(card,"Конец ветки · %d узлов от развилки"%(line.size()-1),18,481,383,40,17).add_theme_color_override("font_color",Color("96cbe1"))
+func render_hybrid(data,branches):
+ var card=panel_at(window,1461,188,421,681)
+ skill_card=card
+ var planned=not branches.is_live(selected)
+ var n:int=data.sectors.size()
+ var caption="СТЫК "+["","","ДВУХ","ТРЁХ","ЧЕТЫРЁХ"][n]+" НАПРАВЛЕНИЙ"
+ label(card,caption,19,12,395,28,16).add_theme_color_override("font_color",gold)
+ label(card,data.name,19,44,327,39,26).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ add_catalog_badge(card,selected,351,40)
+ var intro=label(card,data.effect,19,87,387,154,17)
+ intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ var status_a="Уровень героя: %d / %d"%[world.level,data.level]
+ if planned:status_a="Запланировано · "+status_a
+ label(card,status_a,19,247,387,34,16).add_theme_color_override("font_color",gold)
+ var ranks:Array=data.get("ranks",[])
+ for i in n:
+  var c:int=data.sectors[i]
+  var anchor:int=data.anchors[i]
+  var required:int=ranks[i] if i<ranks.size() else data.get("count",1)
+  var actual:int=world.branch_rank(c)
+  var rank="%d/%d"%[actual,required]
+  var name=Profiles.SKILL[anchor] if anchor<6 else branches.NODE[anchor][3]
+  var met:bool=world.tree_route().has(anchor) and actual>=required and c in world.sectors
+  var state="✓" if met else "○"
+  var heading=label(card,state+"  "+branches.SECTORS[c]+" · "+rank,19,292+60*i,387,25,17)
+  heading.add_theme_color_override("font_color",Color("a4c391") if met else Color("d3b88a"))
+  var prereq=label(card,"Нужен узел: "+name,41,317+60*i,365,25,15)
+  prereq.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ var y=293+60*n
+ for id in data.get("requires",[]):
+  var present:bool=world.learned_skill(id)
+  label(card,("✓  " if present else "○  ")+"Стык: "+branches.HYBRIDS[id].name,19,y,387,24,16)
+  y+=25
+ if planned:return
+ if world.learned_skill(selected):
+  label(card,"Изучено",19,596,387,40,22)
+  return
+ btn(card,"Очки: "+str(world.skill_cost(selected)),19,609,183,45,learn).disabled=not world.can_learn(selected)
+ btn(card,"Книгой",221,609,181,45,learn.bind(true)).disabled=not world.can_read_skill(selected)
+
+func bind_slot(i):
+ if selected==2 or not world.learned_skill(selected):return
+ var j=assign.find(selected)
+ if j>=0:assign[j]=assign[i]
+ assign[i]=selected
+ update_slots()
+ world.save_session()
+ close()
+func canvas(p,x,y,w,h,small):
+ var o=put(p,Control.new(),x,y,w,h)
+ o.clip_contents=true
+ o.draw.connect(draw_map.bind(o,small))
+ o.gui_input.connect(map_input.bind(o,small))
+ return o
+func big_map():
+ open_page("M","Карта",180,94,1560,892)
+ map=canvas(window,32,70,1160,748,false)
+ label(window,"Разведано\n\nКолесо · масштаб\nПКМ · сдвиг\nЛКМ · метка",1212,90,302,240)
+func map_input(e,small):
+ if e is InputEventMouseMotion and not small and e.button_mask&2:pan+=e.relative
+ if not e is InputEventMouseButton or not e.pressed:return
+ if e.button_index==2 and small:turn=not turn
+ if e.button_index==1:
+  if small:big_map()
+  else:
+   var dest=(e.position-map.size*.5-pan)/zoom+Vector2(world.hero.position.x,world.hero.position.z)
+   if known(dest):mark=null if mark!=null and mark.distance_to(dest)<4 else dest
+ if e.button_index in [4,5]:
+  if small:zoom=3.4 if e.button_index==4 and zoom>=2.04 else (1.275 if e.button_index==5 and zoom<=2.04 else 2.04)
+  else:zoom=clampf(zoom*(1.3 if e.button_index==4 else .77),.6,8.)
+func known(q):
+ for pt in seen.get("crypt" if world.crypt else "land",{}):
+  if q.distance_squared_to(Vector2(pt))<225:return true
+ return false
+func draw_map(o,small):
+ var pos=Vector2(world.hero.position.x,world.hero.position.z)
+ var center=o.size*.5+(Vector2.ZERO if small else pan)
+ var angle=world.hero.rotation.y+PI if turn and small else 0.
+ o.draw_rect(Rect2(Vector2.ZERO,o.size),ink)
+ o.draw_set_transform(center,angle,Vector2.ONE*zoom)
+ if world.crypt:
+  for k in remembered:
+   var q=Vector2(k)
+   if small and q.distance_squared_to(pos)>12000:continue
+   o.draw_rect(Rect2(q-pos,Vector2.ONE),Color("b89c70") if world.terrain.sight(Vector3(k.x,0,k.y)) else Color("534e46"))
+ else:
+  for k in atlas:
+   if small and Vector2(k).distance_squared_to(pos)>15000:continue
+   var t=atlas[k]
+   o.draw_texture_rect_region(t[0],Rect2(Vector2(k)-pos,Vector2.ONE*4.05),Rect2(t[1],Vector2.ONE*16))
+ if mark!=null:
+  var direction=mark-pos
+  if small:direction=direction.limit_length(90./zoom)
+  o.draw_circle(direction,3.,gold)
+ o.draw_set_transform(center,angle-world.hero.rotation.y)
+ o.draw_colored_polygon(PackedVector2Array([Vector2(0,9),Vector2(-6,-6),Vector2(6,-6)]),pale)
+ o.draw_set_transform(o.size*.5+Vector2(0,-o.size.y*.42).rotated(angle))
+ o.draw_string(ThemeDB.fallback_font,Vector2.ZERO,"С",0,-1,16,gold)
+
+func survey(pt):
+ previous_cell=pt
+ if world.crypt:
+  if world.terrain.rays.size():
+   for tile in world.terrain.tiles:
+    if world.terrain.sight(Vector3(tile.x,0,tile.y)):remembered[tile]=true
+  return
+ taking=true
+ for mob in world.enemies:
+  for mesh in mob.find_children("*","MeshInstance3D",true,false):mesh.layers=2
+ var base=Vector2i(floori(pt.x/4.)*4,floori(pt.y/4.)*4)
+ top.position=Vector3(base.x,45,base.y)
+ view.render_target_update_mode=SubViewport.UPDATE_ONCE
+ await RenderingServer.frame_post_draw
+ var texture=ImageTexture.create_from_image(view.get_texture().get_image())
+ for x in range(-4,4):
+  for y in range(-4,4):
+   var d=Vector2i(x*4,y*4)
+   if Vector2(d).distance_to(Vector2(-2,-2))<16:atlas[base+d]=[texture,Vector2(d)*4+Vector2(128,128)]
+ taking=false
+func _draw():
+ if aim:
+  draw_arc(get_local_mouse_position(),22,0,TAU,32,gold,2)
+ if until>Time.get_ticks_msec():
+  var pt=world.cam.unproject_position(destination)
+  var tint=[Color("73da97"),Color("e15144"),gold,Color("d63a30")][signal_kind]
+  draw_arc(pt,16,0,TAU,30,tint,3)
+  draw_string(ThemeDB.fallback_font,pt+Vector2(-7,7),["","⚔","E","×"][signal_kind],0,-1,20,tint)
+ if world.target and world.target.visible:
+  var r=Rect2(840,74,240,10)
+  draw_rect(r,ink)
+  r.size.x*=clampf(world.target.get_meta("hp")/world.target.get_meta("max_hp",60.),0.,1.)
+  draw_rect(r,Color("b54137"))
+ if danger!=null:
+  draw_arc(world.cam.unproject_position(danger),76,0,TAU,48,Color("f84d34"),6)

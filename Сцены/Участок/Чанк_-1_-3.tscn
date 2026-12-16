@@ -1,0 +1,8 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_3.gltf" id="r0"]
+[node name="Чанк_-1_-3" type="Node3D"]
+[node name="T-H15" parent="." instance=ExtResource("r0")]
+position = Vector3(-97,0,-208)
+rotation = Vector3(0,33.6,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(0.75,0.75)

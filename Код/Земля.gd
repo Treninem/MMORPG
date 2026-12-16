@@ -1,0 +1,205 @@
+extends Node3D
+@export var cells=5000
+@export var meters=1
+@export var chunk=100
+var active={}
+var crypt=false
+var relief=preload("res://Ресурсы игры/aerial_grass_rock_disp_1k.jpg").get_image()
+var roads=[]
+var tiles={}
+var last=Vector2i(999,999)
+var terrain_mat=ShaderMaterial.new()
+static var cached_road_svg=""
+static var cached_road_mask:ImageTexture
+static var cached_road_rect=Rect2()
+func _ready():
+ terrain_mat.shader=preload("res://Код/Тропа.gdshader")
+ for k in ["grass","paving","dirt","rock"]:
+  var names={"grass":"aerial_grass_rock","paving":"cobblestone_floor_01","dirt":"dirt_floor","rock":"rocky_terrain_02"}
+  terrain_mat.set_shader_parameter(k,load("res://Ресурсы игры/"+names[k]+"_diff_1k.jpg"))
+ terrain_mat.set_shader_parameter("crypt",crypt)
+ if crypt:
+  underground()
+  return
+ var content=FileAccess.get_file_as_string("res://Код/Дороги.json")
+ var data=JSON.parse_string(content)
+ if not data is Array:return
+ var low=Vector2(INF,INF)
+ var high=Vector2(-INF,-INF)
+ var soil=""
+ var stone=""
+ for row in data:
+  var curve=Curve2D.new()
+  var points=[]
+  for t in row[1]:
+   var point=Vector2(t[0],t[1])
+   points.append(point)
+   low=low.min(point)
+   high=high.max(point)
+  if points.size()<2:continue
+  var svg_path="M %f %f"%[points[0].x,points[0].y]
+  var last_arm=Vector2.ZERO
+  for i in points.size():
+   var arm=(points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)])*.12
+   curve.add_point(points[i],-arm,arm)
+   if i>0:
+    var start=points[i-1]+last_arm
+    var end=points[i]-arm
+    svg_path+=" C %f %f %f %f %f %f"%[start.x,start.y,end.x,end.y,points[i].x,points[i].y]
+   last_arm=arm
+  curve.bake_interval=.75
+  roads.append([row[0],curve.get_baked_points()])
+  var element='<path d="%s" stroke-width="%f"/>'%[svg_path,float(row[0])+.36]
+  if is_equal_approx(float(row[0]),5.):stone+=element
+  else:soil+=element
+ if roads.is_empty():return
+ if content!=cached_road_svg:
+  low=(low-Vector2.ONE*8.).floor()
+  high=(high+Vector2.ONE*8.).ceil()
+  var size=high-low
+  var density=minf(4.,2048./maxf(size.x,size.y))
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%f %f %f %f" preserveAspectRatio="none"><rect x="%f" y="%f" width="%f" height="%f" fill="black"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#ff0000">%s</g><g stroke="#ffff00">%s</g></g></svg>'%[ceili(size.x*density),ceili(size.y*density),low.x,low.y,size.x,size.y,low.x,low.y,size.x,size.y,soil,stone]
+  var map=Image.new()
+  if map.load_svg_from_string(svg)!=OK:return
+  map.generate_mipmaps()
+  cached_road_mask=ImageTexture.create_from_image(map)
+  cached_road_rect=Rect2(low,size)
+  cached_road_svg=content
+ terrain_mat.set_shader_parameter("has_road_mask",true)
+ terrain_mat.set_shader_parameter("road_mask",cached_road_mask)
+ terrain_mat.set_shader_parameter("road_origin",cached_road_rect.position)
+ terrain_mat.set_shader_parameter("road_size",cached_road_rect.size)
+
+func height(x,z):
+ if crypt:return clampf((z-7)/3.,-2,0)+clampf((z+40)*2./9.,-2,0)
+ var weight=smoothstep(0.,70.,maxf(maxf(-240-x,x-130),maxf(-340-z,z-70)))
+ var i=abs(posmod(roundi(x/2.5)+512,2046)-1023)
+ var j=abs(posmod(roundi(z/2.5)+512,2046)-1023)
+ var outer=(relief.get_pixel(i,j).r-.5)*12
+ # Keep the village plateau and the initial arrival safe, blend the hills outside.
+ var p=Vector2(x,z)
+ var cover=smoothstep(8.,25.,p.length())*smoothstep(42.,68.,p.distance_to(Vector2(43,-185)))
+ var rolling=(sin(x*.037+z*.014)*1.25+cos(z*.067-x*.011)*.8+sin((x-z)*.072)*.35)
+ return lerpf(rolling*cover,outer,weight)
+
+func ground_y(x:float,z:float) -> float:
+ if crypt:return height(x,z)
+ # Sample the same two triangles as the visible and collision terrain.
+ var xx=floorf(x/5.)*5.
+ var zz=floorf(z/5.)*5.
+ var u=(x-xx)/5.
+ var v=(z-zz)/5.
+ var low=height(xx,zz)
+ var high=height(xx+5.,zz+5.)
+ if u>=v:
+  return low*(1.-u)+height(xx+5.,zz)*(u-v)+high*v
+ return low*(1.-v)+height(xx,zz+5.)*(v-u)+high*u
+func index(v):
+ return Vector2i(floori(v.x/chunk),floori(v.z/chunk))
+func update(pos):
+ if crypt:return
+ var center=index(pos)
+ if center==last:return
+ last=center
+ var keep={}
+ for i in range(-1,2):
+  for j in range(-1,2):
+   var key=center+Vector2i(i,j)
+   if max(abs(key.x+.5),abs(key.y+.5))*chunk>cells*.5:continue
+   keep[key]=true
+   if not active.has(key):active[key]=build(key)
+ for k in active.keys():
+  if not keep.has(k):
+   get_parent().release(active[k])
+   active[k].queue_free()
+   active.erase(k)
+func quad(st,x,z,step):
+ for q in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+  var a=x+q.x*step
+  var b=z+q.y*step
+  st.set_uv(Vector2(a,b))
+  st.add_vertex(Vector3(a,height(a,b),b))
+func surface(st,node,mat,floor_mesh):
+ st.generate_normals()
+ st.index()
+ var mesh=MeshInstance3D.new()
+ mesh.mesh=st.commit()
+ mesh.material_override=mat
+ node.add_child(mesh)
+ if floor_mesh:mesh.create_trimesh_collision()
+func build(key):
+ var node=Node3D.new()
+ add_child(node)
+ var st=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for i in 20:
+  for j in 20:quad(st,key.x*100+i*5,key.y*100+j*5,5)
+ surface(st,node,terrain_mat,true)
+ var path="res://Сцены/Участок/Чанк_%d_%d.tscn"%[key.x,key.y]
+ if ResourceLoader.exists(path):get_parent().populate(node,load(path).instantiate())
+ return node
+var cells2={}
+var gate_open=false
+var fog_origin=Vector2(500,500)
+var rays=PackedFloat32Array()
+var walls=[]
+func sight(point):
+ var vec=Vector2(point.x,point.z)-fog_origin
+ return vec.length()<rays[posmod(roundi(vec.angle()*180/PI),360)]+.45
+func reveal(pos):
+ var here=Vector2(pos.x,pos.z)
+ if here.distance_to(fog_origin)<.23:return
+ fog_origin=here
+ rays.resize(360)
+ for n in 360:
+  var dir=Vector2.RIGHT.rotated(n*PI/180.)
+  var dist=.1
+  while dist<16:
+   var q=here+dir*dist
+   if not cells2.has(Vector2i((q*2).floor())) or (not gate_open and abs(q.y+40)<.3 and abs(q.x)<2):break
+   dist+=.25
+  rays[n]=dist
+ terrain_mat.set_shader_parameter("eye",here)
+ terrain_mat.set_shader_parameter("limits",rays)
+ for wall in walls:
+  wall.visible=wall.position.distance_to(pos)<17 and (sight(wall.position) or sight(wall.position+Vector3(.4,0,.4)) or sight(wall.position-Vector3(.4,0,.4)))
+func underground():
+ var st=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for a in JSON.parse_string(FileAccess.get_file_as_string("res://Код/Залы.json")):
+  for x in range(int(a[0]*2),int((a[0]+a[2])*2)):
+   for z in range(int(a[1]*2),int((a[1]+a[3])*2)):
+    var k=Vector2i(x,z)
+    if not cells2.has(k):quad(st,x*.5,z*.5,.5)
+    cells2[k]=a[4]
+    if x%2==0 and z%2==0:tiles[Vector2i(x/2,z/2)]=true
+ surface(st,self,terrain_mat,true)
+ var mat=StandardMaterial3D.new()
+ mat.albedo_texture=preload("res://Ресурсы игры/rocky_terrain_02_diff_1k.jpg")
+ mat.uv1_triplanar=true
+ mat.uv1_world_triplanar=true
+ mat.uv1_scale=Vector3.ONE*.45
+ var seen={}
+ for k in cells2:
+  for dir in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+   var side=Vector2i(abs(dir.y),abs(dir.x))
+   if cells2.has(k+dir) or seen.has(Vector4i(k.x,k.y,dir.x,dir.y)):continue
+   var length=0
+   while length<4:
+    var j=k+side*length
+    var mark=Vector4i(j.x,j.y,dir.x,dir.y)
+    if not cells2.has(j) or cells2.has(j+dir) or seen.has(mark):break
+    seen[mark]=true
+    length+=1
+   var p=Vector2(k)*.5+Vector2.ONE*.25+Vector2(dir)*.25+Vector2(side)*(length-1)*.25
+   var wall=preload("res://Ресурсы игры/mini/wall.glb").instantiate()
+   add_child(wall)
+   wall.position=Vector3(p.x,height(p.x,p.y)-.24,p.y)
+   var m=wall.find_children("*","MeshInstance3D",true,false)[0]
+   m.material_override=mat
+   var size=m.get_aabb().size
+   wall.scale=Vector3((length*.5+.02)/size.x,(1. if dir.y>0 else cells2[k]+.24)/size.y,.7/size.z)
+   if dir.x:wall.rotation.y=PI/2
+   walls.append(wall)
+   get_parent().solid(wall,.7 if dir.x else length*.5,length*.5 if dir.x else .7,self)
+ get_parent().populate(self,preload("res://Сцены/Участок/Склеп.tscn").instantiate())

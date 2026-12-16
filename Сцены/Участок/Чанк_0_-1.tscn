@@ -1,0 +1,100 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Fox.glb" id="r0"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/rock_largeA.glb" id="r1"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/sign.glb" id="r2"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Bush_Common.gltf" id="r3"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_1.gltf" id="r4"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_2.gltf" id="r5"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_3.gltf" id="r6"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Female.gltf" id="r7"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Flower_3_Group.gltf" id="r8"]
+[node name="Чанк_0_-1" type="Node3D"]
+[node name="T-H02" parent="." instance=ExtResource("r6")]
+position = Vector3(16,0,-36)
+rotation = Vector3(0,2.4,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(0.75,0.75)
+[node name="T-H04" parent="." instance=ExtResource("r6")]
+position = Vector3(17,0,-79)
+rotation = Vector3(0,7.199999999999999,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(0.75,0.75)
+[node name="T-M01" parent="." instance=ExtResource("r5")]
+position = Vector3(9,0,-15)
+rotation = Vector3(0,0.0,0)
+scale = Vector3(0.88,0.88,0.88)
+metadata/foot = Vector2(0.65,0.65)
+[node name="T-M03" parent="." instance=ExtResource("r5")]
+position = Vector3(12,0,-62)
+rotation = Vector3(0,4.8,0)
+scale = Vector3(0.88,0.88,0.88)
+metadata/foot = Vector2(0.65,0.65)
+[node name="T-L02" parent="." instance=ExtResource("r4")]
+position = Vector3(14,0,-26)
+rotation = Vector3(0,2.4,0)
+scale = Vector3(0.62,0.62,0.62)
+metadata/foot = Vector2(0.55,0.55)
+[node name="T-L04" parent="." instance=ExtResource("r4")]
+position = Vector3(1,0,-88)
+rotation = Vector3(0,7.199999999999999,0)
+scale = Vector3(0.62,0.62,0.62)
+metadata/foot = Vector2(0.55,0.55)
+[node name="BUSH02" parent="." instance=ExtResource("r3")]
+position = Vector3(8,0,-9)
+rotation = Vector3(0,2.4,0)
+scale = Vector3(0.67,0.67,0.67)
+[node name="BUSH04" parent="." instance=ExtResource("r3")]
+position = Vector3(6,0,-31)
+rotation = Vector3(0,7.199999999999999,0)
+scale = Vector3(0.67,0.67,0.67)
+[node name="BUSH06" parent="." instance=ExtResource("r3")]
+position = Vector3(3,0,-59)
+rotation = Vector3(0,12.0,0)
+scale = Vector3(0.67,0.67,0.67)
+[node name="BUSH08" parent="." instance=ExtResource("r3")]
+position = Vector3(6,0,-93)
+rotation = Vector3(0,16.8,0)
+scale = Vector3(0.67,0.67,0.67)
+[node name="ROCK01" parent="." instance=ExtResource("r1")]
+position = Vector3(12,0,-19)
+rotation = Vector3(0,0.0,0)
+scale = Vector3(2,2,2)
+metadata/foot = Vector2(1,1)
+[node name="ROCK03" parent="." instance=ExtResource("r1")]
+position = Vector3(11,0,-83)
+rotation = Vector3(0,4.8,0)
+scale = Vector3(2,2,2)
+metadata/foot = Vector2(1,1)
+[node name="PLANT03" parent="." instance=ExtResource("r8")]
+position = Vector3(4,0,-6)
+rotation = Vector3(0,4.8,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="PLANT04" parent="." instance=ExtResource("r8")]
+position = Vector3(5,0,-8)
+rotation = Vector3(0,7.199999999999999,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="PLANT05" parent="." instance=ExtResource("r8")]
+position = Vector3(9,0,-11)
+rotation = Vector3(0,9.6,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="PLANT07" parent="." instance=ExtResource("r8")]
+position = Vector3(5,0,-21)
+rotation = Vector3(0,14.399999999999999,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="PLANT10" parent="." instance=ExtResource("r8")]
+position = Vector3(7,0,-76)
+rotation = Vector3(0,21.599999999999998,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="P05" parent="." instance=ExtResource("r2")]
+position = Vector3(3,0,-9)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)
+metadata/foot = Vector2(0.4,0.4)
+[node name="Лиса" parent="." instance=ExtResource("r0")]
+position = Vector3(18,0,-35)
+rotation = Vector3(0,0,0)
+scale = Vector3(0.009,0.009,0.009)
+[node name="NPC0" parent="." instance=ExtResource("r7")]
+position = Vector3(5,0,-12)
+rotation = Vector3(0,0.0,0)
+scale = Vector3(1,1,1)

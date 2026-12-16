@@ -1,0 +1,31 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/chimney.glb" id="chimney"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/roof-gable-end.glb" id="roof-gable-end"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/wall.glb" id="wall"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/wall-window-shutters.glb" id="wall-window-shutters"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/wall-door.glb" id="wall-door"]
+[node name="Дом" type="Node3D"]
+[node name="Фасад0" parent="." instance=ExtResource("wall-door")]
+position = Vector3(0,0,0)
+rotation = Vector3(0,0.0,0)
+scale = Vector3(3,3,3)
+[node name="Фасад1" parent="." instance=ExtResource("wall-window-shutters")]
+position = Vector3(0,0,0)
+rotation = Vector3(0,1.570796,0)
+scale = Vector3(3,3,3)
+[node name="Фасад2" parent="." instance=ExtResource("wall")]
+position = Vector3(0,0,0)
+rotation = Vector3(0,3.141592,0)
+scale = Vector3(3,3,3)
+[node name="Фасад3" parent="." instance=ExtResource("wall-window-shutters")]
+position = Vector3(0,0,0)
+rotation = Vector3(0,4.712388000000001,0)
+scale = Vector3(3,3,3)
+[node name="Крыша4" parent="." instance=ExtResource("roof-gable-end")]
+position = Vector3(0,3,0)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Труба5" parent="." instance=ExtResource("chimney")]
+position = Vector3(0.6,3.8,0.4)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)

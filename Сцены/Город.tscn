@@ -1,0 +1,244 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/castle/gate.glb" id="gate"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/castle/tower-square-base.glb" id="tower-square-base"]
+[ext_resource type="PackedScene" path="res://Сцены/Дом.tscn" id="Дом"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/castle/tower-square-mid.glb" id="tower-square-mid"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/castle/wall.glb" id="wall"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/castle/tower-square-top-roof.glb" id="tower-square-top-roof"]
+[node name="Город" type="Node3D"]
+[node name="Стена0" parent="." instance=ExtResource("wall")]
+position = Vector3(-16,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена1" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,69)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена2" parent="." instance=ExtResource("wall")]
+position = Vector3(-12,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена3" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,73)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена4" parent="." instance=ExtResource("wall")]
+position = Vector3(-8,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена5" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,77)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена6" parent="." instance=ExtResource("wall")]
+position = Vector3(-4,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена7" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,81)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена8" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,85)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена9" parent="." instance=ExtResource("wall")]
+position = Vector3(4,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена10" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,89)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена11" parent="." instance=ExtResource("wall")]
+position = Vector3(8,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена12" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,93)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена13" parent="." instance=ExtResource("wall")]
+position = Vector3(12,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена14" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,97)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена15" parent="." instance=ExtResource("wall")]
+position = Vector3(16,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена16" parent="." instance=ExtResource("wall")]
+position = Vector3(-20,0,101)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Башня17" parent="." instance=ExtResource("tower-square-base")]
+position = Vector3(-20,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус18" parent="." instance=ExtResource("tower-square-mid")]
+position = Vector3(-20,5,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус19" parent="." instance=ExtResource("tower-square-top-roof")]
+position = Vector3(-20,10,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Башня20" parent="." instance=ExtResource("tower-square-base")]
+position = Vector3(-20,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус21" parent="." instance=ExtResource("tower-square-mid")]
+position = Vector3(-20,5,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус22" parent="." instance=ExtResource("tower-square-top-roof")]
+position = Vector3(-20,10,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Дом23" parent="." instance=ExtResource("Дом")]
+position = Vector3(-7,0,74)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом24" parent="." instance=ExtResource("Дом")]
+position = Vector3(-7,0,85)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом25" parent="." instance=ExtResource("Дом")]
+position = Vector3(-7,0,96)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом26" parent="." instance=ExtResource("Дом")]
+position = Vector3(-14,0,74)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом27" parent="." instance=ExtResource("Дом")]
+position = Vector3(-14,0,85)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом28" parent="." instance=ExtResource("Дом")]
+position = Vector3(-14,0,96)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Стена29" parent="." instance=ExtResource("wall")]
+position = Vector3(-16,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена30" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,69)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена31" parent="." instance=ExtResource("wall")]
+position = Vector3(-12,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена32" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,73)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена33" parent="." instance=ExtResource("wall")]
+position = Vector3(-8,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена34" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,77)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена35" parent="." instance=ExtResource("wall")]
+position = Vector3(-4,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена36" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,81)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена37" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,85)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена38" parent="." instance=ExtResource("wall")]
+position = Vector3(4,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена39" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,89)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена40" parent="." instance=ExtResource("wall")]
+position = Vector3(8,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена41" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,93)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена42" parent="." instance=ExtResource("wall")]
+position = Vector3(12,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена43" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,97)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Стена44" parent="." instance=ExtResource("wall")]
+position = Vector3(16,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(4,4,4)
+[node name="Стена45" parent="." instance=ExtResource("wall")]
+position = Vector3(20,0,101)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)
+[node name="Башня46" parent="." instance=ExtResource("tower-square-base")]
+position = Vector3(20,0,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус47" parent="." instance=ExtResource("tower-square-mid")]
+position = Vector3(20,5,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус48" parent="." instance=ExtResource("tower-square-top-roof")]
+position = Vector3(20,10,65)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Башня49" parent="." instance=ExtResource("tower-square-base")]
+position = Vector3(20,0,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус50" parent="." instance=ExtResource("tower-square-mid")]
+position = Vector3(20,5,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Ярус51" parent="." instance=ExtResource("tower-square-top-roof")]
+position = Vector3(20,10,105)
+rotation = Vector3(0,0,0)
+scale = Vector3(5,5,5)
+[node name="Дом52" parent="." instance=ExtResource("Дом")]
+position = Vector3(7,0,74)
+rotation = Vector3(0,3.14159,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом53" parent="." instance=ExtResource("Дом")]
+position = Vector3(7,0,85)
+rotation = Vector3(0,3.14159,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом54" parent="." instance=ExtResource("Дом")]
+position = Vector3(7,0,96)
+rotation = Vector3(0,3.14159,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом55" parent="." instance=ExtResource("Дом")]
+position = Vector3(14,0,74)
+rotation = Vector3(0,3.14159,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом56" parent="." instance=ExtResource("Дом")]
+position = Vector3(14,0,85)
+rotation = Vector3(0,3.14159,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Дом57" parent="." instance=ExtResource("Дом")]
+position = Vector3(14,0,96)
+rotation = Vector3(0,3.14159,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Ворота58" parent="." instance=ExtResource("gate")]
+position = Vector3(0,3.6,65)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(4,4,4)

@@ -1,0 +1,93 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Corner_Exterior_Wood.gltf" id="Corner_Exterior_Wood"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/DoorFrame_Round_WoodDark.gltf" id="DoorFrame_Round_WoodDark"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Door_8_Round.gltf" id="Door_8_Round"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Prop_Chimney2.gltf" id="Prop_Chimney2"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Roof_Front_Brick6.gltf" id="Roof_Front_Brick6"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Roof_RoundTiles_6x6.gltf" id="Roof_RoundTiles_6x6"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Wall_Plaster_Door_Round.gltf" id="Wall_Plaster_Door_Round"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Wall_Plaster_Window_Wide_Round.gltf" id="Wall_Plaster_Window_Wide_Round"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Wall_Plaster_Straight.gltf" id="Wall_Plaster_Straight"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Window_Wide_Round1.gltf" id="Window_Wide_Round1"]
+[node name="Усадьба" type="Node3D"]
+[node name="Угол 0" parent="." instance=ExtResource("Corner_Exterior_Wood")]
+position = Vector3(3.0000,0.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Простенок 1" parent="." instance=ExtResource("Wall_Plaster_Window_Wide_Round")]
+position = Vector3(-2.0000,0.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Окно 2" parent="." instance=ExtResource("Window_Wide_Round1")]
+position = Vector3(-2.0000,0.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Стена входа 3" parent="." instance=ExtResource("Wall_Plaster_Door_Round")]
+position = Vector3(0.0000,0.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Наличник 4" parent="." instance=ExtResource("DoorFrame_Round_WoodDark")]
+position = Vector3(0.0000,0.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Дверь 5" parent="." instance=ExtResource("Door_8_Round")]
+position = Vector3(-0.5100,0.0000,2.9000)
+rotation = Vector3(0,0.0,0)
+[node name="Простенок 6" parent="." instance=ExtResource("Wall_Plaster_Window_Wide_Round")]
+position = Vector3(2.0000,0.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Окно 7" parent="." instance=ExtResource("Window_Wide_Round1")]
+position = Vector3(2.0000,0.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Фронтон 8" parent="." instance=ExtResource("Roof_Front_Brick6")]
+position = Vector3(0.0000,3.0000,3.0000)
+rotation = Vector3(0,0.0,0)
+[node name="Угол 9" parent="." instance=ExtResource("Corner_Exterior_Wood")]
+position = Vector3(3.0000,0.0000,-3.0000)
+rotation = Vector3(0,1.5707963267948966,0)
+[node name="Фахверк 10" parent="." instance=ExtResource("Wall_Plaster_Straight")]
+position = Vector3(3.0000,0.0000,2.0000)
+rotation = Vector3(0,1.5707963267948966,0)
+[node name="Простенок 11" parent="." instance=ExtResource("Wall_Plaster_Window_Wide_Round")]
+position = Vector3(3.0000,0.0000,0.0000)
+rotation = Vector3(0,1.5707963267948966,0)
+[node name="Окно 12" parent="." instance=ExtResource("Window_Wide_Round1")]
+position = Vector3(3.0000,0.0000,0.0000)
+rotation = Vector3(0,1.5707963267948966,0)
+[node name="Фахверк 13" parent="." instance=ExtResource("Wall_Plaster_Straight")]
+position = Vector3(3.0000,0.0000,-2.0000)
+rotation = Vector3(0,1.5707963267948966,0)
+[node name="Угол 14" parent="." instance=ExtResource("Corner_Exterior_Wood")]
+position = Vector3(-3.0000,0.0000,-3.0000)
+rotation = Vector3(0,3.141592653589793,0)
+[node name="Простенок 15" parent="." instance=ExtResource("Wall_Plaster_Window_Wide_Round")]
+position = Vector3(2.0000,0.0000,-3.0000)
+rotation = Vector3(0,3.141592653589793,0)
+[node name="Окно 16" parent="." instance=ExtResource("Window_Wide_Round1")]
+position = Vector3(2.0000,0.0000,-3.0000)
+rotation = Vector3(0,3.141592653589793,0)
+[node name="Фахверк 17" parent="." instance=ExtResource("Wall_Plaster_Straight")]
+position = Vector3(0.0000,0.0000,-3.0000)
+rotation = Vector3(0,3.141592653589793,0)
+[node name="Простенок 18" parent="." instance=ExtResource("Wall_Plaster_Window_Wide_Round")]
+position = Vector3(-2.0000,0.0000,-3.0000)
+rotation = Vector3(0,3.141592653589793,0)
+[node name="Окно 19" parent="." instance=ExtResource("Window_Wide_Round1")]
+position = Vector3(-2.0000,0.0000,-3.0000)
+rotation = Vector3(0,3.141592653589793,0)
+[node name="Фронтон 20" parent="." instance=ExtResource("Roof_Front_Brick6")]
+position = Vector3(0.0000,3.0000,-3.0000)
+rotation = Vector3(0,3.141592653589793,0)
+[node name="Угол 21" parent="." instance=ExtResource("Corner_Exterior_Wood")]
+position = Vector3(-3.0000,0.0000,3.0000)
+rotation = Vector3(0,4.71238898038469,0)
+[node name="Фахверк 22" parent="." instance=ExtResource("Wall_Plaster_Straight")]
+position = Vector3(-3.0000,0.0000,-2.0000)
+rotation = Vector3(0,4.71238898038469,0)
+[node name="Простенок 23" parent="." instance=ExtResource("Wall_Plaster_Window_Wide_Round")]
+position = Vector3(-3.0000,0.0000,-0.0000)
+rotation = Vector3(0,4.71238898038469,0)
+[node name="Окно 24" parent="." instance=ExtResource("Window_Wide_Round1")]
+position = Vector3(-3.0000,0.0000,-0.0000)
+rotation = Vector3(0,4.71238898038469,0)
+[node name="Фахверк 25" parent="." instance=ExtResource("Wall_Plaster_Straight")]
+position = Vector3(-3.0000,0.0000,2.0000)
+rotation = Vector3(0,4.71238898038469,0)
+[node name="Черепица 26" parent="." instance=ExtResource("Roof_RoundTiles_6x6")]
+position = Vector3(0.0000,3.0000,0.0000)
+rotation = Vector3(0,0,0)

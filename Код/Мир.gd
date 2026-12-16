@@ -1,0 +1,864 @@
+extends Node3D
+const Wardrobe=preload("res://Код/Гардероб.gd")
+const Profiles=preload("res://Код/Профили.gd")
+const Branches=preload("res://Код/Ветви.gd")
+const Battle=preload("res://Код/Бой.gd")
+var terrain=preload("res://Код/Земля.gd").new()
+var sun
+var hero=CharacterBody3D.new()
+var cam=Camera3D.new()
+var grid=AStarGrid2D.new()
+var path=[]
+var enemies=[]
+var obstacles=[]
+var target
+var attrs=[0,0,0,0,0,0]
+var points=5
+var skill_points=2
+var mastery=false
+var class_id="knight"
+var equipment:Dictionary={}
+var hero_model:Node3D
+func avatar_look()->Dictionary:
+ var look:Dictionary=get_tree().get_meta("look",{}).duplicate()
+ look["equipped"]=equipment
+ return look
+func talent_bonus(i:int)->int:
+ var n:int=0
+ for id in learned:
+  if id>=6 and Branches.NODE.has(id) and Branches.NODE[id][2]==i:n+=Branches.bonus(id)
+ return n
+func total_attr(i:int)->int:
+ return attrs[i]+(talent_bonus(i) if i<5 else 0)
+func armor_value(extra:int=0)->float:return (total_attr(3)+extra)*1.5+Wardrobe.protection(equipment)+talent_bonus(7)
+func walking_speed(extra:int=0)->float:return 4.+(total_attr(4)+extra)*.2
+func apply_attributes(delta:Array)->bool:
+ if delta.size()!=attrs.size():return false
+ var spent:=0
+ for value in delta:
+  if not value is int or value<0:return false
+  spent+=value
+ if spent<=0 or spent>points:return false
+ for i in attrs.size():attrs[i]+=delta[i]
+ points-=spent
+ save_session()
+ return true
+func can_craft(id:String)->bool:
+ var i=Wardrobe.IDS.find(id)
+ if i<0:return false
+ for resource in Wardrobe.COST[i]:
+  if bag.get(resource,0)<Wardrobe.COST[i][resource]:return false
+ return true
+func craft_item(id:String)->bool:
+ if not can_craft(id):return false
+ for resource in Wardrobe.COST[Wardrobe.IDS.find(id)]:
+  bag[resource]-=Wardrobe.COST[Wardrobe.IDS.find(id)][resource]
+ bag[id]=bag.get(id,0)+1
+ return true
+func equip_item(id:String)->bool:
+ var i=Wardrobe.IDS.find(id)
+ if i<0 or bag.get(id,0)<1:return false
+ var slot=Wardrobe.SLOTS[i]
+ if equipment.get(slot,"")==id:equipment.erase(slot)
+ else:equipment[slot]=id
+ Wardrobe.apply(hero_model,get_tree().get_meta("model","Male")=="Female",equipment,avatar_look().get("clothes",{}))
+ return true
+var learned:Array=[]
+var cooldowns=[0.,0.,0.,0.,0.,0.]
+var startup=[]
+var dash_time=0.
+var guard_time=0.
+var level=1
+var xp=0
+func next_xp():return 75+level*25+level*level*8
+func earn(amount:int):
+ xp+=maxi(0,amount)
+ while xp>=next_xp():
+  xp-=next_xp()
+  level+=1
+  points+=3
+  skill_points+=1
+  hp=max_hp()
+  mp=max_mp()
+func learned_skill(id:int):return id in learned
+const PATH_BOOK="book_path"
+const SKILL_BOOK="book_skill"
+var sectors:Array=[]
+const RUNE_SWORD=57
+const SHIELD_SWORD=73
+const RUNE_COUNTER=120
+var rune_cd=0.
+var shield_sword_cd=0.
+var counter_ready=0.
+var route_cache:Dictionary={}
+var route_source:Array=[]
+var route_sectors:Array=[]
+func starting_sector()->int:
+ return {"knight":1,"mage":0,"swordsman":5}.get(class_id,1)
+func restore_sectors(saved:Array):
+ sectors=[starting_sector()]
+ if saved.size()>12 and saved[12] is Array:
+  for i in saved[12]:
+   if i is int and i>=0 and i<6 and i not in sectors:sectors.append(i)
+ elif saved.size()>10 and saved[8] is Array:
+  # Previous builds did not gate sectors: don't lock a route already purchased.
+  for id in saved[8]:
+   if id>=6 and Branches.NODE.has(id):
+    var i=Branches.NODE[id][5]
+    if i not in sectors:sectors.append(i)
+func can_open_sector(i:int)->bool:
+ return i>=0 and i<6 and i not in sectors and bag.get(PATH_BOOK,0)>0
+func unlock_sector(i:int)->bool:
+ if not can_open_sector(i):return false
+ bag[PATH_BOOK]-=1
+ sectors.append(i)
+ save_session()
+ return true
+var book_notice=""
+var book_until=0
+func award_book(id:String,source:String)->bool:
+ if id not in [PATH_BOOK,SKILL_BOOK]:return false
+ var key="_tome_"+source
+ if bag.get(key,0)>0:return false
+ bag[key]=1
+ bag[id]=bag.get(id,0)+1
+ book_notice="Получено: "+("Книга пути" if id==PATH_BOOK else "Книга навыка")
+ book_until=Time.get_ticks_msec()+3400
+ return true
+func tree_route()->Dictionary:
+ if route_source==learned and route_sectors==sectors:return route_cache
+ route_source=learned.duplicate()
+ route_sectors=sectors.duplicate()
+ route_cache={}
+ var next:Array=[]
+ for id in learned:
+  if Branches.NODE.has(id) and Branches.NODE[id][4]==0 and Branches.NODE[id][5] in sectors:next.append(id)
+ while not next.is_empty():
+  var id:int=next.pop_back()
+  if route_cache.has(id):continue
+  route_cache[id]=true
+  for near in Branches.all_links(id):
+   if near in learned and not Branches.HYBRIDS.has(near) and Branches.NODE[near][5] in sectors and not route_cache.has(near):next.append(near)
+ return route_cache
+func branch_rank(i:int)->int:
+ var n=0
+ for id in tree_route():
+  if Branches.NODE[id][5]==i:n+=1
+ return n
+func meets_hybrid(id:int)->bool:
+ var h=Branches.HYBRIDS.get(id,{})
+ if h.is_empty() or level<h.level:return false
+ var ranks:Array=h.get("ranks",[])
+ for i in h.sectors.size():
+  var c:int=h.sectors[i]
+  var need:int=ranks[i] if i<ranks.size() else h.get("count",1)
+  if c not in sectors or branch_rank(c)<need:return false
+ for previous in h.get("requires",[]):
+  if not learned_skill(previous):return false
+ var route=tree_route()
+ for node_id in h.anchors:
+  if not route.has(node_id):return false
+ return true
+func can_reach_skill(id:int)->bool:
+ if not Branches.is_live(id) or learned_skill(id):return false
+ if Branches.HYBRIDS.has(id):return meets_hybrid(id)
+ if not Branches.NODE[id][5] in sectors:return false
+ if id==2 and not learned_skill(0):return false
+ if Branches.NODE[id][4]==0:return true
+ var route=tree_route()
+ for near in Branches.all_links(id):
+  if route.has(near):return true
+ return false
+func skill_cost(id:int)->int:
+ return Branches.HYBRIDS.get(id,{}).get("cost",1)
+func can_learn(id:int)->bool:
+ return skill_points>=skill_cost(id) and can_reach_skill(id)
+func can_read_skill(id:int)->bool:
+ return bag.get(SKILL_BOOK,0)>0 and can_reach_skill(id)
+func learn_skill(id:int,with_book:=false)->bool:
+ if with_book:
+  if not can_read_skill(id):return false
+  bag[SKILL_BOOK]-=1
+ else:
+  if not can_learn(id):return false
+  skill_points-=skill_cost(id)
+ learned.append(id)
+ mastery=learned_skill(2)
+ save_session()
+ return true
+func skill_damage(id:int,extra:Array=[])->float:
+ if id not in [0,1]:return 0.
+ return Battle.strike(attack_stats(id,extra),{"hp":100000.},Battle.skills[id],{"sure":true},0.,1.)
+func attack_stats(id:int,extra:Array=[])->Dictionary:
+ var item:Dictionary=Profiles.WEAPONS.get(weapon_id,{})
+ var added:Array=extra if extra.size()==attrs.size() else [0,0,0,0,0,0]
+ var crit:=0.05+(total_attr(1)+int(added[1]))*.005+(total_attr(5)+int(added[5]))*.0025+float(item.get("crit",0.))+.01*talent_bonus(8)
+ return {"crit":clampf(crit,0.,.6),"mastery":1.1 if mastery and id==0 else 1.,"weapon":{"physical":item.get("physical",0.)+total_attr(0)+added[0]+(total_attr(1)+added[1])*.5+talent_bonus(10),"fire":item.get("fire",0.)+(total_attr(2)+added[2])*2.+talent_bonus(9)}}
+func take_hit(damage:Dictionary):
+ var patient={"hp":hp,"physical":armor_value()}
+ if guard_time>0. and damage.size()==1 and damage.has("physical"):
+  patient.reduction=.45
+ var before=hp
+ Battle.strike({},patient,damage)
+ hp=patient.hp
+ if hp<before and guard_time>0. and damage.has("physical") and learned_skill(SHIELD_SWORD) and shield_sword_cd<=0.:
+  counter_ready=3.
+var hunger=10.
+var fatigue=0.
+func max_hp(extra:int=0):return 100+(total_attr(3)+extra)*10+talent_bonus(5)
+func max_mp(extra:int=0):return 60+(total_attr(2)+extra)*6+talent_bonus(6)
+var hp=100.
+var mp=60.
+var cd=0.
+var hud=Label.new()
+var portal:Vector3
+var crypt=false
+var anim
+var settlements={}
+func _ready():
+ crypt=get_tree().get_meta("crypt",false)
+ equipment=get_tree().get_meta("equipment",{}).duplicate()
+ class_id=get_tree().get_meta("class_id","knight")
+ attrs=Profiles.stats(class_id)
+ startup=Profiles.start_ids(get_tree().get_meta("starter",[]))
+ learned=Profiles.known(class_id) if startup.is_empty() else startup.duplicate()
+ if class_id=="swordsman" and 2 not in learned:learned.append(2)
+ mastery=learned_skill(2)
+ var starting_weapon:String=Profiles.START_WEAPONS[Profiles.index(class_id)]
+ var saved_state:Array=get_tree().get_meta("progress",[])
+ restore_sectors(saved_state)
+ bag=get_tree().get_meta("bag",bag).duplicate()
+ if saved_state.size()<12:
+  bag[starting_weapon]=maxi(1,bag.get(starting_weapon,0))
+ var load_weapon:String=saved_state[11] if saved_state.size()>=12 else ("" if saved_state.size()>4 and not saved_state[4] else starting_weapon)
+ bottles=get_tree().get_meta("bottles",4)
+ hp=get_tree().get_meta("hp",max_hp())
+ mp=get_tree().get_meta("mp",max_mp())
+ terrain.crypt=crypt
+ add_child(terrain)
+ var start=Vector3(0,0,11) if crypt else (Vector3(-163,0,-243) if get_tree().get_meta("return",false) else Vector3.ZERO)
+ if not crypt and get_tree().has_meta("checkpoint"):
+  start=get_tree().get_meta("checkpoint")
+  get_tree().remove_meta("checkpoint")
+ terrain.update(start)
+ sun=DirectionalLight3D.new()
+ sun.rotation_degrees=Vector3(-53,-32,0)
+ sun.shadow_enabled=get_tree().get_meta("shadows",true)
+ sun.directional_shadow_max_distance=36
+ sun.light_energy=.45 if crypt else .78
+ add_child(sun)
+ var env=Environment.new()
+ env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ env.ambient_light_color=Color(.62,.67,.78)
+ env.ambient_light_energy=.39
+ cam.environment=env
+ add_child(cam)
+ cam.far=get_tree().get_meta("range",85)
+ if not crypt:
+  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+  cam.size=25.
+ portal=Vector3(0,0,13) if crypt else Vector3(-167,terrain.ground_y(-167,-246),-246)
+ if crypt:
+  cam.fov=43
+  var lamp=OmniLight3D.new()
+  lamp.omni_range=8.
+  lamp.light_energy=1.5
+  lamp.light_color=Color("ffce91")
+  hero.add_child(lamp)
+  lamp.position.y=2.
+  sun.light_energy=.11
+  env.ambient_light_energy=.16
+  env.background_mode=Environment.BG_COLOR
+  env.background_color=Color("090b10")
+ add_child(hero)
+ if not crypt:start.y=terrain.ground_y(start.x,start.z)+.02
+ hero.position=start
+ var c=CollisionShape3D.new()
+ c.shape=CapsuleShape3D.new()
+ c.shape.height=1.7
+ c.shape.radius=.34
+ c.position.y=.86
+ hero.add_child(c)
+ hero.floor_snap_length=.35
+ anim=dress(hero,get_tree().get_meta("model","Male"))
+ set_weapon(load_weapon)
+ var layer=CanvasLayer.new()
+ add_child(layer)
+ layer.add_child(hud)
+ hud.position=Vector2(750,820)
+ hud.size=Vector2(420,32)
+ hud.horizontal_alignment=1
+ hud.add_theme_constant_override("outline_size",7)
+ panel=preload("res://Код/Панель.gd").new()
+ panel.world=self
+ layer.add_child(panel)
+ if get_tree().has_meta("progress"):
+  var state=get_tree().get_meta("progress")
+  var stored_attrs=state[0]
+  if stored_attrs is Array:
+   for i in mini(attrs.size(),stored_attrs.size()):attrs[i]=int(stored_attrs[i])
+  points=state[1]
+  skill_points=state[2]
+  mastery=state[3]
+  if state.size()>=11:
+   learned=state[8]
+   xp=state[9]
+   level=state[10]
+  elif mastery and not 2 in learned:learned.append(2)
+  panel.assign=state[5].duplicate()
+  for i in panel.assign.size():
+   if not learned_skill(panel.assign[i]):panel.assign[i]=-1
+  panel.update_slots()
+  hunger=state[6]
+  fatigue=state[7]
+ follow()
+var roofs=[]
+var bag={"herb":0,"bread":0,"meat":0,"ore":0,"mana":3}
+var seals=[]
+var gate
+var gate_body
+var gate_rect
+var weapon:Node3D
+var grip:BoneAttachment3D
+var weapon_id=""
+var panel
+var picked=[]
+var loot=[]
+var chase=false
+var attack_time=0.
+func populate(node,zone):
+ node.add_child(zone)
+ for o in zone.get_children():
+  var id=str(o.name)
+  if not crypt:o.position.y+=terrain.ground_y(o.position.x,o.position.z)
+  if id.length()==3 and id.begins_with("H"):
+   roofs.append(o)
+   o.set_meta("shell",o.find_children("*","MeshInstance3D",true,false))
+  if id.begins_with("Колонна") or id.begins_with("P08") or id.begins_with("Руины"):
+   var stone=StandardMaterial3D.new()
+   stone.albedo_texture=preload("res://Ресурсы игры/rocky_terrain_02_diff_1k.jpg")
+   stone.uv1_triplanar=true
+   stone.uv1_world_triplanar=true
+   stone.albedo_color=Color(.62,.59,.56)
+   for mesh in o.find_children("*","MeshInstance3D",true,false):mesh.material_override=stone
+  if o.has_meta("foot") and not (not crypt and id in ["ROCK01","ROCK02","ROCK03"]):
+   var size=o.get_meta("foot")
+   solid(o,size.x,size.y,node)
+  if id.begins_with("Гоблин") or id.begins_with("Волк"):
+   o.set_meta("home",o.position)
+   o.set_meta("hp",70.)
+   o.set_meta("timer",0.)
+   o.set_meta("step",1)
+   o.set_meta("max_hp",o.get_meta("hp"))
+   enemies.append(o)
+   var animator=o.find_children("*","AnimationPlayer",true,false)[0]
+   o.set_meta("actor",animator)
+   play(animator,"idle")
+   print("Goblin ",animator.get_animation_list())
+  if id=="Врата":
+   gate=o
+   solid(o,4,.6,node)
+   gate_body=node.get_child(-1)
+   gate_rect=obstacles.back()
+  if id=="V01":portal=o.position
+  if id.begins_with("PLANT") and id.replace("PLANT","F") in get_tree().get_meta("harvest",[]):
+   o.hide()
+   continue
+  var harvesting=id in ["PLANT01","PLANT02","PLANT03","PLANT04","Сундук","Кость"]
+  if not crypt and (id in ["ROCK01","ROCK02","ROCK03"] or (id.begins_with("PLANT") and str(id.substr(5)).to_int() in range(5,13))):
+   harvesting=true
+   o.set_meta("resource_id","ore" if id.begins_with("ROCK") else "fiber")
+  if harvesting:
+   if id in get_tree().get_meta("harvest",[]):o.hide()
+   else:loot.append(o)
+  if id.begins_with("Огонь") or id.begins_with("P08"):
+   var light=OmniLight3D.new()
+   light.light_color=Color("ff993c")
+   light.light_energy=3. if crypt else .55
+   light.omni_range=6 if crypt else 3
+   node.add_child(light)
+   light.position=o.position+Vector3.UP*(.2 if crypt else 1.4)
+  if id in ["Босс","Страж1","Страж2"] or id.begins_with("NPC") or id=="Лиса":
+   if id!="Лиса":preload("res://Код/Оформление.gd").hair(o,"Female" in o.scene_file_path)
+   var players=o.find_children("*","AnimationPlayer",true,false)
+   if players:play(players[0],"survey" if id=="Лиса" else "idle")
+   if id in ["Босс","Страж1","Страж2"]:
+    o.set_meta("hp",145. if id=="Босс" else 60.)
+    o.set_meta("timer",0.)
+    o.set_meta("max_hp",o.get_meta("hp"))
+    enemies.append(o)
+func release(node):
+ roofs=roofs.filter(func(o):return is_instance_valid(o) and not node.is_ancestor_of(o))
+ if target and node.is_ancestor_of(target):target=null
+ enemies=enemies.filter(func(m):return not node.is_ancestor_of(m))
+ for r in node.get_meta("rects",[]):obstacles.erase(r)
+ loot=loot.filter(func(o):return is_instance_valid(o) and not node.is_ancestor_of(o))
+func dress(body,k):
+ var model=load("res://Ресурсы игры/Долина/"+k+".gltf").instantiate()
+ hero_model=model
+ body.add_child(model)
+ preload("res://Код/Оформление.gd").style_hero(model,k=="Female",avatar_look())
+ var sk=model.find_children("*","Skeleton3D",true,false)[0]
+ grip=BoneAttachment3D.new()
+ sk.add_child(grip)
+ grip.bone_name="hand_r"
+ weapon=Node3D.new()
+ grip.add_child(weapon)
+ var p=model.find_children("*","AnimationPlayer",true,false)[0]
+ print("RIG ",model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()," ",p.get_animation_list())
+ play(p,"idle")
+ return p
+func set_weapon(id:String)->bool:
+ if not id.is_empty() and (not Profiles.WEAPONS.has(id) or bag.get(id,0)<1):return false
+ for child in weapon.get_children():
+  weapon.remove_child(child)
+  child.queue_free()
+ weapon_id=id
+ weapon.visible=not id.is_empty()
+ if weapon.visible:
+  var data:Dictionary=Profiles.WEAPONS[id]
+  var model=load("res://Ресурсы игры/"+data.path).instantiate()
+  weapon.add_child(model)
+  model.rotation.x=-PI/2
+  model.scale=Vector3.ONE*data.scale
+  # The atlas excludes the held item, just as it excludes the avatar.
+  for mesh in model.find_children("*","MeshInstance3D",true,false):mesh.layers=2
+ return true
+func equip_weapon(id:String)->bool:
+ if not Profiles.WEAPONS.has(id) or bag.get(id,0)<1:return false
+ return set_weapon("" if weapon_id==id else id)
+func play(p,s):
+ for k in p.get_animation_list():
+  if s in k.to_lower():
+   if p.current_animation!=k:
+    p.get_animation(k).loop_mode=Animation.LOOP_LINEAR
+    p.play(k,.12)
+   break
+func solid(o,w,depth,node):
+ var b=StaticBody3D.new()
+ node.add_child(b)
+ b.position=o.position+Vector3.UP*2
+ var c=CollisionShape3D.new()
+ c.shape=BoxShape3D.new()
+ c.shape.size=Vector3(w,4,depth)
+ b.add_child(c)
+ var r=Rect2(Vector2(o.position.x,o.position.z)-Vector2(w,depth)*.5,Vector2(w,depth)).grow(.42)
+ obstacles.append(r)
+ if not node.has_meta("rects"):node.set_meta("rects",[])
+ node.get_meta("rects").append(r)
+func follow():
+ var offset=Vector3(0,12,10)
+ if not crypt:
+  var village=smoothstep(-230.,-212.,hero.position.z)*(1.-smoothstep(-148.,-130.,hero.position.z))
+  offset=Vector3(0,14,12).lerp(Vector3(0,15,13),village)
+  cam.size=lerpf(25.,29.,village)
+ cam.position=hero.position+offset
+ cam.look_at(hero.position)
+ if not crypt:
+  for obj in roofs:
+   if not is_instance_valid(obj):continue
+   var delta=hero.position-obj.global_position
+   var fade=false
+   if abs(delta.x)<8 and delta.z<7 and delta.z> -15:
+    for m in obj.get_meta("shell"):
+     var box=(m.global_transform*m.get_aabb()).grow(.46)
+     if box.intersects_segment(cam.global_position,hero.global_position+Vector3.UP*.65)!=null:
+      fade=true
+      break
+   if not fade and not obj.get_meta("fade",false):continue
+   obj.set_meta("fade",fade)
+   for mesh in obj.get_meta("shell"):
+    var bounds=(mesh.global_transform*mesh.get_aabb()).grow(.46)
+    mesh.visible=not fade or bounds.intersects_segment(cam.global_position,hero.global_position+Vector3.UP*.65)==null
+func cell(v):
+ return Vector2i(round(v.x),round(v.z))
+var pursuit=0.
+const ARRIVAL = .11
+const WAYPOINT = .15
+const DRIVE_ACCEL = 24.
+const BRAKE_ACCEL = 30.
+var stop_timer=0.
+var command_goal=Vector3.INF
+var repath_used=false
+var facing_ready=false
+func command_route(point):
+ dash_time=0.
+ command_goal=point
+ stop_timer=0.
+ repath_used=false
+ route(point)
+
+func clear_segment(a,b):
+ for r in obstacles:
+  if r.has_point(b) or Geometry2D.segment_intersects_segment(a,b,r.position,r.position+Vector2(r.size.x,0))!=null or Geometry2D.segment_intersects_segment(a,b,r.position,r.position+Vector2(0,r.size.y))!=null or Geometry2D.segment_intersects_segment(a,b,r.end,r.end-Vector2(r.size.x,0))!=null or Geometry2D.segment_intersects_segment(a,b,r.end,r.end-Vector2(0,r.size.y))!=null:return false
+ return true
+func route(point):
+ var a=cell(hero.position)
+ var goal=cell(point)
+ var here=Vector2(hero.position.x,hero.position.z)
+ var dest=Vector2(point.x,point.z)
+ path.clear()
+ if abs(dest.x)>=2499.6 or abs(dest.y)>=2499.6:return
+ if not crypt and not terrain.active.has(terrain.index(point)):return
+ if clear_segment(here,dest):
+  path=[dest]
+  return
+ grid.region=Rect2i(a-Vector2i(48,48),Vector2i(97,97))
+ grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+ grid.update()
+ grid.fill_solid_region(grid.region,crypt)
+ if crypt:
+  for pt in terrain.tiles:
+   if grid.is_in_boundsv(pt):grid.set_point_solid(pt,false)
+ for r in obstacles:
+  for x in range(floor(r.position.x),ceil(r.end.x)+1):
+   for y in range(floor(r.position.y),ceil(r.end.y)+1):
+    if grid.is_in_bounds(x,y) and r.has_point(Vector2(x,y)):grid.set_point_solid(Vector2i(x,y))
+ if not grid.is_in_boundsv(goal):return
+ grid.set_point_solid(a,false)
+ var raw=grid.get_id_path(a,goal,true)
+ if raw.is_empty():return
+ var cursor=here
+ while not raw.is_empty():
+  if clear_segment(cursor,dest):
+   path.append(dest)
+   return
+  var j=raw.size()-1
+  while j>=0 and not clear_segment(cursor,Vector2(raw[j])):j-=1
+  if j<0:break
+  cursor=Vector2(raw[j])
+  path.append(cursor)
+  raw=raw.slice(j+1)
+func save_session():
+ var cfg=ConfigFile.new()
+ var file="user://test-ui.cfg" if "--test-ui" in OS.get_cmdline_user_args() else "user://options.cfg"
+ if cfg.load(file)!=OK or not cfg.has_section("hero"):return
+ var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt,"checkpoint":Vector3(-163,0,-243) if crypt else hero.position}
+ for k in data:cfg.set_value("session",k,data[k])
+ cfg.save(file)
+func _notification(what):
+ if what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(panel):save_session()
+func _unhandled_input(e):
+ if e is InputEventKey and e.pressed and not e.echo:
+  panel.command(e.physical_keycode)
+  return
+ if panel.mode!="":return
+ if e is InputEventMouseButton and e.pressed:
+  if panel.aim and e.button_index==2:
+   panel.aim=false
+   return
+  var origin=cam.project_ray_origin(e.position)
+  var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin+cam.project_ray_normal(e.position)*80,1,[hero.get_rid()]))
+  if not hit:
+   if e.button_index==2:
+    path.clear()
+    command_goal=Vector3.INF
+    stop_timer=0.
+   chase=false
+   return
+  target=null
+  for mob in enemies:
+   if mob.visible and mob.position.distance_to(hit.position)<1.8:target=mob
+  chase=e.button_index==2 and target!=null
+  if e.button_index==2:
+   command_route(target.position if chase else hit.position)
+   var valid=path.size()>0 and Vector2(path.back()).distance_to(Vector2(hit.position.x,hit.position.z))<1.6
+   panel.destination=hit.position
+   panel.signal_kind=1 if chase else (2 if hit.position.distance_to(portal)<4 else (0 if valid else 3))
+   panel.until=Time.get_ticks_msec()+900
+  elif e.button_index==1 and panel.aim:
+   if panel.aim_id==4:request_dash(hit.position)
+   elif target:action(1)
+   panel.aim=false
+var bottles=4
+func action(i):
+ if i==4:
+  save_session()
+  get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
+ elif i==3 and collect():return
+ elif i==3 and hero.position.distance_to(portal)<5:
+  get_tree().set_meta("progress",[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors])
+  get_tree().set_meta("bag",bag)
+  get_tree().set_meta("equipment",equipment)
+  get_tree().set_meta("crypt",not crypt)
+  get_tree().set_meta("return",crypt)
+  get_tree().set_meta("bottles",bottles)
+  get_tree().set_meta("hp",hp)
+  get_tree().set_meta("mp",mp)
+  get_tree().reload_current_scene()
+ elif i==2 and bottles and hp<max_hp() and cd<=0:
+  var patient={"hp":hp,"max_hp":max_hp(),"count":bottles}
+  Battle.drink(patient,50)
+  hp=patient.hp
+  bottles=patient.count
+  cd=1.
+ elif i<2:cast_skill(i)
+func sword_packet(basic:bool,convert:bool,counter:bool)->Array:
+ var stats=attack_stats(0)
+ var base=(8. if basic else 18.)+(4. if counter else 0.)
+ if not convert:return [stats,{"physical":base}]
+ var raw=base+stats.weapon.physical
+ stats.weapon={}
+ return [stats,{"physical":raw*.75,"fire":raw*.25}]
+func cast_skill(id:int,basic:bool=false):
+ if id not in [0,1,3,5] or (not learned_skill(id) and not (basic and id==0)) or cooldowns[id]>0. or mp<Profiles.MANA[id]:return
+ if id==5:
+  if hp>=max_hp():return
+  hp=minf(max_hp(),hp+24.)
+  mp-=Profiles.MANA[id]
+  cooldowns[id]=Profiles.COOLDOWN[id]
+  return
+ if id==3:
+  guard_time=3.
+  cooldowns[id]=Profiles.COOLDOWN[id]
+  return
+ if not is_instance_valid(target):
+  target=null
+  for candidate in enemies:
+   if not candidate.visible:continue
+   if not target or hero.position.distance_to(candidate.position)<hero.position.distance_to(target.position):target=candidate
+ if not target or not target.visible or hero.position.distance_to(target.position)>Profiles.RANGE[id]:return
+ attack_time=.52
+ hero.rotation.y=atan2(target.position.x-hero.position.x,target.position.z-hero.position.z)
+ anim.play("Sword_Attack" if id==0 else "Spell_Simple_Shoot",.1)
+ mp-=Profiles.MANA[id]
+ cooldowns[id]=Profiles.COOLDOWN[id]
+ var victim={"hp":target.get_meta("hp"),"physical":target.get_meta("armor",0.),"fire":target.get_meta("fire_resist",0.)}
+ if id==0:
+  var blade:bool=weapon_id in ["sword","blade"]
+  var reply=not basic and blade and counter_ready>0. and shield_sword_cd<=0.
+  var rune_cost=3. if reply and learned_skill(RUNE_COUNTER) else 6.
+  var fire=not basic and blade and learned_skill(RUNE_SWORD) and rune_cd<=0. and mp>=rune_cost
+  var packet=sword_packet(basic,fire,reply)
+  var dealt=Battle.strike(packet[0],victim,packet[1])
+  if dealt>0.:
+   if fire:
+    mp-=rune_cost
+    rune_cd=8.
+   if reply:
+    counter_ready=0.
+    shield_sword_cd=9.
+ else:Battle.strike(attack_stats(id),victim,Battle.skills[id])
+ target.set_meta("hp",victim.hp)
+ if target.get_meta("hp")<=0:
+  var boss=target.name=="Босс"
+  earn(160 if boss else (24 if target.name.begins_with("Волк") else 36))
+  if boss and crypt:
+   var gained_read=award_book(SKILL_BOOK,"crypt_boss")
+   var gained_path=award_book(PATH_BOOK,"crypt_boss_path")
+   if gained_read or gained_path:
+    if gained_read and gained_path:book_notice="Получены: Книга навыка и Книга пути"
+    save_session()
+  enemies.erase(target)
+  target.queue_free()
+  target=null
+
+
+func request_dash(point:Vector3)->bool:
+ if not learned_skill(4) or cooldowns[4]>0. or mp<Profiles.MANA[4] or not hero.is_on_floor():return false
+ var here=Vector2(hero.position.x,hero.position.z)
+ var delta=Vector2(point.x,point.z)-here
+ if delta.length()<.4:return false
+ var dest=here+delta.limit_length(Profiles.RANGE[4])
+ if not clear_segment(here,dest):return false
+ var state=get_world_3d().direct_space_state
+ var previous=hero.position.y
+ for i in range(1,1+ceili(here.distance_to(dest)*5.)):
+  var p=here.lerp(dest,minf(1.,i/(here.distance_to(dest)*5.)))
+  var hit=state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x,previous+.32,p.y),Vector3(p.x,previous-.4,p.y),1,[hero.get_rid()]))
+  if not hit:return false
+  previous=hit.position.y
+ if hero.test_move(hero.global_transform,Vector3(dest.x-here.x,previous-hero.position.y,dest.y-here.y)):return false
+ chase=false
+ command_goal=Vector3.INF
+ path=[dest]
+ stop_timer=0.
+ repath_used=true
+ dash_time=.38
+ mp-=Profiles.MANA[4]
+ cooldowns[4]=Profiles.COOLDOWN[4]
+ return true
+
+func collect():
+ if crypt:
+  for name in ["Печать1","Печать2"]:
+   var obj=terrain.get_node("Склеп/"+name)
+   if hero.position.distance_to(obj.position)<2.5 and not seals.has(name):
+    seals.append(name)
+    obj.rotation.y=PI
+    if seals.size()==2:
+     gate.hide()
+     gate_body.queue_free()
+     obstacles.erase(gate_rect)
+     terrain.gate_open=true
+     terrain.fog_origin=Vector2.INF
+    return true
+  if not is_instance_valid(terrain.get_node_or_null("Склеп/Босс")) and hero.position.distance_to(Vector3(7,-4,-63))<3:
+   portal=hero.position
+ for o in loot:
+  if hero.position.distance_to(o.position)<2.4:
+   var list=get_tree().get_meta("harvest",[])
+   list.append(str(o.name))
+   get_tree().set_meta("harvest",list)
+   o.hide()
+   loot.erase(o)
+   var item=o.get_meta("resource_id",{"Кость":"bone","Руда":"ore","Хлеб":"bread","Мясо":"meat","Сундук":"mana"}.get(str(o.name),"herb"))
+   bag[item]=bag.get(item,0)+1
+   if str(o.name)=="Сундук" and award_book(PATH_BOOK,"first_chest"):save_session()
+   return true
+ return false
+func _physics_process(dt):
+ attack_time-=dt
+ if not panel or panel.mode!="":
+  hero.velocity.x=0.
+  hero.velocity.z=0.
+  return
+ hunger=minf(100,hunger+dt*.02)
+ cd=maxf(0.,cd-dt)
+ guard_time=maxf(0.,guard_time-dt)
+ rune_cd=maxf(0.,rune_cd-dt)
+ shield_sword_cd=maxf(0.,shield_sword_cd-dt)
+ counter_ready=maxf(0.,counter_ready-dt)
+ dash_time=maxf(0.,dash_time-dt)
+ for i in cooldowns.size():cooldowns[i]=maxf(0.,cooldowns[i]-dt)
+ var d=Vector3(float(Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_LEFT)),0,float(Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_UP)))
+ var manual=d.length()>0
+ if manual:
+  chase=false
+  path.clear()
+  stop_timer=0.
+  command_goal=Vector3.INF
+ elif chase and is_instance_valid(target):
+  pursuit-=dt
+  if pursuit<=0 and hero.position.distance_to(target.position)>1.9:
+   pursuit=.3
+   route(target.position)
+ while path.size():
+  d=Vector3(path[0].x,hero.position.y,path[0].y)-hero.position
+  if d.length()>(WAYPOINT if path.size()>1 else ARRIVAL):break
+  path.pop_front()
+  d=Vector3.ZERO
+ if not manual and path.is_empty():
+  stop_timer=0.
+  if not chase:command_goal=Vector3.INF
+ var lim=2499.6
+ if abs(hero.position.x+d.normalized().x*.3)>lim:d.x=0
+ if abs(hero.position.z+d.normalized().z*.3)>lim:d.z=0
+ if chase and target and hero.position.distance_to(target.position)<1.9:
+  d=Vector3.ZERO
+  path.clear()
+ var sprint=Input.is_physical_key_pressed(KEY_SHIFT)
+ fatigue=clampf(fatigue+dt*(3 if sprint and d.length()>0 else -2),0,100)
+ var speed=18. if dash_time>0. and not manual else walking_speed()+(3. if sprint and fatigue<100 else 0.)
+ var before=hero.position
+ var flat=Vector3(hero.velocity.x,0,hero.velocity.z)
+ if d.length_squared()<.0001:
+  flat=Vector3.ZERO
+ else:
+  var direction=d.normalized()
+  var target_speed=float(speed)
+  var final_step=not manual and path.size()==1
+  if final_step and dash_time<=0.:
+   target_speed=minf(target_speed,sqrt(2.*BRAKE_ACCEL*d.length()))
+  # Follow the current segment, not the previous direction, near corners.
+  var along=clampf(flat.dot(direction),0.,target_speed)
+  var next_speed=move_toward(along,target_speed,(240. if dash_time>0. and not manual else DRIVE_ACCEL)*dt)
+  if final_step:next_speed=minf(next_speed,d.length()/dt)
+  flat=direction*next_speed
+ hero.velocity=flat+Vector3.UP*(hero.velocity.y-22*dt)
+ hero.move_and_slide()
+ var moved=Vector2(hero.position.x-before.x,hero.position.z-before.z).length()
+ if not manual and path.size()>0 and flat.length()>.35:
+  stop_timer=stop_timer+dt if moved<flat.length()*dt*.15 else 0.
+  if stop_timer>.4:
+   stop_timer=0.
+   if not repath_used:
+    repath_used=true
+    var retry=command_goal if command_goal.is_finite() else Vector3(path.back().x,hero.position.y,path.back().y)
+    route(retry)
+   else:
+    path.clear()
+    chase=false
+    command_goal=Vector3.INF
+    panel.signal_kind=3
+    panel.until=Time.get_ticks_msec()+650
+ if moved>.0005:
+  var delta=hero.position-before
+  var heading=atan2(delta.x,delta.z)
+  hero.rotation.y=lerp_angle(hero.rotation.y,heading,1.-exp(-18.*dt)) if facing_ready else heading
+  facing_ready=true
+ if attack_time<=0:play(anim,("sprint" if sprint else "walk") if moved>.0005 else "idle")
+ terrain.update(hero.position)
+ if crypt:
+  terrain.reveal(hero.position)
+  for part in terrain.get_node("Склеп").get_children():
+   part.visible=terrain.sight(part.position) and not (part==gate and terrain.gate_open) and not str(part.name) in get_tree().get_meta("harvest",[])
+  for light in terrain.get_children():
+   if light is OmniLight3D:light.visible=terrain.sight(light.position)
+ follow()
+ for mob in enemies:
+  if mob.has_meta("actor"):
+   var moving=mob.name=="Гоблин2" and mob.position.distance_to(hero.position)>2.1
+   mob.visible=mob.position.distance_to(hero.position)<32
+   if mob.name.begins_with("Волк") and mob.visible:
+    var home=mob.get_meta("home")
+    var hunt=hero.position.distance_to(home)<9
+    var dest=hero.position if hunt else home
+    moving=mob.position.distance_to(dest)>(1.65 if hunt else .08) and clear_segment(Vector2(mob.position.x,mob.position.z),Vector2(dest.x,dest.z))
+    if moving:
+     mob.rotation.y=atan2(dest.x-mob.position.x,dest.z-mob.position.z)
+     mob.position=mob.position.move_toward(dest,dt*(3.8 if hunt else 1.3))
+     mob.position.y=terrain.ground_y(mob.position.x,mob.position.z)
+    play(mob.get_meta("actor"),("gallop" if hunt else "walk") if moving else "idle")
+   elif moving:
+    var patrol=[Vector3(-108,0,-208),Vector3(-117,0,-211),Vector3(-123,0,-215),Vector3(-117,0,-211)]
+    for i in patrol.size():patrol[i].y=terrain.ground_y(patrol[i].x,patrol[i].z)
+    var step=mob.get_meta("step")
+    var delta=patrol[step]-mob.position
+    if delta.length()<.1:mob.set_meta("step",(step+1)%4)
+    else:
+     mob.rotation.y=atan2(delta.x,delta.z)
+     mob.position=mob.position.move_toward(patrol[step],1.2*dt)
+   if not mob.name.begins_with("Волк"):play(mob.get_meta("actor"),"walk" if moving else "idle")
+  if mob.name=="Босс" and mob.visible and mob.position.distance_to(hero.position)<8:
+   if mob.get_meta("timer")<=0:
+    mob.set_meta("dash",hero.position)
+    mob.set_meta("timer",3.)
+   if mob.has_meta("dash"):
+    if mob.get_meta("timer")>2.:
+     panel.danger=mob.get_meta("dash")
+    else:
+     var dest=mob.get_meta("dash")
+     mob.position=mob.position.move_toward(dest,dt*11)
+     if mob.position.distance_to(dest)<.2:
+      mob.remove_meta("dash")
+      panel.danger=null
+      if hero.position.distance_to(dest)<1.8:
+       take_hit({"physical":19.})
+  mob.set_meta("timer",mob.get_meta("timer")-dt)
+  if mob.visible and mob.position.distance_to(hero.position)<2.1:
+   if mob==target and chase:
+    cast_skill(0,not learned_skill(0))
+    if not enemies.has(mob):continue
+   if is_instance_valid(mob) and mob.get_meta("timer")<=0:
+    take_hit(Battle.skills[2])
+    mob.set_meta("timer",1.)
+ hud.text="E · Перейти" if hero.position.distance_to(portal)<5 else ("Страж  %d"%target.get_meta("hp") if target else "")
+ if not crypt and hud.text=="":
+  var safe=hero.position.length()<=45 or hero.position.distance_to(Vector3(43,0,-185))<27
+  hud.text=("Защищённая зона" if safe else "За пределами защиты")
+ for o in loot:
+  if o.visible and hero.position.distance_to(o.position)<2.4:hud.text="E · Собрать"
+ if crypt:
+  for key in ["Печать1","Печать2"]:
+   if hero.position.distance_to(terrain.get_node("Склеп/"+key).position)<2.5:hud.text="Печать открыта" if seals.has(key) else "E · Активировать печать"
+  if hero.position.distance_to(gate.position)<5:hud.text="Врата открыты" if terrain.gate_open else "Печати  %d / 2"%seals.size()
+ if book_until>Time.get_ticks_msec():hud.text=book_notice
+ if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
+
+func visible_from(eye,pos):
+ if eye.distance_to(pos)>12:return false
+ var end=pos+Vector3.UP
+ return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye,end.direction_to(eye)*.45+end,1,[hero.get_rid()])).is_empty()
+
+

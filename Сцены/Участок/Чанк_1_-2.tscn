@@ -1,0 +1,20 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/sign.glb" id="r0"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/tent_detailedOpen.glb" id="r1"]
+[ext_resource type="PackedScene" path="res://Сцены/Изгородь5.tscn" id="r2"]
+[node name="Чанк_1_-2" type="Node3D"]
+[node name="E03" parent="." instance=ExtResource("r0")]
+position = Vector3(108,0,-122)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)
+metadata/foot = Vector2(0.4,0.4)
+[node name="E01" parent="." instance=ExtResource("r1")]
+position = Vector3(114,0,-136)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)
+metadata/foot = Vector2(2,2)
+[node name="E02" parent="." instance=ExtResource("r2")]
+position = Vector3(114.5,0,-132.0)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+metadata/foot = Vector2(5.0,0.26)

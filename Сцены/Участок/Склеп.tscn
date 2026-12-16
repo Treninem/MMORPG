@@ -1,0 +1,217 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/Bone.gltf" id="r0"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/altar-stone.glb" id="r1"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/coffin.glb" id="r2"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/column-large.glb" id="r3"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/mini/gate.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/BookStand.gltf" id="r5"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Bookcase_2.gltf" id="r6"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Chest_Wood.gltf" id="r7"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Crate_Wooden.gltf" id="r8"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Female.gltf" id="r9"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Male.gltf" id="r10"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Peg_Rack.gltf" id="r11"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Torch_Metal.gltf" id="r12"]
+[node name="Склеп" type="Node3D"]
+[node name="Зал01" parent="." type="Marker3D"]
+position = Vector3(0,0,10)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал02" parent="." type="Marker3D"]
+position = Vector3(0,-2,-3)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал03" parent="." type="Marker3D"]
+position = Vector3(-15,-2,-3)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал04" parent="." type="Marker3D"]
+position = Vector3(15,-2,-3)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал05" parent="." type="Marker3D"]
+position = Vector3(-15,-2,-18)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал06" parent="." type="Marker3D"]
+position = Vector3(15,-2,-18)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал07" parent="." type="Marker3D"]
+position = Vector3(0,-2,-20)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал08" parent="." type="Marker3D"]
+position = Vector3(-12,-2,-36)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал09" parent="." type="Marker3D"]
+position = Vector3(13,-2,-36)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Зал10" parent="." type="Marker3D"]
+position = Vector3(0,-4,-58)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Вход" parent="." type="Marker3D"]
+position = Vector3(0,0,11)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Выход" parent="." type="Marker3D"]
+position = Vector3(0,0,13)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Печать1" parent="." instance=ExtResource("r5")]
+position = Vector3(-15,-2,-20)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.25,1.25,1.25)
+[node name="Печать2" parent="." instance=ExtResource("r5")]
+position = Vector3(15,-2,-20)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.25,1.25,1.25)
+[node name="Сундук" parent="." instance=ExtResource("r7")]
+position = Vector3(-14,-2,-39)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="Страж1" parent="." instance=ExtResource("r10")]
+position = Vector3(13,-2,-5)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Страж2" parent="." instance=ExtResource("r9")]
+position = Vector3(17,-2,-1)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Босс" parent="." instance=ExtResource("r10")]
+position = Vector3(0,-4,-59)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.4,1.4,1.4)
+[node name="Саркофаг" parent="." instance=ExtResource("r2")]
+position = Vector3(-18,-2,-5)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Архив" parent="." instance=ExtResource("r6")]
+position = Vector3(19,-2,-19)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Часовня" parent="." instance=ExtResource("r1")]
+position = Vector3(16,-2,-38)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.5,1.5,1.5)
+[node name="Стойка" parent="." instance=ExtResource("r11")]
+position = Vector3(18,-2,-5)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)
+[node name="Врата" parent="." instance=ExtResource("r4")]
+position = Vector3(0,-2,-40)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+[node name="Добыча" parent="." type="Marker3D"]
+position = Vector3(7,-4,-63)
+rotation = Vector3(0,0,0)
+scale = Vector3(2,2,2)
+[node name="Кость" parent="." instance=ExtResource("r0")]
+position = Vector3(-16,-2,-6)
+rotation = Vector3(0,0,0)
+scale = Vector3(2.5,2.5,2.5)
+[node name="Укрытие18" parent="." instance=ExtResource("r8")]
+position = Vector3(-18,-2,-17)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.5,1.5,1.5)
+metadata/foot = Vector2(1.2,1.2)
+[node name="Укрытие12" parent="." instance=ExtResource("r8")]
+position = Vector3(-12,-2,-17)
+rotation = Vector3(0,0,0)
+scale = Vector3(1.5,1.5,1.5)
+metadata/foot = Vector2(1.2,1.2)
+[node name="Колонна0" parent="." instance=ExtResource("r3")]
+position = Vector3(-3,-2,-18)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+metadata/foot = Vector2(1,1)
+[node name="Колонна1" parent="." instance=ExtResource("r3")]
+position = Vector3(3,-2,-18)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+metadata/foot = Vector2(1,1)
+[node name="Колонна2" parent="." instance=ExtResource("r3")]
+position = Vector3(-3,-2,-22)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+metadata/foot = Vector2(1,1)
+[node name="Колонна3" parent="." instance=ExtResource("r3")]
+position = Vector3(3,-2,-22)
+rotation = Vector3(0,0,0)
+scale = Vector3(3,3,3)
+metadata/foot = Vector2(1,1)
+[node name="Огонь0" parent="." instance=ExtResource("r12")]
+position = Vector3(-3,1.6,7)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь1" parent="." instance=ExtResource("r12")]
+position = Vector3(-4,-0.4,-6)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь2" parent="." instance=ExtResource("r12")]
+position = Vector3(4,-0.4,-6)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь3" parent="." instance=ExtResource("r12")]
+position = Vector3(-18,-0.4,-7)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь4" parent="." instance=ExtResource("r12")]
+position = Vector3(18,-0.4,-7)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь5" parent="." instance=ExtResource("r12")]
+position = Vector3(-18,-0.4,-22)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь6" parent="." instance=ExtResource("r12")]
+position = Vector3(18,-0.4,-22)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь7" parent="." instance=ExtResource("r12")]
+position = Vector3(-4,-0.4,-24)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь8" parent="." instance=ExtResource("r12")]
+position = Vector3(4,-0.4,-24)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь9" parent="." instance=ExtResource("r12")]
+position = Vector3(-16,-0.4,-41)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь10" parent="." instance=ExtResource("r12")]
+position = Vector3(16,-0.4,-41)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь11" parent="." instance=ExtResource("r12")]
+position = Vector3(-2,-0.4,-39)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь12" parent="." instance=ExtResource("r12")]
+position = Vector3(-8,-2.4,-66)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь13" parent="." instance=ExtResource("r12")]
+position = Vector3(8,-2.4,-66)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь14" parent="." instance=ExtResource("r12")]
+position = Vector3(-9,-2.4,-51)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь15" parent="." instance=ExtResource("r12")]
+position = Vector3(9,-2.4,-51)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь16" parent="." instance=ExtResource("r12")]
+position = Vector3(-4,-2.4,-61)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)
+[node name="Огонь17" parent="." instance=ExtResource("r12")]
+position = Vector3(4,-2.4,-61)
+rotation = Vector3(0,0,0)
+scale = Vector3(1,1,1)

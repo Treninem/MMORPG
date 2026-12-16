@@ -1,0 +1,10 @@
+.godot/
+/Ресурсы игры/
+/export_templates/
+*.zip
+*.7z
+*.cfg
+!project.godot
+*.exe
+*.pck
+.env*
