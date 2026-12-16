@@ -4,6 +4,7 @@ signal pick_sector(id:int)
 const Branches=preload("res://Код/Ветви.gd")
 const Profiles=preload("res://Код/Профили.gd")
 const Serif=preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf")
+const SLATE=preload("res://Ресурсы игры/Интерфейс/Камень_дерева.webp")
 const INACTIVE=Color("4e4537")
 const BRASS=Color("ac844b")
 const LIT=Color("f8ce78")
@@ -96,18 +97,14 @@ func title_at(p:Vector2,s:String,sz:int,col:Color):
  var w=Serif.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
  draw_string(Serif,p-Vector2(w*.5,0),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,col)
 func frame_art():
- draw_rect(Rect2(Vector2.ZERO,size),Color("090d15"))
- for i in 33:
-  var color=Color("172333")
-  color.a=.032
-  draw_circle(Vector2(960,490),960-i*24,color)
- for i in stars.size():
-  var c=Color("9dacc1");c.a=(.05+(i%9)*.020)
-  draw_circle(stars[i],1.45 if i%23==0 else .7,c)
- for r in [88.,369.]:
-  for i in 6:
-   var theta=-PI*.5+i*TAU/6.
-   engraved_arc(r,theta-.34,theta+.34,Color("3c3336"),1.1)
+ draw_texture_rect(SLATE,Rect2(Vector2.ZERO,size),false)
+ var origin=Vector2(960,540)
+ for r in [459.,469.,487.]:
+  draw_arc(origin,r,0.,TAU,160,Color(.61,.39,.22,.11 if r!=469. else .22),1.,true)
+ for i in 144:
+  var direction=Vector2.from_angle(i*TAU/144.)
+  var mark=13. if i%12==0 else 6. if i%3==0 else 3.
+  draw_line(origin+direction*(487.-mark),origin+direction*487.,Color(.72,.49,.28,.25 if i%12==0 else .13),1.,true)
  for pad in [12.,20.]:
   draw_rect(Rect2(Vector2(pad,pad),size-Vector2.ONE*pad*2.),Color("735936") if pad==12. else Color("332e2b"),false,1.)
  for x in [-1,1]:
@@ -166,6 +163,8 @@ func draw_badge(p:Vector2,r:float,key:String,tone:float,theme:Color):
  elif not painted_icon(p,r,key,tone):
   glyph(p,r*.62,6,theme.lightened(.31))
 func node_texture(id:int)->Texture2D:
+ var chosen=engraving_texture("node_"+str(id))
+ if chosen:return chosen
  return preload("res://Код/Руны.gd").atlas_icon(id)
 func node_portrait(p:Vector2,r:float,id:int,tone:float,theme:Color):
  var tex=node_texture(id)
@@ -189,6 +188,23 @@ func card_badge(c:Control,id:int):
  var tex:Texture2D=artwork.get(key,null)
  if tex:c.draw_texture_rect(tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*2.*r),false)
  else:c.draw_string(Serif,p+Vector2(-6,7),{"dash":"›","spear":"╱","bow":"↗","heart":"♥","target":"◎","bolt":"ϟ","axe":"⚒","banner":"⚑"}.get(key,"◇"),HORIZONTAL_ALIGNMENT_LEFT,-1,22,LIT)
+func metal_rim(c:Vector2,r:float,gold:bool):
+ var edge=Color("f1c782") if gold else Color("c2b9ab")
+ var metal=Color("a6723f") if gold else Color("827970")
+ var shade=Color("4a2d20") if gold else Color("443e38")
+ draw_arc(c,r,0.,TAU,64,shade,2.4*zoom,true)
+ draw_arc(c,r-.8*zoom,0.,TAU,64,metal,1.05*zoom,true)
+ draw_arc(c,r-.65*zoom,PI*.95,PI*1.79,31,edge,1.2*zoom,true)
+ draw_arc(c,r+.66*zoom,PI*.06,PI*.71,24,shade.lightened(.14),.88*zoom,true)
+func engraving_texture(key:String)->Texture2D:
+ var texture_path=ICON_PATH+"Гравюры/"+key+".png"
+ if not artwork.has(texture_path):artwork[texture_path]=load(texture_path) if ResourceLoader.exists(texture_path) else null
+ return artwork[texture_path]
+func sector_silhouette(c:Vector2,index:int,active:bool):
+ var symbol=engraving_texture("root_"+str(index)+("_on" if active else "_off"))
+ if symbol:
+  var r=23.*zoom
+  draw_texture_rect(symbol,Rect2(c-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color.WHITE if active else Color(.86,.86,.86,1.))
 func _draw():
  if not is_instance_valid(world):return
  frame_art()
@@ -215,9 +231,15 @@ func _draw():
  for k in [16.,10.,6.]:
   draw_circle(c,rr+k*zoom,Color(.02,.01,.015,.32),true,-1.,true)
  draw_circle(c,rr+5.*zoom,Color("241a1a"),true,-1.,true)
- draw_arc(c,rr+4.5*zoom,0.,TAU,92,Color("b1875b"),2.1*zoom,true)
- draw_arc(c,rr+5.*zoom,3.8,5.4,48,Color("f7d7a1"),1.75*zoom,true)
- draw_circle(c,rr,Color("111820"))
+ draw_circle(c,rr+8.*zoom,Color("2a1c17"),true,-1.,true)
+ draw_circle(c,rr+4.8*zoom,Color("684325"),true,-1.,true)
+ draw_circle(c,rr,Color("171313"),true,-1.,true)
+ if zoom>.48:
+  metal_rim(c,rr+8.*zoom,true)
+  metal_rim(c,rr+4.9*zoom,false)
+  for n in 72:
+   var radial=Vector2.from_angle(n*TAU/72.)
+   draw_line(c+radial*(rr+1.5*zoom),c+radial*(rr+4.4*zoom),Color("c69a5e") if n%6==0 else Color("523621"),.95*zoom,true)
  for i in 6:
   var theta=-PI*.5+i*TAU/6.
   var pts=PackedVector2Array([c])
@@ -226,24 +248,44 @@ func _draw():
    pts.append(c+Vector2.from_angle(edge)*(rr-3.*zoom))
   var tint=ZONES[i]
   var on:bool=i in world.sectors
-  var color=Color("141925").lerp(tint,.66 if on else .16 if over_sector==i or sector==i else .035)
+  var color=Color("2b1d17").lerp(Color("ac6328") if on else tint,.68 if on else .22 if over_sector==i or sector==i else .10)
   draw_colored_polygon(pts,color)
-  draw_line(c,c+Vector2.from_angle(theta-PI/6.)*rr,BRASS,1.3*zoom,true)
+  if on and zoom>.56:
+   var glint=PackedVector2Array([c])
+   for v in range(1,pts.size()):glint.append(c+(pts[v]-c)*.81)
+   draw_colored_polygon(glint,Color(.91,.62,.24,.13))
+   draw_arc(c,rr-8.*zoom,theta-PI/6.+.05,theta+PI/6.-.05,21,Color("e2ad5c"),1.1*zoom,true)
+  var separator=Vector2.from_angle(theta-PI/6.)*rr
+  draw_line(c,c+separator,Color("26160e"),3.7*zoom,true)
+  draw_line(c,c+separator,BRASS,1.3*zoom,true)
   if on:draw_arc(c,rr-1.*zoom,theta-PI/6.+.025,theta+PI/6.-.025,16,LIT,3.8*zoom,true)
-  var center=c+Vector2.from_angle(theta)*rr*.62
-  draw_circle(center,17.*zoom,Color("131622").lerp(tint,.21 if on else .09),true,-1.,true)
-  draw_arc(center,17.*zoom,0.,TAU,35,LIT if on else Color("695b4e"),1.1*zoom,true)
-  if not painted_icon(center,15.2*zoom,["magic","shield","arrows","light","","sword"][i],1. if on else .64):
-   glyph(center,13.*zoom,[1,3,11,5,12,0][i],tint.lightened(.70) if on else tint.lightened(.17))
   var d=Vector2.from_angle(theta)
-  draw_circle(c+d*(rr+4.5*zoom),2.6*zoom,LIT if on else BRASS,true,-1.,true)
- draw_arc(c,rr,0.,TAU,64,BRASS,2.9*zoom,true)
- draw_arc(c,rr-3.*zoom,0.,TAU,64,LIT,1.2*zoom,true)
- draw_circle(c,16.*zoom,Color("291b1c"),true,-1.,true)
- draw_arc(c,15.*zoom,0.,TAU,35,BRASS,1.8*zoom,true)
- glyph(c,9.*zoom,7,LIT)
- if sector>=0 and zoom>.55:
-  title_at(c+Vector2(0,83)*zoom,Branches.SECTORS[sector].to_upper(),maxi(17,int(18*zoom)),LIT)
+  var center=c+d*rr*.65
+  if zoom>.48:
+   var color_light=Color(.99,.69,.30,.15) if on else Color(.82,.71,.56,.05)
+   for ray in range(-2,3):
+    var end=Vector2.from_angle(theta+ray*.117)
+    draw_line(c+end*22.*zoom,c+end*59.*zoom,color_light,.85*zoom,true)
+   sector_silhouette(center,i,on)
+   var crown=c+Vector2.from_angle(theta-PI/6.)*rr
+   var tangent=(crown-c).orthogonal().normalized()
+   var out=(crown-c).normalized()
+   var jewel=PackedVector2Array([crown+out*14.*zoom,crown+tangent*4.*zoom,crown-out*7.*zoom,crown-tangent*4.*zoom])
+   draw_colored_polygon(jewel,Color("a87a49"))
+   draw_line(jewel[3],jewel[0],Color("edc793"),1.0*zoom,true)
+   draw_line(jewel[0],jewel[1],Color("534230"),1.4*zoom,true)
+  else:
+   draw_circle(center,3.8*zoom,LIT if on else Color("837363"),true,-1.,true)
+ metal_rim(c,rr,true)
+ draw_circle(c,13.4*zoom,Color("331f15"),true,-1.,true)
+ metal_rim(c,12.6*zoom,true)
+ glyph(c,7.*zoom,7,LIT)
+ if over_sector>=0 and zoom>.55:
+  var caption:String=Branches.SECTORS[over_sector]
+  var w=Serif.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+  var q=c+Vector2(0,(rr/zoom+27.)*zoom)
+  draw_rect(Rect2(q-Vector2(w*.5+14.,23.),Vector2(w+28.,35.)),Color("191411"),true)
+  title_at(q,caption,22,LIT)
  if zoom<=.54:
   for i in 6:
    var d=Vector2.from_angle(-PI*.5+i*TAU/6.)
@@ -263,7 +305,7 @@ func line_between(a:int,b:int):
  if hybrid:
   var at=b if Branches.HYBRIDS.has(b) else a
   if zoom>.65 and not Branches.is_live(at) and Branches.HYBRIDS[at].sectors.size()<4 and at!=selected and at!=hovered:return
- var c=LIT if acquired else BRASS if next else Color("4f4641") if future else Color("a2835a")
+ var c=LIT if acquired else Color("88633d") if next else Color("3b3430") if future else Color("504035")
  if hybrid and not acquired:
   var id=b if Branches.HYBRIDS.has(b) else a
   var part=a if id==b else b
@@ -276,9 +318,9 @@ func line_between(a:int,b:int):
    var needed:int=ranks[k] if k<ranks.size() else entry.get("count",1)
    lit_part=route.has(part) and world.branch_rank(sec)>=needed
   else:lit_part=world.learned_skill(part)
-  c=Color("94be87") if lit_part else Color("e1bb83") if selected==id or hovered==id else Color("9b7052")
+  c=Color("94be87") if lit_part else Color("e1bb83") if selected==id or hovered==id else Color("624936")
  if sector>=0 and Branches.NODE[b][5]!=sector and not acquired:c=c.darkened(.45)
- var pts=PackedVector2Array([aa])
+ var pts=PackedVector2Array([aa if a>=0 else aa+(bb-aa).normalized()*81.*zoom])
  if a>=0 and Branches.NODE[a][4]==Branches.NODE[b][4]:
   var x:Vector2=Branches.NODE[a][0]/Vector2(1.24,.69)
   var y:Vector2=Branches.NODE[b][0]/Vector2(1.24,.69)
@@ -287,8 +329,12 @@ func line_between(a:int,b:int):
    for j in range(1,6):
     pts.append(engraving(lerpf(x.length(),y.length(),j/6.),x.angle()+diff*j/6.))
  pts.append(bb)
- if acquired:draw_polyline(pts,Color(.84,.59,.22,.21),9.*zoom,true)
- draw_polyline(pts,c,maxf(.85,(3. if acquired else 1.38)*zoom),true)
+ if acquired:
+  draw_polyline(pts,Color(.96,.54,.15,.13),12.*zoom,true)
+  draw_polyline(pts,Color(.97,.64,.20,.27),6.*zoom,true)
+ if zoom>.65:draw_polyline(pts,Color(.035,.023,.02,.72),maxf(2.4,4.*zoom),true)
+ draw_polyline(pts,c,maxf(.79,(2.7 if acquired else 1.25)*zoom),true)
+ if acquired and zoom>.65:draw_polyline(pts,Color("ffe5a0"),maxf(.75,zoom),true)
 func node_art(id:int):
  var p=pos(id)
  var r=radius(id)
@@ -310,7 +356,11 @@ func node_art(id:int):
  draw_circle(p,r,Color("151922").lerp(theme,.44 if learned or open else .22),true,-1.,true)
  if zoom>.65:
   draw_arc(p,r*.86,PI*.95,PI*1.94,15,theme.lightened(.23),1.*zoom,true)
- draw_arc(p,r,0.,TAU,44,col,(3. if big else 2.)*zoom,true)
+ draw_arc(p,r,0.,TAU,36 if big else 20,col,(2.4 if big else 1.6)*zoom,true)
+ if zoom>.65 and big:
+  draw_arc(p,r+2.6*zoom,0.,TAU,40,Color("493124"),1.7*zoom,true)
+  draw_arc(p,r+1.9*zoom,PI*.95,PI*1.89,20,col.lightened(.23),1.1*zoom,true)
+  draw_arc(p,r*.82,0.,TAU,28,Color("8b6944") if learned or open else Color("433528"),.8*zoom,true)
  if big:
   draw_arc(p,r-5.*zoom,0.,TAU,36,theme.darkened(.13 if learned else .48),1.6*zoom,true)
   for i in 4:
@@ -319,7 +369,8 @@ func node_art(id:int):
   if zoom>.54 or id<6:
    node_portrait(p,r*.83,id,1. if learned else .88 if open else .72,theme)
  elif Branches.NODE[id][6]:
-  glyph(p,r*.7,6,col)
+  if zoom>.74:node_portrait(p,r*.76,id,.88 if learned or open else .71,theme)
+  else:glyph(p,r*.7,6,col)
  elif zoom>.68:
   var feature=[0,4,1,3,4,5,8,3,11,1,0][Branches.NODE[id][2]]
   node_portrait(p,r*.84,id,.91 if learned or open else .72,theme)
