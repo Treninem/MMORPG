@@ -78,7 +78,7 @@ func _ready():
  seen=get_tree().get_meta("seen",{})
  get_tree().set_meta("seen",seen)
  panel_at(self,24,810,232,246)
- label(self,"Склеп" if world.crypt else "Долина Ясеня",40,816,202,22,17)
+ label(self,"Склеп Пустых Ниш" if world.crypt else "Кромная долина",40,816,202,22,17)
  mini=canvas(self,38,844,204,204,true)
  status=label(self,"",820,26,280,54,22)
  for r in [[775,925,370,16,"b54137"],[775,946,370,13,"427eb5"],[775,969,181,8,"b78a42"],[964,969,181,8,"9d9181"]]:
@@ -325,7 +325,7 @@ func inventory():
  var attr_title=bag_label(window,"Характеристики",52,170,267,36,24)
  bag_head(attr_title)
  attr_title.add_theme_color_override("font_color",gold)
- var names=["Здоровье","Мана","Броня","Урон удара","Скорость"]
+ var names=["Здоровье","Мана","Броня","Урон атаки","Скорость"]
  var stats_text=["%d / %d"%[ceili(world.hp),world.max_hp()],"%d / %d"%[ceili(world.mp),world.max_mp()],"%.1f"%world.armor_value(),"%.1f"%world.skill_damage(0),"%.1f м/с"%(4.+world.total_attr(4)*.2)]
  var tones=[Color("b75353"),Color("5485b5"),Color("85a794"),Color("d4a266"),Color("a9a2c2")]
  for i in names.size():
@@ -333,7 +333,7 @@ func inventory():
   inv_emblem(window,["life","mana","armor","damage","speed"][i],57,y+4,42,tones[i])
   bag_label(window,names[i],112,y-1,199,22,17)
   bag_label(window,stats_text[i],112,y+22,199,27,23).add_theme_color_override("font_color",tones[i].lightened(.38))
- bag_btn(window,"Все параметры  ›",54,555,218,37,stats,16)
+ bag_btn(window,"Характеристики  ›",54,555,218,37,stats,16)
  var quick_title=bag_label(window,"Быстрые слоты",53,631,264,31,22)
  bag_head(quick_title)
  quick_title.add_theme_color_override("font_color",gold)
@@ -375,7 +375,7 @@ func inventory():
  lining.draw.connect(func():
   lining.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,lining.size),false,Color(.69,.60,.52,.78))
   lining.draw_rect(Rect2(Vector2(5,5),lining.size-Vector2(10,10)),Color("584933"),false,1.))
- bag_head(bag_label(bag,"Сумка",30,10,594,39,27))
+ bag_head(bag_label(bag,"Предметы",30,10,594,39,27))
  for i in 4:
   var b=bag_btn(bag,["Все","Снаряжение","Расходники","Ресурсы"][i],30+161*i,56,151,38,choose_filter.bind(i),17)
   if filter==i:
@@ -409,7 +409,7 @@ func inventory():
    count.add_theme_font_override("font",BAG_EMPHASIS)
    count.add_theme_color_override("font_outline_color",Color("0c0a08"))
    count.add_theme_constant_override("outline_size",5)
- bag_label(bag,"Занято   %d"%list.size(),35,650,272,36,17).add_theme_color_override("font_color",gold)
+ bag_label(bag,"Занято ячеек: %d"%list.size(),35,650,272,36,17).add_theme_color_override("font_color",gold)
  if pages>1:
   bag_label(bag,"%d / %d"%[bag_page+1,pages],496,649,74,36,17)
   bag_btn(bag,"‹",578,648,38,37,move_bag_page.bind(-1)).disabled=bag_page<=0
@@ -521,7 +521,7 @@ func inspect_item(id):
  bag_btn(info,"×",667,6,30,30,info.queue_free,17)
  if id not in ["ore","bone","fiber"]:
   var equipped=id==world.weapon_id or id in world.equipment.values()
-  bag_btn(info,("Снять" if equipped else "Надеть") if id in Profiles.WEAPONS or id in Wardrobe.IDS else "К дереву" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
+  bag_btn(info,("Снять" if equipped else "Надеть") if id in Profiles.WEAPONS or id in Wardrobe.IDS else "Дерево навыков" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
 
 func crafting():
  open_page("I","Ремесло · снаряжение следопыта",310,155,1300,770)
@@ -534,8 +534,8 @@ func crafting():
   preview(row,items[id][1],15,9,65,65)
   label(row,items[id][0]+"  ·  Броня +%.0f"%Wardrobe.ARMOR[i],98,4,620,37,21)
   label(row,"Волокно: %d    Руда: %d"%[r.get("fiber",0),r.get("ore",0)],98,41,620,34,17)
-  btn(row,"Скрафтить",973,17,195,48,craft_selected.bind(id),19).disabled=not world.can_craft(id)
- btn(window,"Назад в сумку",54,650,218,49,inventory,18)
+  btn(row,"Создать",973,17,195,48,craft_selected.bind(id),19).disabled=not world.can_craft(id)
+ btn(window,"В инвентарь",54,650,218,49,inventory,18)
 func craft_selected(id:String):
  if world.craft_item(id):crafting()
 const ATTR_ORDER=[0,2,1,4,3,5]
@@ -599,7 +599,7 @@ func stats_view():
   ["Здоровье",world.max_hp(),world.max_hp(draft[3]),"%d"],
   ["Мана",world.max_mp(),world.max_mp(draft[2]),"%d"],
   ["Броня",world.armor_value(),world.armor_value(draft[3]),"%.1f"],
-  ["Урон удара",world.skill_damage(0),world.skill_damage(0,draft),"%.1f"],
+  ["Урон атаки",world.skill_damage(0),world.skill_damage(0,draft),"%.1f"],
   ["Крит",world.attack_stats(0).crit*100.,world.attack_stats(0,draft).crit*100.,"%.2f%%"],
   ["Скорость",world.walking_speed(),world.walking_speed(draft[4]),"%.1f"]]
  for i in cards.size():
@@ -841,7 +841,7 @@ func canvas(p,x,y,w,h,small):
  o.gui_input.connect(map_input.bind(o,small))
  return o
 func big_map():
- open_page("M","Карта",180,94,1560,892)
+ open_page("M","Карта подземелья · Склеп Пустых Ниш" if world.crypt else "Карта мира · Кромная долина",180,94,1560,892)
  map=canvas(window,32,70,1160,748,false)
  label(window,"Разведано\n\nКолесо · масштаб\nПКМ · сдвиг\nЛКМ · метка",1212,90,302,240)
 func map_input(e,small):

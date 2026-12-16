@@ -24,7 +24,7 @@ var starter_count
 var choice_controls={}
 var sizes=[Vector2i(1280,720),Vector2i(1366,768),Vector2i(1920,1080)]
 var defaults=[KEY_TAB,KEY_K,KEY_I,KEY_M,KEY_E,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_Z,KEY_X,KEY_C,KEY_V,KEY_B,KEY_N,KEY_G,KEY_H,KEY_J]
-var names=["Способности","Характеристики","Сумка","Карта","Взаимодействие","Умение 1","Умение 2","Умение 3","Умение 4","Умение 5","Умение 6","Расходник 1","Расходник 2","Расходник 3","Расходник 4","Расходник 5","Расходник 6","Расходник 7","Расходник 8","Расходник 9"]
+var names=["Способности","Характеристики","Инвентарь","Карта","Взаимодействие","Умение 1","Умение 2","Умение 3","Умение 4","Умение 5","Умение 6","Расходник 1","Расходник 2","Расходник 3","Расходник 4","Расходник 5","Расходник 6","Расходник 7","Расходник 8","Расходник 9"]
 func _ready():
  cfg.load(settings_file)
  if embedded:
@@ -70,16 +70,16 @@ func main():
   queue_free()
   return
  page("main",88,216,420,444,"")
- var kicker=label(box,"М О Я   M M O R P G",32,30,356,28,15)
+ var kicker=label(box,"Р О Л Е В А Я   И Г Р А",32,30,356,28,15)
  kicker.add_theme_color_override("font_color",Color("ceaa72"))
- var title=label(box,"Долина Ясеня",30,57,365,63,38)
+ var title=label(box,"За тихой межой",30,57,365,63,34)
  title.add_theme_font_override("font",preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf"))
  var rule=put(box,ColorRect.new(),32,128,328,1)
  rule.color=Color("806543")
  rule.mouse_filter=MOUSE_FILTER_IGNORE
  for i in 3:
   var action=[start,options,confirm_exit][i]
-  var button=btn(box,["Начать игру","Настройки","Выход"][i],32,146+74*i,328,56,action,22)
+  var button=btn(box,["Играть" if cfg.has_section("hero") else "Новая игра","Настройки","Выход"][i],32,146+74*i,328,56,action,22)
   button.focus_mode=FOCUS_ALL
   var focused=StyleBoxFlat.new()
   focused.bg_color=Color.TRANSPARENT
@@ -90,7 +90,7 @@ func main():
   if i==0:
    button.add_theme_stylebox_override("normal",skin(Color("59432c"),Color("b8955b")))
    button.add_theme_stylebox_override("hover",skin(Color("705638"),gold))
- var footer=label(box,"Дубки · Долина Ясеня",32,391,347,22,15)
+ var footer=label(box,"Глухоброд · Кромная долина",32,391,347,22,15)
  footer.add_theme_color_override("font_color",Color("b9b0a1"))
 
 func confirm_exit():
@@ -102,7 +102,7 @@ func start():
  else:
   page("continue",630,350,660,310,cfg.get_value("hero","name"))
   btn(box,"Продолжить",30,132,286,48,enter.bind(false))
-  btn(box,"Создать нового героя",330,132,300,48,new_hero)
+  btn(box,"Новый персонаж",330,132,300,48,new_hero)
   btn(box,"Назад",30,218,600,48,main)
 func new_hero():
  var dlg=ConfirmationDialog.new()
@@ -115,7 +115,7 @@ func new_hero():
  dlg.canceled.connect(dlg.queue_free)
  dlg.popup_centered(Vector2i(610,190))
 func create(keep=false):
- page("create",270,120,1380,840,"Новый герой")
+ page("create",270,120,1380,840,"Создание персонажа")
  panel_at(box,40,100,650,640)
  portrait=put(box,Control.new(),40,100,650,640)
  if not keep:
