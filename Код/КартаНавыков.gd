@@ -163,6 +163,8 @@ func draw_badge(p:Vector2,r:float,key:String,tone:float,theme:Color):
  elif not painted_icon(p,r,key,tone):
   glyph(p,r*.62,6,theme.lightened(.31))
 func node_texture(id:int)->Texture2D:
+ var refined=preload("res://Код/Руны.gd").refined_icon(id)
+ if refined:return refined
  var chosen=engraving_texture("node_"+str(id))
  if chosen:return chosen
  return preload("res://Код/Руны.gd").atlas_icon(id)
@@ -401,7 +403,7 @@ func node_art(id:int):
  if Branches.HYBRIDS.has(id):
   var frame=PackedVector2Array([p+Vector2(0,-r-6.*zoom),p+Vector2(r+6.*zoom,0),p+Vector2(0,r+6.*zoom),p+Vector2(-r-6.*zoom,0),p+Vector2(0,-r-6.*zoom)])
   draw_polyline(frame,col,1.4*zoom,true)
-  if (id==selected or id==hovered) and zoom>.63:title_at(p+Vector2(0,r+32.*zoom),Branches.NODE[id][3],maxi(15,int(19*zoom)),BONE)
+  if id==hovered and selected!=id and zoom>.63:title_at(p+Vector2(0,r+32.*zoom),Branches.NODE[id][3],maxi(15,int(19*zoom)),BONE)
  if future and big and zoom>.74:
   var pad=p+Vector2(r*.71,r*.63)
   draw_circle(pad,6.6*zoom,Color("1a1820"),true)

@@ -12,6 +12,14 @@ const COLORS=["864346","ac432e","395d58","766043","336e63"]
 static var tex:Dictionary={}
 static var node_tex:Dictionary={}
 static var atlas_pages:Dictionary={}
+const REFINED_IDS:=[0,2,7,57]
+static var refined:Dictionary={}
+static func refined_icon(id:int)->Texture2D:
+ if id not in REFINED_IDS:return null
+ if not refined.has(id):
+  var source=ART+"Гравюры/skill_"+str(id)+".png"
+  refined[id]=load(source) if ResourceLoader.exists(source) else null
+ return refined[id]
 static func atlas_icon(id:int)->Texture2D:
  if id<0 or id>=1000:return null
  if node_tex.has(id):return node_tex[id]
@@ -31,7 +39,8 @@ static func atlas_icon(id:int)->Texture2D:
 static func get_icon(id:int)->Texture2D:
  if id==2 or id<0 or id>5:return null
  if tex.has(id):return tex[id]
- var tile=atlas_icon(id)
+ var tile=refined_icon(id)
+ if not tile:tile=atlas_icon(id)
  if tile:
   tex[id]=tile
   return tile

@@ -691,9 +691,11 @@ func update_tree_card():
  book_counter.text="Книги:  путь %d   ·   навык %d"%[world.bag.get("book_path",0),world.bag.get("book_skill",0)]
  skill_board.selected=selected
  skill_board.queue_redraw()
- if is_instance_valid(skill_card):
-  window.remove_child(skill_card)
-  skill_card.queue_free()
+ var previous=skill_card
+ skill_card=null
+ if is_instance_valid(previous):
+  if previous.get_parent()==window:window.remove_child(previous)
+  if not previous.is_queued_for_deletion():previous.queue_free()
  var branches=preload("res://Код/Ветви.gd")
  if selected_sector>=0:
   var card=panel_at(window,1539,280,343,424)
