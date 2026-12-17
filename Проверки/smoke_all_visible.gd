@@ -62,7 +62,7 @@ func run():
  p.inspect_item(w.weapon_id)
  expect(is_instance_valid(p.window.get_node_or_null("Info")),"карточка оружия")
  await shot("10-item")
- expect(press(p,"Ремесло"),"вкладка ремесла из сумки")
+ expect(press(p,"Создание") and text_found(p.window,"Создание предметов") and text_found(p.window,"Снаряжение"),"окно создания из сумки")
  await shot("11-craft")
  p.command(KEY_K)
  expect(p.mode=="K" and text_found(p.window,"Свободные очки"),"характеристики без ложного потолка")

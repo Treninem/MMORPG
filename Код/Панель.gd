@@ -304,7 +304,7 @@ func inventory():
  var ground=put(window,Control.new(),0,0,1920,1080)
  ground.draw.connect(draw_inventory_ground.bind(ground))
  for i in 4:
-  var tab=bag_btn(window,["Ремесло","Инвентарь","Навыки","Карта"][i],51+i*185,40,169,46,[crafting,inventory,tree,big_map][i],21)
+  var tab=bag_btn(window,["Создание","Инвентарь","Навыки","Карта"][i],51+i*185,40,169,46,[crafting,inventory,tree,big_map][i],21)
   if i==1:
    tab.disabled=true
    tab.add_theme_color_override("font_disabled_color",Color("fff0c4"))
@@ -532,8 +532,8 @@ func inspect_item(id):
 func crafting():
  open_page("I","",310,155,1300,770)
  window.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("586582"),0))
- bag_head(bag_label(window,"Ремесло",54,19,990,53,36))
- bag_label(window,"Снаряжение следопыта",55,73,650,34,21)
+ bag_head(bag_label(window,"Создание предметов",54,19,990,53,36))
+ bag_label(window,"Снаряжение",55,73,650,34,21)
  bag_label(window,"В запасе: волокно %d   ·   руда %d"%[world.bag.get("fiber",0),world.bag.get("ore",0)],55,107,1100,34,20)
  for i in Wardrobe.IDS.size():
   var id=Wardrobe.IDS[i]
