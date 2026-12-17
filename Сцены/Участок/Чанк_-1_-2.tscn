@@ -7,6 +7,11 @@
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_2.gltf" id="r4"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_3.gltf" id="r5"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Flower_3_Group.gltf" id="r6"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_1.gltf" id="edge_tree0"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_2.gltf" id="edge_tree1"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_3.gltf" id="edge_tree2"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/plant_bushLarge.glb" id="edge_bush"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/rock_largeA.glb" id="edge_stone"]
 [node name="Чанк_-1_-2" type="Node3D"]
 [node name="T-H05" parent="." instance=ExtResource("r5")]
 position = Vector3(-25,0,-106)
@@ -172,3 +177,426 @@ scale = Vector3(0.34,0.34,0.34)
 position = Vector3(-68,0,-181)
 rotation = Vector3(0,0,0)
 scale = Vector3(0.34,0.34,0.34)
+
+[node name="CrossingTree08" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-2,0,-142)
+rotation = Vector3(0,0.00000,0)
+scale = Vector3(0.92,0.92,0.92)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree09" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-5,0,-144)
+rotation = Vector3(0,2.39000,0)
+scale = Vector3(0.82,0.82,0.82)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree10" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-8,0,-140)
+rotation = Vector3(0,4.78000,0)
+scale = Vector3(1.05,1.05,1.05)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree11" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-3,0,-159)
+rotation = Vector3(0,0.88681,0)
+scale = Vector3(0.9,0.9,0.9)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree12" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-7,0,-162)
+rotation = Vector3(0,3.27681,0)
+scale = Vector3(1.04,1.04,1.04)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree13" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-11,0,-158)
+rotation = Vector3(0,5.66681,0)
+scale = Vector3(0.94,0.94,0.94)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree14" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-13,0,-142)
+rotation = Vector3(0,1.77363,0)
+scale = Vector3(1.09,1.09,1.09)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree15" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-16,0,-139)
+rotation = Vector3(0,4.16363,0)
+scale = Vector3(0.91,0.91,0.91)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree16" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-19,0,-144)
+rotation = Vector3(0,0.27044,0)
+scale = Vector3(1.11,1.11,1.11)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree17" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-24,0,-141)
+rotation = Vector3(0,2.66044,0)
+scale = Vector3(0.81,0.81,0.81)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree18" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-27,0,-145)
+rotation = Vector3(0,5.05044,0)
+scale = Vector3(1.06,1.06,1.06)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree19" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-30,0,-139)
+rotation = Vector3(0,1.15726,0)
+scale = Vector3(1.04,1.04,1.04)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree20" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-32,0,-144)
+rotation = Vector3(0,3.54726,0)
+scale = Vector3(0.91,0.91,0.91)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree21" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-36,0,-147)
+rotation = Vector3(0,5.93726,0)
+scale = Vector3(1.15,1.15,1.15)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree22" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-37,0,-141)
+rotation = Vector3(0,2.04407,0)
+scale = Vector3(0.95,0.95,0.95)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree23" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-15,0,-161)
+rotation = Vector3(0,4.43407,0)
+scale = Vector3(0.94,0.94,0.94)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree24" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-19,0,-164)
+rotation = Vector3(0,0.54089,0)
+scale = Vector3(1.08,1.08,1.08)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree25" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-23,0,-160)
+rotation = Vector3(0,2.93089,0)
+scale = Vector3(1.07,1.07,1.07)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree26" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-26,0,-166)
+rotation = Vector3(0,5.32089,0)
+scale = Vector3(1.11,1.11,1.11)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree27" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-34,0,-163)
+rotation = Vector3(0,1.42770,0)
+scale = Vector3(1.14,1.14,1.14)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree28" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-37,0,-168)
+rotation = Vector3(0,3.81770,0)
+scale = Vector3(0.91,0.91,0.91)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree29" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-40,0,-162)
+rotation = Vector3(0,6.20770,0)
+scale = Vector3(1.19,1.19,1.19)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree30" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-42,0,-167)
+rotation = Vector3(0,2.31452,0)
+scale = Vector3(1.0,1.0,1.0)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree31" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-44,0,-157)
+rotation = Vector3(0,4.70452,0)
+scale = Vector3(1.09,1.09,1.09)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree32" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-42,0,-150)
+rotation = Vector3(0,0.81133,0)
+scale = Vector3(0.89,0.89,0.89)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingTree33" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-45,0,-143)
+rotation = Vector3(0,3.20133,0)
+scale = Vector3(1.07,1.07,1.07)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingShrub00" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-2,0,-146)
+rotation = Vector3(0,0.00000,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="CrossingShrub01" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-5,0,-156)
+rotation = Vector3(0,1.98000,0)
+scale = Vector3(1.5,1.5,1.5)
+[node name="CrossingShrub02" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-9,0,-159)
+rotation = Vector3(0,3.96000,0)
+scale = Vector3(1.8499999999999999,1.8499999999999999,1.8499999999999999)
+[node name="CrossingShrub03" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-9,0,-145)
+rotation = Vector3(0,5.94000,0)
+scale = Vector3(2.1999999999999997,2.1999999999999997,2.1999999999999997)
+[node name="CrossingShrub04" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-15,0,-145)
+rotation = Vector3(0,1.63681,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="CrossingShrub05" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-18,0,-158)
+rotation = Vector3(0,3.61681,0)
+scale = Vector3(1.5,1.5,1.5)
+[node name="CrossingShrub06" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-19,0,-141)
+rotation = Vector3(0,5.59681,0)
+scale = Vector3(1.8499999999999999,1.8499999999999999,1.8499999999999999)
+[node name="CrossingShrub07" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-22,0,-147)
+rotation = Vector3(0,1.29363,0)
+scale = Vector3(2.1999999999999997,2.1999999999999997,2.1999999999999997)
+[node name="CrossingShrub08" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-28,0,-148)
+rotation = Vector3(0,3.27363,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="CrossingShrub09" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-29,0,-161)
+rotation = Vector3(0,5.25363,0)
+scale = Vector3(1.5,1.5,1.5)
+[node name="CrossingShrub10" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-33,0,-150)
+rotation = Vector3(0,0.95044,0)
+scale = Vector3(1.8499999999999999,1.8499999999999999,1.8499999999999999)
+[node name="CrossingShrub11" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-35,0,-160)
+rotation = Vector3(0,2.93044,0)
+scale = Vector3(2.1999999999999997,2.1999999999999997,2.1999999999999997)
+[node name="CrossingShrub12" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-38,0,-150)
+rotation = Vector3(0,4.91044,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="CrossingShrub13" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-42,0,-151)
+rotation = Vector3(0,0.60726,0)
+scale = Vector3(1.5,1.5,1.5)
+[node name="CrossingShrub14" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-40,0,-167)
+rotation = Vector3(0,2.58726,0)
+scale = Vector3(1.8499999999999999,1.8499999999999999,1.8499999999999999)
+[node name="CrossingShrub15" parent="." instance=ExtResource("edge_bush")]
+position = Vector3(-44,0,-155)
+rotation = Vector3(0,4.56726,0)
+scale = Vector3(2.1999999999999997,2.1999999999999997,2.1999999999999997)
+[node name="CrossingStone00" parent="." instance=ExtResource("edge_stone")]
+position = Vector3(-15,0,-144)
+rotation = Vector3(0,0.00000,0)
+scale = Vector3(0.61,0.61,0.61)
+metadata/foot = Vector2(0.55,0.55)
+[node name="CrossingStone01" parent="." instance=ExtResource("edge_stone")]
+position = Vector3(-38,0,-160)
+rotation = Vector3(0,2.20000,0)
+scale = Vector3(0.61,0.61,0.61)
+metadata/foot = Vector2(0.55,0.55)
+[node name="CrossingStone02" parent="." instance=ExtResource("edge_stone")]
+position = Vector3(-31,0,-149)
+rotation = Vector3(0,4.40000,0)
+scale = Vector3(0.61,0.61,0.61)
+metadata/foot = Vector2(0.55,0.55)
+[node name="CrossingThicket00" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-15.9,0,-136.3)
+rotation = Vector3(0,0.000,0)
+scale = Vector3(1.29,1.29,1.29)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket01" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-18.1,0,-140.8)
+rotation = Vector3(0,1.540,0)
+scale = Vector3(1.02,1.02,1.02)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket02" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-22.2,0,-135.7)
+rotation = Vector3(0,3.080,0)
+scale = Vector3(1.12,1.12,1.12)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket03" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-24.4,0,-138.5)
+rotation = Vector3(0,4.620,0)
+scale = Vector3(0.85,0.85,0.85)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket04" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-30.8,0,-135.9)
+rotation = Vector3(0,6.160,0)
+scale = Vector3(1.28,1.28,1.28)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket05" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-35.5,0,-138.5)
+rotation = Vector3(0,1.417,0)
+scale = Vector3(1.23,1.23,1.23)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket06" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-31.9,0,-141.1)
+rotation = Vector3(0,2.957,0)
+scale = Vector3(0.94,0.94,0.94)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket07" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-38.2,0,-143.3)
+rotation = Vector3(0,4.497,0)
+scale = Vector3(1.31,1.31,1.31)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket08" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-40.6,0,-146.5)
+rotation = Vector3(0,6.037,0)
+scale = Vector3(1.02,1.02,1.02)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket09" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-11.5,0,-165.0)
+rotation = Vector3(0,1.294,0)
+scale = Vector3(1.12,1.12,1.12)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket10" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-17.5,0,-167.2)
+rotation = Vector3(0,2.834,0)
+scale = Vector3(1.22,1.22,1.22)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket11" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-20.2,0,-168.4)
+rotation = Vector3(0,4.374,0)
+scale = Vector3(1.06,1.06,1.06)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket12" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-22.1,0,-164.1)
+rotation = Vector3(0,5.914,0)
+scale = Vector3(0.85,0.85,0.85)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket13" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-25.5,0,-170.1)
+rotation = Vector3(0,1.170,0)
+scale = Vector3(1.26,1.26,1.26)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket14" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-30.1,0,-171.2)
+rotation = Vector3(0,2.710,0)
+scale = Vector3(1.15,1.15,1.15)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket15" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-33.8,0,-168.4)
+rotation = Vector3(0,4.250,0)
+scale = Vector3(1.27,1.27,1.27)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket16" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-39.8,0,-171.2)
+rotation = Vector3(0,5.790,0)
+scale = Vector3(1.28,1.28,1.28)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket17" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-43.1,0,-170.4)
+rotation = Vector3(0,1.047,0)
+scale = Vector3(1.18,1.18,1.18)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingThicket18" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-45.2,0,-165.4)
+rotation = Vector3(0,2.587,0)
+scale = Vector3(0.95,0.95,0.95)
+metadata/foot = Vector2(0.84,0.84)
+[node name="CrossingBackdrop00" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-46,0,-149)
+rotation = Vector3(0,0.000,0)
+scale = Vector3(1.1,1.1,1.1)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop01" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-49,0,-150)
+rotation = Vector3(0,2.100,0)
+scale = Vector3(1.21,1.21,1.21)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop02" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-52,0,-151)
+rotation = Vector3(0,4.200,0)
+scale = Vector3(1.16,1.16,1.16)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop03" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-56,0,-153)
+rotation = Vector3(0,0.017,0)
+scale = Vector3(1.07,1.07,1.07)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop04" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-61,0,-153)
+rotation = Vector3(0,2.117,0)
+scale = Vector3(1.26,1.26,1.26)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop05" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-45,0,-170)
+rotation = Vector3(0,4.217,0)
+scale = Vector3(1.05,1.05,1.05)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop06" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-48,0,-171)
+rotation = Vector3(0,0.034,0)
+scale = Vector3(1.12,1.12,1.12)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop07" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-53,0,-174)
+rotation = Vector3(0,2.134,0)
+scale = Vector3(1.2,1.2,1.2)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop08" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-57,0,-175)
+rotation = Vector3(0,4.234,0)
+scale = Vector3(1.23,1.23,1.23)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingBackdrop09" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-61,0,-176)
+rotation = Vector3(0,0.050,0)
+scale = Vector3(1.16,1.16,1.16)
+metadata/foot = Vector2(0.82,0.82)
+[node name="CrossingUnderstory00" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-26.8,0,-150.2)
+rotation = Vector3(0,0.000,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="CrossingUnderstory01" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-27.6,0,-149.5)
+rotation = Vector3(0,1.660,0)
+scale = Vector3(0.26,0.26,0.26)
+[node name="CrossingUnderstory02" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-29.5,0,-150.6)
+rotation = Vector3(0,3.320,0)
+scale = Vector3(0.18,0.18,0.18)
+[node name="CrossingUnderstory03" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-31.8,0,-151.4)
+rotation = Vector3(0,4.980,0)
+scale = Vector3(0.23,0.23,0.23)
+[node name="CrossingUnderstory04" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-33.8,0,-151.75)
+rotation = Vector3(0,0.357,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="CrossingUnderstory05" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-36.0,0,-151.9)
+rotation = Vector3(0,2.017,0)
+scale = Vector3(0.26,0.26,0.26)
+[node name="CrossingUnderstory06" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-36.9,0,-153.3)
+rotation = Vector3(0,3.677,0)
+scale = Vector3(0.18,0.18,0.18)
+[node name="CrossingUnderstory07" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-40.6,0,-154)
+rotation = Vector3(0,5.337,0)
+scale = Vector3(0.23,0.23,0.23)
+[node name="CrossingUnderstory08" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-40.8,0,-153.1)
+rotation = Vector3(0,0.714,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="CrossingUnderstory09" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-26.3,0,-158.3)
+rotation = Vector3(0,2.374,0)
+scale = Vector3(0.26,0.26,0.26)
+[node name="CrossingUnderstory10" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-26.8,0,-159.4)
+rotation = Vector3(0,4.034,0)
+scale = Vector3(0.18,0.18,0.18)
+[node name="CrossingUnderstory11" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-29.3,0,-159.3)
+rotation = Vector3(0,5.694,0)
+scale = Vector3(0.23,0.23,0.23)
+[node name="CrossingUnderstory12" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-34.2,0,-159.8)
+rotation = Vector3(0,1.070,0)
+scale = Vector3(0.21,0.21,0.21)
+[node name="CrossingUnderstory13" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-34.8,0,-160.9)
+rotation = Vector3(0,2.730,0)
+scale = Vector3(0.26,0.26,0.26)
+[node name="CrossingUnderstory14" parent="." instance=ExtResource("edge_tree2")]
+position = Vector3(-38.3,0,-161.8)
+rotation = Vector3(0,4.390,0)
+scale = Vector3(0.18,0.18,0.18)
+[node name="CrossingUnderstory15" parent="." instance=ExtResource("edge_tree0")]
+position = Vector3(-41.3,0,-162.6)
+rotation = Vector3(0,6.050,0)
+scale = Vector3(0.23,0.23,0.23)
+[node name="CrossingUnderstory16" parent="." instance=ExtResource("edge_tree1")]
+position = Vector3(-42.8,0,-163)
+rotation = Vector3(0,1.427,0)
+scale = Vector3(0.21,0.21,0.21)
