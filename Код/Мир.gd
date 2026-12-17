@@ -38,7 +38,10 @@ func skill_mana_cost(id:int)->float:
 func skill_cooldown(id:int)->float:
  return maxf(4.,Profiles.COOLDOWN[id]-branch_bonus("guard_cooldown")) if id==3 else float(Profiles.COOLDOWN[id])
 func skill_range(id:int)->float:
- return Profiles.RANGE[id]+(branch_bonus("spell_range") if id==1 else 0.)
+ if id==1:return Profiles.RANGE[id]+branch_bonus("spell_range")
+ if id==0 and weapon_id in ["sword","blade"] and sword_dash_window>0.:
+  return Profiles.RANGE[id]+branch_bonus("sword_dash_reach")
+ return Profiles.RANGE[id]
 
 func talent_bonus(i:int)->int:
  var n:int=0
@@ -116,6 +119,13 @@ const RUNE_COUNTER=120
 var rune_cd=0.
 var shield_sword_cd=0.
 var counter_ready=0.
+# Scene-local combat windows, never serialized or transferred between weapons.
+var sword_clock:=0.
+var sword_repeat_target:Node3D
+var sword_repeat_until:=0.
+var sword_dash_pending:=false
+var sword_dash_window:=0.
+var sword_dash_cd:=0.
 var route_cache:Dictionary={}
 var route_source:Array=[]
 var route_sectors:Array=[]
@@ -520,6 +530,11 @@ func set_weapon(id:String)->bool:
  for child in weapon.get_children():
   weapon.remove_child(child)
   child.queue_free()
+ if weapon_id!=id:
+  sword_repeat_target=null
+  sword_repeat_until=0.
+  sword_dash_pending=false
+  sword_dash_window=0.
  weapon_id=id
  weapon.visible=not id.is_empty()
  if weapon.visible:
@@ -774,13 +789,13 @@ func action(i):
   bottles=patient.count
   cd=1.
  elif i<2:cast_skill(i)
-func sword_packet(basic:bool,convert:bool,counter:bool)->Array:
+func sword_packet(basic:bool,convert:bool,counter:bool,conditional:=0.)->Array:
  var stats=attack_stats(0)
  var base=(8. if basic else 18.)+(4. if counter else 0.)
- if not convert:return [stats,{"physical":base}]
+ if not convert:return [stats,{"physical":base+conditional}]
  var raw=base+stats.weapon.physical
  stats.weapon={}
- return [stats,{"physical":raw*.75,"fire":raw*.25}]
+ return [stats,{"physical":raw*.75+conditional,"fire":raw*.25}]
 func cast_skill(id:int,basic:bool=false):
  if id not in [0,1,3,5] or (not learned_skill(id) and not (basic and id==0)) or cooldowns[id]>0. or mp<skill_mana_cost(id):return
  if id==5:
@@ -818,9 +833,18 @@ func cast_skill(id:int,basic:bool=false):
   var reply=not basic and blade and counter_ready>0. and shield_sword_cd<=0.
   var rune_cost=3. if reply and learned_skill(RUNE_COUNTER) else 6.
   var fire=not basic and blade and learned_skill(RUNE_SWORD) and rune_cd<=0. and mp>=rune_cost
-  var packet=sword_packet(basic,fire,reply)
+  var repeat_ready:bool=blade and branch_bonus("sword_repeat")>0. and sword_repeat_target==target and sword_repeat_until>sword_clock
+  var max_health:float=target.get_meta("max_hp",0.)
+  var opening_ready:bool=blade and branch_bonus("sword_opening")>0. and max_health>0. and victim.hp>max_health*.75 and float(target.get_meta("sword_opening_until",0.))<=sword_clock
+  var conditional:float=(branch_bonus("sword_repeat") if repeat_ready else 0.)+(branch_bonus("sword_opening") if opening_ready else 0.)
+  var packet=sword_packet(basic,fire,reply,conditional)
+  if blade:sword_dash_window=0.
   var dealt=Battle.strike(packet[0],victim,packet[1])
   if dealt>0.:
+   if blade and branch_bonus("sword_repeat")>0.:
+    sword_repeat_target=null if repeat_ready else target
+    sword_repeat_until=0. if repeat_ready else sword_clock+3.
+   if opening_ready:target.set_meta("sword_opening_until",sword_clock+8.)
    if fire:
     mp-=rune_cost
     rune_cd=8.
@@ -900,6 +924,7 @@ func request_dash(point:Vector3)->bool:
  stop_timer=0.
  repath_used=true
  dash_time=.38
+ sword_dash_pending=weapon_id in ["sword","blade"] and branch_bonus("sword_dash_reach")>0. and sword_dash_cd<=0.
  mp-=Profiles.MANA[4]
  cooldowns[4]=Profiles.COOLDOWN[4]
  return true
@@ -977,6 +1002,10 @@ func _physics_process(dt):
  shield_sword_cd=maxf(0.,shield_sword_cd-dt)
  counter_ready=maxf(0.,counter_ready-dt)
  dash_time=maxf(0.,dash_time-dt)
+ sword_clock+=dt
+ sword_dash_window=maxf(0.,sword_dash_window-dt)
+ sword_dash_cd=maxf(0.,sword_dash_cd-dt)
+ if dash_time<=0.:sword_dash_pending=false
  for i in cooldowns.size():cooldowns[i]=maxf(0.,cooldowns[i]-dt)
  var d=Vector3(float(Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_LEFT)),0,float(Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_UP)))
  var manual=d.length()>0
@@ -1027,6 +1056,10 @@ func _physics_process(dt):
  hero.velocity=flat+Vector3.UP*(hero.velocity.y-22*dt)
  hero.move_and_slide()
  var moved=Vector2(hero.position.x-before.x,hero.position.z-before.z).length()
+ if sword_dash_pending and not manual and moved>.035:
+  sword_dash_pending=false
+  sword_dash_window=2.
+  sword_dash_cd=6.
  if not manual and path.size()>0 and flat.length()>.35:
   stop_timer=stop_timer+dt if moved<flat.length()*dt*.15 else 0.
   if stop_timer>.4:
