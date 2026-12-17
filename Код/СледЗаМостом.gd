@@ -3,6 +3,9 @@ extends RefCounted
 const SAVE_KEY=&"act_two_story"
 const VERSION=1
 const CLUE=&"bridge_cargo_inspected"
+const TRACK_CLUE=&"river_boot_tracks_seen"
+const TRACK_POINT=Vector2(174.42,-131.98)
+const TRACK_MARK=preload("res://Код/ОтпечатокСапога.gdshader")
 const CART=Vector2(192.,-126.)
 const LOOK_FROM=Vector2(189.65,-125.)
 const WAGON_PATH="res://Ресурсы игры/MegaKit/Prop_Wagon.gltf"
@@ -11,6 +14,8 @@ const RUT=preload("res://Код/КолеяТелеги.gdshader")
 var world
 var state:Dictionary={}
 var cart:Node3D
+var bootprints:Node3D
+var notice_target=StringName()
 var notice=""
 var notice_until=0
 
@@ -42,6 +47,8 @@ func setup(context)->void:
  var anchor=Vector2(body.global_position.x,body.global_position.z)
  world.obstacles.append(Rect2(anchor-Vector2(1.63,1.58),Vector2(3.26,3.16)))
  trails()
+ if not ("--test-ui" in OS.get_cmdline_user_args() and "--act-two-tracks-baseline" in OS.get_cmdline_user_args()):
+  tracks()
 
 func cargo()->void:
  # Original geometry: iron bars are visibly stacked in the wagon, not a clickable empty bed.
@@ -122,25 +129,77 @@ func near()->bool:
  var here=Vector2(world.hero.position.x,world.hero.position.z)
  return here.distance_to(LOOK_FROM)<=1.62 and here.distance_to(CART)<=3.4 and world.clear_segment(here,LOOK_FROM)
 
+func tracks()->void:
+ bootprints=Node3D.new()
+ bootprints.name="СледыУБереговыхКамней"
+ world.add_child(bootprints)
+ # This is one broken 3.5 m patch from the wagon side toward the river, not a path.
+ var patch=[Vector2(176.03,-131.22),Vector2(175.26,-131.83),Vector2(174.67,-131.77),Vector2(173.97,-132.22),Vector2(173.31,-132.16),Vector2(172.77,-132.64)]
+ var texture=preload("res://Ресурсы игры/dirt_floor_diff_1k.jpg")
+ const GRID=4
+ var tool=SurfaceTool.new()
+ for id in patch.size():
+  var at:Vector2=patch[id]
+  var heading=Vector2(-1.,-.28).rotated(sin(float(id)*4.7)*.14).normalized()
+  var across=Vector2(heading.y,-heading.x)
+  var mat=ShaderMaterial.new()
+  mat.shader=TRACK_MARK
+  mat.set_shader_parameter("soil",texture)
+  mat.set_shader_parameter("worn",[.52,.17,.41,.13,.61,.72][id])
+  tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for z in GRID:
+   for x in GRID:
+    for c in [Vector2i.ZERO,Vector2i.DOWN,Vector2i.ONE,Vector2i.ZERO,Vector2i.ONE,Vector2i.RIGHT]:
+     var uv=Vector2(float(x+c.x)/GRID,float(z+c.y)/GRID)
+     var pt=at+across*(uv.x-.5)*.37+heading*(.5-uv.y)*.54
+     tool.set_normal(Vector3.UP)
+     tool.set_uv(Vector2(uv.x if id%2==0 else 1.-uv.x,uv.y))
+     tool.set_uv2(pt*.48)
+     tool.add_vertex(Vector3(pt.x,world.terrain.terrain_surface_y(pt.x,pt.y)+.018,pt.y))
+  var mark=MeshInstance3D.new()
+  mark.name="СледСапога%d"%id
+  mark.mesh=tool.commit()
+  mark.material_override=mat
+  mark.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  bootprints.add_child(mark)
+
+func near_tracks()->bool:
+ if not is_instance_valid(bootprints) or world.crypt or not world.hero.is_on_floor():return false
+ var here=Vector2(world.hero.position.x,world.hero.position.z)
+ return here.distance_to(TRACK_POINT)<=2.62 and world.clear_segment(here,TRACK_POINT)
+
+func current_target()->StringName:
+ if near_tracks():return TRACK_CLUE
+ if near():return CLUE
+ return &""
+
+func result_text(target:StringName)->String:
+ return "Следы пошли к реке" if target==TRACK_CLUE else "Груз на месте"
+
 func prompt(key:String)->String:
- if Time.get_ticks_msec()<notice_until:return notice
- if not near():return ""
- return "Груз на месте" if bool(state.get(String(CLUE),false)) else "%s · Осмотреть телегу"%key
+ var target=current_target()
+ if target.is_empty():return ""
+ if target==notice_target and Time.get_ticks_msec()<notice_until:return notice
+ if bool(state.get(String(target),false)):return result_text(target)
+ return "%s · Осмотреть следы"%key if target==TRACK_CLUE else "%s · Осмотреть телегу"%key
 
 func interact()->bool:
- if not world.panel.mode.is_empty() or not near():return false
- if bool(state.get(String(CLUE),false)):return true
+ if not world.panel.mode.is_empty():return false
+ var target=current_target()
+ if target.is_empty():return false
+ if bool(state.get(String(target),false)):return true
  if int(state.get("version",0))>VERSION:return true
  var old=state
  var next=state.duplicate(true)
  next["version"]=VERSION
- next[String(CLUE)]=true
+ next[String(target)]=true
  state=next
  if world.save_session():
   world.get_tree().set_meta(SAVE_KEY,next.duplicate(true))
-  notice="Груз на месте"
+  notice=result_text(target)
  else:
   state=old
   notice="Не удалось сохранить находку"
+ notice_target=target
  notice_until=Time.get_ticks_msec()+3200
  return true

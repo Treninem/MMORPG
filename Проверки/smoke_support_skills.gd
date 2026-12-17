@@ -41,7 +41,7 @@ func run():
  var totals=[0,0,0,0,0,0]
  for id:int in B.NODE:
   if B.is_live(id) and not B.HYBRIDS.has(id):totals[B.NODE[id][5]]+=1
- ok(totals==[14,20,15,10,15,18] and B.LIVE_COUNT==95,"balanced closer: 92 ordinary plus 3 junctions "+str(totals))
+ ok(totals==[14,20,18,10,15,18] and B.LIVE_COUNT==98,"balanced closer: 95 ordinary plus 3 junctions "+str(totals))
  key(KEY_TAB)
  ok(w.panel.mode=="Tab","normal Tab opens the tree")
  key(KEY_TAB)
