@@ -2,6 +2,10 @@ Atrium — adapted six treads from the tested native stair export (Flights/Fligh
 Project: https://github.com/sempitern0/Atrium
 No Atrium addon, executable scripts, collision or other rooms included.
 
+The adapted stone doorway Arka Otstoynika (АркаОтстойника.tscn) uses the five visual wall
+segments of the east aperture in Floor_02/room_0003 from the same tested native export,
+SHA-256 0ac34c00354ddd21a57db3d65962a56ce13029f3490029dbad4d7680df501e2c.
+Segments are recentered and use the game's own stone material and collision.
 MIT License
 
 Copyright (c) 2026 sempitern0

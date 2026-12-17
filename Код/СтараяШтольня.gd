@@ -11,6 +11,8 @@ const LANTERN=preload("res://Ресурсы игры/graveyard/lantern-glass.glb
 const TORCH=preload("res://Ресурсы игры/Долина/Torch_Metal.gltf")
 const STAIRS=preload("res://Сцены/Подземелья/СтупениШтольни.tscn")
 const ROUGH_MASONRY=preload("res://Ресурсы игры/cobblestone_floor_01_diff_1k.jpg")
+const ARCH=preload("res://Сцены/Подземелья/АркаОтстойника.tscn")
+const CRATE=preload("res://Ресурсы игры/Долина/Crate_Wooden.gltf")
 const FRAME=preload("res://Ресурсы игры/mini/wood-support.glb")
 const GUARD=preload("res://Ресурсы игры/Долина/Male.gltf")
 const WOLF=preload("res://Ресурсы игры/Wolf.glb")
@@ -19,7 +21,11 @@ const LEVELS={
   "start":Vector3(0,0,6),"from_below":Vector3(10,0,-18),"up":Vector3(0,0,8),"down":Vector3(12,0,-19),
   "enemy":Vector3(3,0,-7),"enemy_name":"Сторож штольни","props":[Vector3(-6,0,-7),Vector3(-4,0,-8),Vector3(12,0,-21)]},
  2: {"name":"Старая штольня · 2","rooms":[[-5,4,10,7,3],[-2,-2,4,7,3],[-10,-9,20,8,4],[-14,-8,5,4,3],[-15,-16,8,9,4],[7,-14,5,7,3],[7,-18,8,6,4]],
-  "start":Vector3(0,0,7),"up":Vector3(0,0,9),"enemy":Vector3(-4,0,-5),"enemy_name":"Волк в глубине","props":[Vector3(-10,0,-13),Vector3(9,0,-15),Vector3(2,0,-7)]}
+  "start":Vector3(0,0,7),"up":Vector3(0,0,9),"down":Vector3(12.8,0,-15),"from_below":Vector3(11.25,0,-13.1),"enemy":Vector3(-4,0,-5),"enemy_name":"Волк в глубине","props":[Vector3(-10,0,-13),Vector3(9,0,-15),Vector3(2,0,-7)]},
+ 3: {"name":"Старая штольня · 3","rooms":[[-4,3,8,7,3],[-2,-4,4,8,3],[-4,-3,3,2,3],[-8,-4,4,4,3],[-5,-10,10,7,3]],
+  "start":Vector3(0,0,6),"up":Vector3(0,0,8),"enemy_name":"",
+  "props":[Vector3(-3.7,0,-8.6),Vector3(3.55,0,-8.6)],
+  "torches":[Vector3(1.45,1.25,3.8),Vector3(-6.9,1.25,-3.3),Vector3(.7,1.25,-9.6)]}
 }
 var floor_id:int=0
 var world:Node3D
@@ -37,12 +43,12 @@ var recess:StandardMaterial3D
 func setup(context):
  world=context
  var tree:SceneTree=world.get_tree()
- floor_id=clampi(int(tree.get_meta("mine_floor",world.get_meta("mine_floor",0))),0,2)
+ floor_id=clampi(int(tree.get_meta("mine_floor",world.get_meta("mine_floor",0))),0,LEVELS.size())
  cleared=tree.get_meta("mine_cleared",[]).duplicate()
  explored=tree.get_meta("mine_explored",{}).duplicate(true)
 
 static func scene_path(id:int)->String:
- return "res://Сцены/Подземелья/Штольня_%d.tscn"%id if id in [1,2] else "res://Сцены/Мир.tscn"
+ return "res://Сцены/Подземелья/Штольня_%d.tscn"%id if LEVELS.has(id) else "res://Сцены/Мир.tscn"
 
 func title()->String:
  return LEVELS[floor_id].name if floor_id>0 else "Старая штольня"
@@ -116,7 +122,7 @@ func wall_segment(length:float,h:float,roof:bool,braced:bool)->Node3D:
 
 func hides_floor_tile(tile:Vector2)->bool:
  # Cosmetic hatch only; collision keeps the uncut original floor mesh.
- return floor_id==1 and Rect2(11.,-21.5,2.,2.).has_point(tile)
+ return (floor_id==1 and Rect2(11.,-21.5,2.,2.).has_point(tile)) or (floor_id==2 and Rect2(11.8,-17.5,2.,2.).has_point(tile))
 
 func add_stair_model(display:Node3D,down:bool):
  material_set()
@@ -184,9 +190,9 @@ func populate_floor(ground:Node3D):
  var zone:=Node3D.new()
  zone.name="Штольня"
  ground.add_child(zone)
- marker(zone,def.up,floor_id-1,false,"На поверхность" if floor_id==1 else "Этаж 1 · Вверх")
- if def.has("down"):marker(zone,def.down,floor_id+1,false,"Этаж 2 · Спуск")
- var torch_points:Array=[def.start+Vector3(1.4,1.25,-2.),def.enemy+Vector3(2,1.25,1.7),def.props[-1]+Vector3(0,1.25,0)]
+ marker(zone,def.up,floor_id-1,false,"На поверхность" if floor_id==1 else "Этаж %d · Вверх"%(floor_id-1))
+ if def.has("down"):marker(zone,def.down,floor_id+1,false,"Этаж %d · Спуск"%(floor_id+1))
+ var torch_points:Array=def.torches if def.has("torches") else [def.start+Vector3(1.4,1.25,-2.),def.enemy+Vector3(2,1.25,1.7),def.props[-1]+Vector3(0,1.25,0)]
  for p in torch_points:
   var torch:=TORCH.instantiate()
   torch.position=p
@@ -202,7 +208,8 @@ func populate_floor(ground:Node3D):
   piece(post,Vector3(0,1.79,0),Vector3(.49,.12,.52),iron)
   piece(post,Vector3(0,2.4,0),Vector3(.67,.14,.67),wood_beam)
   world.solid(post,.8,.8,ground)
- if floor_id not in cleared:
+ if floor_id==3:dress_sump(zone,ground)
+ if def.has("enemy") and floor_id not in cleared:
   var mob:=GUARD.instantiate() if floor_id==1 else WOLF.instantiate()
   mob.name="СторожШтольни" if floor_id==1 else "ВолкШтольни"
   zone.add_child(mob)
@@ -219,6 +226,45 @@ func populate_floor(ground:Node3D):
    if floor_id==2:mob.set_meta("actor",players[0])
    world.play(players[0],"idle")
   world.enemies.append(mob)
+
+# Atrium's native storage-door section, retinted to the mine and fitted to the side chamber.
+func dress_sump(zone:Node3D,ground:Node3D):
+ var arch:=ARCH.instantiate() as Node3D
+ zone.add_child(arch)
+ arch.position=Vector3(-3.98,0,-2.)
+ for jamb:MeshInstance3D in arch.find_children("*","MeshInstance3D",true,false):
+  jamb.material_override=rock_face
+  if jamb.position.y<2.:
+   var footprint:=Node3D.new()
+   zone.add_child(footprint)
+   footprint.position=arch.position+jamb.position
+   world.solid(footprint,.24,1.,ground)
+ for at:Vector3 in [Vector3(-7.3,0,-3.2),Vector3(-7.08,0,-2.36),Vector3(3.49,0,-9.37)]:
+  var cargo:=CRATE.instantiate() as Node3D
+  zone.add_child(cargo)
+  cargo.position=at
+  cargo.rotation.y=at.z*.21
+  world.solid(cargo,.75,.75,ground)
+ # Two empty, dark channels show where water once collected; they are visual insets
+ # against the far wall, outside the playable aisle.
+ var ledge:=Node3D.new()
+ ledge.position=Vector3(0,0,-8.92)
+ zone.add_child(ledge)
+ piece(ledge,Vector3(0,.15,0),Vector3(5.65,.3,1.44),rock_cap)
+ for x in [-1.4,1.4]:
+  piece(ledge,Vector3(x,.306,-.04),Vector3(2.42,.012,.86),recess)
+ piece(ledge,Vector3(0,.39,0),Vector3(.16,.18,1.40),rock_face)
+ world.solid(ledge,5.65,1.44,ground)
+ var sign:=Label3D.new()
+ sign.text="Сухой отстойник"
+ sign.font=FONT
+ sign.font_size=28
+ sign.outline_size=7
+ sign.modulate=Color("dfc59a")
+ sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ sign.pixel_size=.011
+ ledge.add_child(sign)
+ sign.position=Vector3(0,1.07,.48)
 
 func nearest()->Dictionary:
  var best:Dictionary={}
@@ -247,7 +293,7 @@ func prompt()->String:
  return "ЛКМ · "+str(item.name) if not item.is_empty() else ""
 
 func enter(dest:int)->bool:
- if changing or dest<0 or dest>2:return false
+ if changing or dest<0 or dest>LEVELS.size():return false
  changing=true
  var tree:SceneTree=world.get_tree()
  var source:=floor_id
