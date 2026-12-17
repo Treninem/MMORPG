@@ -778,7 +778,9 @@ func choose_sector(i:int):
 func open_selected_sector():
  if world.unlock_sector(selected_sector):update_tree_card()
 func learn(with_book:=false):
- if world.learn_skill(selected,with_book):update_tree_card()
+ if world.learn_skill(selected,with_book):
+  skill_board.glow_new_skill(selected)
+  update_tree_card()
 func update_tree_card():
  skill_counter.text="ОЧКИ НАВЫКОВ   "+str(world.skill_points)
  book_counter.text="Книги:  путь %d   ·   навык %d"%[world.bag.get("book_path",0),world.bag.get("book_skill",0)]

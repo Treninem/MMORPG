@@ -26,12 +26,168 @@ var grab=false
 var travel=0.
 var drag_button=0
 var stars=PackedVector2Array()
+const THREAD_GOLD=Color("eab665")
+const THREAD_HOT=Color("ffe1a0")
+const THREAD_AURAS=[Color(.94,.48,.12,.08),Color(.96,.54,.15,.13),Color(1.,.66,.25,.19),Color(1.,.74,.35,.27)]
+const THREAD_WIDTHS=[16.,11.,7.,4.4]
+var pulse_layer: Control
+var pulse_tween: Tween
+var pulse_id: int=-1
+var pulse_edges: Array[PackedVector2Array]=[]
+var pulse_progress: float=0.
+var hover_layer: Control
+var hover_tween: Tween
+var hover_strength: float=0.
+var hover_name: String=""
+var draft_labels: Dictionary={}
+var draft_labels_loaded: bool=false
 func _ready():
  mouse_filter=MOUSE_FILTER_STOP
+ pulse_layer=Control.new()
+ pulse_layer.mouse_filter=MOUSE_FILTER_IGNORE
+ pulse_layer.draw.connect(_draw_pulse)
+ add_child(pulse_layer)
+ hover_layer=Control.new()
+ hover_layer.mouse_filter=MOUSE_FILTER_IGNORE
+ hover_layer.draw.connect(_draw_hover)
+ add_child(hover_layer)
+ visibility_changed.connect(_on_glow_visibility)
  var rng=RandomNumberGenerator.new()
  rng.seed=1950
  for i in 550:stars.append(Vector2(rng.randf_range(24,1896),rng.randf_range(15,1065)))
- mouse_exited.connect(func():hovered=-1;queue_redraw())
+ mouse_exited.connect(_clear_tree_hover)
+func glow_new_skill(id:int):
+ if not is_visible_in_tree() or not Branches.NODE.has(id):return
+ if pulse_tween!=null:pulse_tween.kill()
+ pulse_id=id
+ pulse_progress=0.
+ pulse_edges.clear()
+ queue_redraw()
+ pulse_tween=create_tween()
+ pulse_tween.tween_method(_advance_glow,0.,1.,.78)
+ pulse_tween.tween_callback(_clear_glow)
+
+func _on_glow_visibility():
+ if is_visible_in_tree():return
+ if pulse_tween!=null:pulse_tween.kill()
+ _clear_glow()
+ _clear_tree_hover()
+
+func _clear_glow():
+ pulse_id=-1
+ pulse_edges.clear()
+ pulse_layer.queue_redraw()
+ queue_redraw()
+
+func _advance_glow(value:float):
+ pulse_progress=value
+ pulse_layer.queue_redraw()
+
+func _offset_thread(points:PackedVector2Array,delta:Vector2)->PackedVector2Array:
+ var result:=PackedVector2Array()
+ for point in points:result.append(point+delta)
+ return result
+
+func _gold_thread(canvas:CanvasItem,points:PackedVector2Array,strength:float):
+ if points.size()<2:return
+ # Four translucent bands approximate a radial falloff without full-board blur.
+ var bands:=4 if zoom>.55 else 2
+ for i in bands:
+  var color:Color=THREAD_AURAS[i if bands==4 else i*2]
+  color.a*=strength
+  canvas.draw_polyline(points,color,maxf(.85,THREAD_WIDTHS[i if bands==4 else i*2]*zoom),true)
+ canvas.draw_polyline(points,Color(THREAD_GOLD,strength),maxf(.85,2.2*zoom),true)
+ if zoom>.55:
+  canvas.draw_polyline(_offset_thread(points,Vector2(0,-.32*zoom)),Color(THREAD_HOT,.69*strength),maxf(.75,.85*zoom),true)
+
+func _draw_pulse():
+ if pulse_id<0 or pulse_edges.is_empty():return
+ var travel:=smoothstep(0.,.78,pulse_progress)
+ for points in pulse_edges:
+  var length:=0.
+  for i in range(1,points.size()):length+=points[i-1].distance_to(points[i])
+  var from:=points[0]
+  var to:=points[-1]
+  var used:=0.
+  var stop:=length*travel
+  var lit:=PackedVector2Array([from])
+  for i in range(1,points.size()):
+   var d:=points[i-1].distance_to(points[i])
+   if used+d>=stop:
+    to=points[i-1].lerp(points[i],clampf((stop-used)/maxf(d,.001),0.,1.))
+    lit.append(to)
+    break
+   lit.append(points[i])
+   used+=d
+  if stop>.1:_gold_thread(pulse_layer,lit,1.)
+  if pulse_progress<.85 and stop>.1:
+   var head:float=sin(PI*smoothstep(0.,.85,pulse_progress))
+   pulse_layer.draw_circle(to,maxf(1.8,5.8*zoom),Color(1.,.64,.25,.19*head),true,-1.,true)
+   pulse_layer.draw_circle(to,maxf(.95,1.8*zoom),Color(1.,.91,.66,.85*head),true,-1.,true)
+ var arrival:=sin(PI*smoothstep(.57,1.,pulse_progress))
+ if arrival>0.:
+  var p:=pos(pulse_id)
+  var r:=radius(pulse_id)
+  pulse_layer.draw_arc(p,r+1.4*zoom,0.,TAU,32,Color(1.,.88,.59,.65*arrival),maxf(.8,2.25*zoom),true)
+  pulse_layer.draw_arc(p,r+3.1*zoom,0.,TAU,32,Color(1.,.65,.24,.25*arrival),maxf(.8,3.8*zoom),true)
+
+func _clear_tree_hover():
+ hovered=-1
+ over_sector=-1
+ hover_name=""
+ if hover_tween!=null:hover_tween.kill()
+ hover_layer.queue_redraw()
+ queue_redraw()
+
+func _hover_title(id:int)->String:
+ if id<6:return Profiles.SKILL[id]
+ if Branches.HYBRIDS.has(id) or Branches.is_live(id):return Branches.NODE[id][3]
+ if not draft_labels_loaded:
+  draft_labels_loaded=true
+  var parsed=JSON.parse_string(FileAccess.get_file_as_string("res://Код/ПроектУзлов.json"))
+  if parsed is Dictionary:draft_labels=parsed
+ var row:Dictionary=draft_labels.get(str(id),{})
+ return row.get("title",Branches.NODE[id][3])
+
+func _change_tree_hover():
+ if hover_tween!=null:hover_tween.kill()
+ hover_name=Branches.SECTORS[over_sector] if over_sector>=0 else _hover_title(hovered) if hovered>=0 else ""
+ hover_strength=0.
+ hover_layer.queue_redraw()
+ if hover_name.is_empty():return
+ hover_tween=create_tween()
+ hover_tween.tween_method(_advance_hover,0.,1.,.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _advance_hover(value:float):
+ hover_strength=value
+ hover_layer.queue_redraw()
+
+func _draw_hover():
+ if hover_name.is_empty():return
+ var on_origin:bool=over_sector>=0
+ var p:=pos(-1 if on_origin else hovered)
+ if not Rect2(Vector2.ZERO,size).has_point(p):return
+ var r:float=68.*zoom if on_origin else radius(hovered)+(3.*zoom if Branches.HYBRIDS.has(hovered) else 0.)
+ if not on_origin and hover_strength>0.:
+  var aura:float=r+lerpf(7.5,3.8,hover_strength)*zoom
+  hover_layer.draw_arc(p,aura,0.,TAU,32,Color(1.,.65,.29,.2*hover_strength),maxf(1.15,3.8*zoom),true)
+  hover_layer.draw_arc(p,aura-1.6*zoom,0.,TAU,32,Color(1.,.85,.56,.58*hover_strength),maxf(.95,1.35*zoom),true)
+ const TITLE_SIZE:=25
+ var shown:=hover_name
+ const MAX_WIDTH:=520.
+ while Serif.get_string_size(shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE).x>MAX_WIDTH:
+  shown=shown.left(shown.length()-2)+"…"
+ var w:=Serif.get_string_size(shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE).x+32.
+ var right:=1408. if selected>=0 or sector>=0 else size.x-34.
+ var left:=clampf(p.x-w*.5,36.,right-w)
+ var y:=p.y-r-49.
+ if y<197.:y=p.y+r+16.
+ var plate:=Rect2(Vector2(left,clampf(y,197.,878.)),Vector2(w,36.))
+ hover_layer.draw_rect(Rect2(plate.position+Vector2(2,3),plate.size),Color(.015,.011,.01,.77))
+ hover_layer.draw_rect(plate,Color("221c19"))
+ hover_layer.draw_rect(plate,Color("9b7347"),false,1.2)
+ hover_layer.draw_string(Serif,plate.position+Vector2(16,26),shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE,BONE)
+
 func pos(id:int)->Vector2:
  return ORIGIN+shift+(Vector2.ZERO if id<0 else Branches.NODE[id][0])*zoom
 func radius(id:int)->float:
@@ -96,6 +252,7 @@ func _gui_input(e):
   if grab and e.button_mask:
    travel+=e.relative.length()
    if travel>=6.:
+    if hovered>=0 or over_sector>=0:_clear_tree_hover()
     shift+=e.relative
     shift=shift.clamp(Vector2(-7300,-4600),Vector2(7300,4600))
   elif not e.button_mask:grab=false
@@ -104,7 +261,7 @@ func _gui_input(e):
   if next!=hovered or sec!=over_sector:
    hovered=next
    over_sector=sec
-   tooltip_text=Branches.SECTORS[sec] if sec>=0 else "" if next<0 else Profiles.SKILL[next] if next<6 else Branches.NODE[next][3] if Branches.is_live(next) or Branches.HYBRIDS.has(next) else "Закрытый узел"
+   _change_tree_hover()
   queue_redraw()
 func title_at(p:Vector2,s:String,sz:int,col:Color):
  var w=Serif.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
@@ -254,6 +411,7 @@ func draw_art_origin(c:Vector2)->bool:
 func _draw():
  if not is_instance_valid(world):return
  frame_art()
+ pulse_edges.clear()
  var drawn:Dictionary={}
  for id in Branches.NODE:
   var prior:Array=Branches.NODE[id][1]
@@ -263,6 +421,8 @@ func _draw():
    if drawn.has(edge):continue
    drawn[edge]=true
    line_between(other,id)
+ if pulse_id>=0:pulse_layer.queue_redraw()
+ hover_layer.queue_redraw()
  var preview: Array=Branches.TERMINAL_WAYS.get(selected,[])
  for j in range(1,preview.size()):
   var aa=pos(preview[j-1])
@@ -383,16 +543,30 @@ func line_between(a:int,b:int):
    for j in range(1,6):
     pts.append(engraving(lerpf(x.length(),y.length(),j/6.),x.angle()+diff*j/6.))
  pts.append(bb)
+ if zoom>.55 and (acquired or next or tracked):
+  var under:=_offset_thread(pts,Vector2(.6,2.0)*zoom)
+  draw_polyline(under,Color(.012,.008,.01,.58),maxf(2.4,8.2*zoom),true)
+  draw_polyline(under,Color(.025,.016,.018,.90),maxf(2.,4.4*zoom),true)
  if acquired:
-  draw_polyline(pts,Color(.96,.54,.15,.13),12.*zoom,true)
-  draw_polyline(pts,Color(.97,.64,.20,.27),6.*zoom,true)
- if zoom>.65 and (acquired or next or tracked):
-  draw_polyline(pts,Color(.035,.023,.02,.72),maxf(2.4,4.*zoom),true)
- var width=maxf(.72,(2.7 if acquired else 1.9 if next else 1.22 if tracked else .95)*zoom)
- if not acquired and not next and tracked and future and zoom>.65 and pts.size()==2:
+  if pulse_id>=0 and pulse_id in [a,b]:
+   var incoming:=pts.duplicate()
+   if a==pulse_id:incoming.reverse()
+   # End the light at the rim rather than dragging white over the artwork.
+   var last:=incoming.size()-1
+   while last>1 and incoming[last-1].distance_to(incoming[last])<radius(pulse_id):
+    incoming.remove_at(last-1)
+    last-=1
+   var towards:=incoming[last-1]-incoming[last]
+   incoming[last]+=towards.normalized()*minf(radius(pulse_id),towards.length()*.94)
+   pulse_edges.append(incoming)
+   draw_polyline(pts,Color("946c3e"),maxf(.8,1.4*zoom),true)
+  else:_gold_thread(self,pts,1.)
+  return
+ var width=maxf(.72,(1.62 if next else 1.22 if tracked else .95)*zoom)
+ if not next and tracked and future and zoom>.65 and pts.size()==2:
   draw_dashed_line(pts[0],pts[1],c,width,5.*zoom,true,true)
  else:draw_polyline(pts,c,width,true)
- if acquired and zoom>.65:draw_polyline(pts,Color("ffe5a0"),maxf(.75,zoom),true)
+
 func draw_requirement_marker(id:int):
  var at=pos(id)
  if not is_in_view(at):return
@@ -425,7 +599,10 @@ func node_art(id:int):
  if future:theme=theme.darkened(.22)
  var big=id<6 or (Branches.NODE[id][6] and Branches.NODE[id][4]>2) or id in Branches.ELEMENTS or Branches.HYBRIDS.has(id)
  if learned or id==selected:
-  for i in [3.,7.,12.]:draw_circle(p,r+i*zoom,Color(.96,.62,.20,.075))
+  for i in [2,1,0]:
+   var tint:Color=THREAD_AURAS[i]
+   tint.a*=.51 if learned else .3
+   draw_circle(p,r+(3.+i*3.)*zoom,tint,true,-1.,true)
  draw_circle(p,r+1.5*zoom,Color(.035,.025,.026,.87),true,-1.,true)
  draw_circle(p,r,Color("151922").lerp(theme,.44 if learned or open else .22),true,-1.,true)
  if zoom>.65:
@@ -455,7 +632,6 @@ func node_art(id:int):
    draw_badge(q,5.3*zoom,sigils[i],.92 if learned or open else .68,theme)
  if Branches.HYBRIDS.has(id):
   draw_hybrid_frame(self,p,r+6.*zoom,col,1.4*zoom)
-  if id==hovered and selected!=id and zoom>.63:title_at(p+Vector2(0,r+32.*zoom),Branches.NODE[id][3],maxi(15,int(19*zoom)),BONE)
  if not learned and not open and ((big and zoom>.74) or r>=11.):
   var pad=p+Vector2(r*.71,r*.63)
   draw_circle(pad,6.6*zoom,Color("1a1820"),true)
@@ -466,11 +642,9 @@ func node_art(id:int):
   var tip=p+Vector2(0,r+8.*zoom)
   draw_line(tip-Vector2(5.,0)*zoom,tip+Vector2(5.,0)*zoom,BRASS,1.9*zoom,true)
   draw_line(tip-Vector2(0.,3.)*zoom,tip+Vector2(0.,3.)*zoom,BRASS,1.6*zoom,true)
-  if selected==id or hovered==id:title_at(tip+Vector2(0.,21.)*zoom,"КОНЕЦ ВЕТКИ",maxi(12,int(15*zoom)),BONE)
+  if selected==id:title_at(tip+Vector2(0.,21.)*zoom,"КОНЕЦ ВЕТКИ",maxi(12,int(15*zoom)),BONE)
  if id in Branches.ELEMENTS and zoom>=.75 and zoom<=1.5:
   title_at(p+Vector2(0,r+16.*zoom),Branches.ELEMENTS[id],maxi(12,int(15*zoom)),BONE)
- if id==hovered and id<6 and zoom<=1.4:
-  title_at(p+Vector2(0,r+24.*zoom),Profiles.SKILL[id],maxi(13,int(18*zoom)),BONE if learned else col)
 func glyph(p:Vector2,r:float,g:int,c:Color):
  var paths={
   0:[[[-.56,.64],[.55,-.62],[.34,.04],[-.37,.68],[-.56,.64]],[[-.68,.22],[-.16,.71]]],
