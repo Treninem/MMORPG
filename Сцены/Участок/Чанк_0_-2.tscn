@@ -1,4 +1,6 @@
 [gd_scene format=3]
+[ext_resource type="PackedScene" path="res://Сцены/ФактураДеревяннойЛавки.tscn" id="bench_wood"]
+[ext_resource type="PackedScene" path="res://Сцены/ФактураТорговогоДерева.tscn" id="market_wood"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Prop_Wagon.gltf" id="r0"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/stall.glb" id="r1"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/bench.glb" id="r2"]
@@ -36,6 +38,7 @@
 [ext_resource type="PackedScene" path="res://Сцены/ЛесЗапад/Модели/pine-tree-1/scene.gltf" id="wpine"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/nature/plant_bushLarge.glb" id="wbush"]
 [ext_resource type="Script" path="res://Сцены/ЛесЗапад/Подлесок.gd" id="wfloor"]
+[ext_resource type="PackedScene" path="res://Сцены/СтолДозора.tscn" id="watch_table"]
 
 [sub_resource type="StandardMaterial3D" id="MatGarden"]
 albedo_color = Color(0.55,0.42,0.30,1)
@@ -44,6 +47,7 @@ uv1_scale = Vector3(2,1,1)
 [sub_resource type="PlaneMesh" id="GardenSoil"]
 size = Vector2(4.5,1.08)
 material = SubResource("MatGarden")
+
 [node name="Чанк_0_-2" type="Node3D"]
 [node name="H01" parent="." instance=ExtResource("r15")]
 position = Vector3(22,0,-185)
@@ -213,12 +217,12 @@ position = Vector3(45,0,-200)
 rotation = Vector3(0,0,0)
 scale = Vector3(1.8,1.8,1.8)
 metadata/foot = Vector2(0.4,0.4)
-[node name="P04_0" parent="." instance=ExtResource("r2")]
+[node name="P04_0" parent="." instance=ExtResource("bench_wood")]
 position = Vector3(47,0,-188)
 rotation = Vector3(0,0,0)
 scale = Vector3(2,2,2)
 metadata/foot = Vector2(1,1)
-[node name="P04_1" parent="." instance=ExtResource("r2")]
+[node name="P04_1" parent="." instance=ExtResource("bench_wood")]
 position = Vector3(34,0,-182)
 rotation = Vector3(0,0,0)
 scale = Vector3(2,2,2)
@@ -270,21 +274,31 @@ position = Vector3(46,0,-184)
 rotation = Vector3(0,0,0)
 scale = Vector3(1,1,1)
 metadata/foot = Vector2(2.2,2.2)
-[node name="P03_0" parent="." instance=ExtResource("r1")]
+[node name="P03_0" parent="." instance=ExtResource("market_wood")]
 position = Vector3(51,0,-186)
 rotation = Vector3(0,-1.57,0)
 scale = Vector3(1.6,1.6,1.6)
 metadata/foot = Vector2(1.5,1.5)
-[node name="P03_1" parent="." instance=ExtResource("r1")]
+[node name="P03_1" parent="." instance=ExtResource("watch_table")]
 position = Vector3(53,0,-189)
 rotation = Vector3(0,-1.57,0)
-scale = Vector3(1.6,1.6,1.6)
+scale = Vector3(1,1,1)
 metadata/foot = Vector2(1.5,1.5)
-[node name="P03_2" parent="." instance=ExtResource("r1")]
+[node name="P03_2" parent="." instance=ExtResource("watch_table")]
 position = Vector3(53,0,-193)
 rotation = Vector3(0,-1.57,0)
-scale = Vector3(1.6,1.6,1.6)
+scale = Vector3(1,1,1)
 metadata/foot = Vector2(1.5,1.5)
+
+[node name="ПоставленныйЯщик" parent="P03_1" instance=ExtResource("court_crate")]
+position = Vector3(-0.06,0.77,-0.43)
+rotation = Vector3(0,0.16,0)
+scale = Vector3(0.28,0.28,0.28)
+
+[node name="ВедроПодСтолом" parent="P03_2" instance=ExtResource("court_bucket")]
+position = Vector3(0.31,0,0.31)
+rotation = Vector3(0,0.27,0)
+scale = Vector3(0.81,0.81,0.81)
 
 [node name="GardenFence0" parent="." instance=ExtResource("r22")]
 position = Vector3(19.5,0,-169)

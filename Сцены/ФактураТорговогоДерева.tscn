@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/stall.glb" id="stall"]
+[ext_resource type="Texture2D" path="res://Ресурсы игры/MegaKit/T_WoodTrim_BaseColor.png" id="wood"]
+
+[ext_resource type="Shader" path="res://Сцены/ФактураДворовойМебели.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="FinishMaterial"]
+shader = ExtResource("finish")
+shader_parameter/wood = ExtResource("wood")
+
+[node name="ФактураТорговогоДерева" instance=ExtResource("stall")]
+
+[node name="stall" parent="." index="0"]
+surface_material_override/0 = SubResource("FinishMaterial")

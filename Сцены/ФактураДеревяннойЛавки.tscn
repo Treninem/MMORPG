@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/bench.glb" id="bench"]
+[ext_resource type="Texture2D" path="res://Ресурсы игры/MegaKit/T_WoodTrim_BaseColor.png" id="wood"]
+
+[ext_resource type="Shader" path="res://Сцены/ФактураДворовойМебели.gdshader" id="finish"]
+
+[ext_resource type="Texture2D" path="res://Ресурсы игры/MegaKit/T_RockTrim_BaseColor.png" id="stone"]
+
+[sub_resource type="ShaderMaterial" id="FinishMaterial"]
+shader = ExtResource("finish")
+shader_parameter/wood = ExtResource("wood")
+shader_parameter/stone = ExtResource("stone")
+shader_parameter/is_bench = true
+
+[node name="ФактураДеревяннойЛавки" instance=ExtResource("bench")]
+
+[node name="bench" parent="." index="0"]
+surface_material_override/0 = SubResource("FinishMaterial")
