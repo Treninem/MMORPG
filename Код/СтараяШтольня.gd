@@ -23,7 +23,7 @@ const LEVELS={
  2: {"name":"Старая штольня · 2","rooms":[[-5,4,10,7,3],[-2,-2,4,7,3],[-10,-9,20,8,4],[-14,-8,5,4,3],[-15,-16,8,9,4],[7,-14,5,7,3],[7,-18,8,6,4]],
   "start":Vector3(0,0,7),"up":Vector3(0,0,9),"down":Vector3(12.8,0,-15),"from_below":Vector3(11.25,0,-13.1),"enemy":Vector3(-4,0,-5),"enemy_name":"Волк в глубине","props":[Vector3(-10,0,-13),Vector3(9,0,-15),Vector3(2,0,-7)]},
  3: {"name":"Старая штольня · 3","rooms":[[-4,3,8,7,3],[-2,-4,4,8,3],[-4,-3,3,2,3],[-8,-4,4,4,3],[-5,-10,10,7,3]],
-  "start":Vector3(0,0,6),"up":Vector3(0,0,8),"enemy_name":"",
+  "start":Vector3(0,0,6),"up":Vector3(0,0,8),"enemy_name":"Штольневая крыса",
   "props":[Vector3(-3.7,0,-8.6),Vector3(3.55,0,-8.6)],
   "torches":[Vector3(1.45,1.25,3.8),Vector3(-6.9,1.25,-3.3),Vector3(.7,1.25,-9.6)]}
 }
@@ -208,7 +208,9 @@ func populate_floor(ground:Node3D):
   piece(post,Vector3(0,1.79,0),Vector3(.49,.12,.52),iron)
   piece(post,Vector3(0,2.4,0),Vector3(.67,.14,.67),wood_beam)
   world.solid(post,.8,.8,ground)
- if floor_id==3:dress_sump(zone,ground)
+ if floor_id==3:
+  dress_sump(zone,ground)
+  if floor_id not in cleared:add_storage_rat(zone)
  if def.has("enemy") and floor_id not in cleared:
   var mob:=GUARD.instantiate() if floor_id==1 else WOLF.instantiate()
   mob.name="СторожШтольни" if floor_id==1 else "ВолкШтольни"
@@ -313,3 +315,76 @@ func enter(dest:int)->bool:
 func record_fall(enemy:Node3D):
  var id:=int(enemy.get_meta("mine_enemy",0))
  if id>0 and id not in cleared:cleared.append(id)
+
+# One native game encounter. Only the mesh, texture and clips come from the CC0 model.
+func add_storage_rat(zone:Node3D):
+ var packed:=preload("res://rat/Rat.glb")
+ var mob:=packed.instantiate() as Node3D
+ mob.name="ШтольневаяКрыса"
+ zone.add_child(mob)
+ mob.position=Vector3(-5.90,0,-2.95)
+ mob.rotation.y=1.15
+ mob.scale=Vector3.ONE*.66
+ mob.set_meta("mine_enemy",3)
+ mob.set_meta("hp",27.)
+ mob.set_meta("max_hp",27.)
+ mob.set_meta("storage_rat",true)
+ mob.set_meta("rat_warn",0.)
+ mob.set_meta("rat_recovery",0.)
+ var mat:=StandardMaterial3D.new()
+ mat.albedo_texture=preload("res://rat/T_Rat.png")
+ mat.albedo_color=Color(0.82,0.77,0.71)
+ mat.roughness=.92
+ for mesh:MeshInstance3D in mob.find_children("*","MeshInstance3D",true,false):mesh.material_override=mat
+ var anim:=mob.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+ mob.set_meta("rat_anim",anim)
+ anim.play("Idle")
+ var warning:=Label3D.new()
+ warning.name="ЗнакУкуса"
+ warning.text="!"
+ warning.modulate=Color("f1ba6d")
+ warning.outline_modulate=Color("2b1c12")
+ warning.outline_size=9
+ warning.font_size=42
+ warning.pixel_size=.007
+ warning.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ warning.position.y=1.48
+ warning.no_depth_test=true
+ warning.hide()
+ mob.add_child(warning)
+ world.enemies.append(mob)
+
+func tick_storage_rat(mob:Node3D,dt:float):
+ if not mob.visible:
+  if float(mob.get_meta("rat_warn"))>0.:
+   mob.set_meta("rat_warn",0.)
+   (mob.get_node("ЗнакУкуса") as Label3D).hide()
+   (mob.get_meta("rat_anim") as AnimationPlayer).play("Idle")
+  return
+ var hero_pos:Vector3=world.hero.position
+ var delta:=hero_pos-mob.position
+ var distance:=Vector2(delta.x,delta.z).length()
+ var can_bite:bool=distance<=1.10 and world.clear_segment(Vector2(mob.position.x,mob.position.z),Vector2(hero_pos.x,hero_pos.z))
+ var anim:AnimationPlayer=mob.get_meta("rat_anim")
+ var warning:=mob.get_node("ЗнакУкуса") as Label3D
+ var recovery:=float(mob.get_meta("rat_recovery"))
+ var remaining:=float(mob.get_meta("rat_warn"))
+ if remaining>0.:
+  remaining=maxf(0.,remaining-dt)
+  mob.set_meta("rat_warn",remaining)
+  if remaining<=0.:
+   warning.hide()
+   anim.play("Bite")
+   anim.seek(.4,true)
+   mob.set_meta("rat_recovery",1.3)
+   if can_bite:world.take_hit({"physical":7.})
+ elif recovery>0.:
+  mob.set_meta("rat_recovery",maxf(0.,recovery-dt))
+  if recovery<=dt:anim.play("Idle")
+ elif can_bite:
+  mob.rotation.y=atan2(delta.x,delta.z)
+  anim.play("Threat")
+  mob.set_meta("rat_warn",.82)
+  warning.show()
+ if is_instance_valid(world.target) and mob==world.target and world.chase and distance<1.6 and world.clear_segment(Vector2(mob.position.x,mob.position.z),Vector2(hero_pos.x,hero_pos.z)) and not world.ranged_weapon.active():
+  world.cast_skill(0,not world.learned_skill(0))

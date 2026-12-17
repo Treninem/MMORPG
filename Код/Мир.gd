@@ -775,7 +775,7 @@ func _unhandled_input(e):
    return
   target=null
   for mob in enemies:
-   if mob.visible and mob.position.distance_to(hit.position)<1.8:target=mob
+   if mob.visible and mob.position.distance_to(hit.position)<(.58 if mob.has_meta("storage_rat") else 1.8):target=mob
   # The original target lookup always wins. A rescued floor click never discovers a target.
   if target==null and e.button_index==MOUSE_BUTTON_RIGHT:
    var under_edge:=crypt_corridor_pick(hit,origin,direction)
@@ -908,7 +908,7 @@ func finish_weapon_contact(mark:Node3D,health:float)->void:
   var persist_boss=boss and story.should_record_boss(mark)
   var before_boss=[xp,level,points,skill_points,hp,mp,book_notice,book_until] if persist_boss else []
   var before_rewards=bag.duplicate() if persist_boss else {}
-  if not barn:earn(160 if mark.name=="Босс" else (24 if mark.name.begins_with("Волк") else 36))
+  if not barn:earn(12 if mark.has_meta("storage_rat") else 160 if mark.name=="Босс" else (24 if mark.name.begins_with("Волк") else 36))
   if mine_enemy_id>0:
    mine.record_fall(mark)
    save_session()
@@ -1127,6 +1127,9 @@ func _physics_process(dt):
  for mob in enemies:
   if story.is_shadow(mob):
    if mob.visible and mob==target and chase and mob.position.distance_to(hero.position)<1.9:cast_skill(0,not learned_skill(0))
+   continue
+  if mob.has_meta("storage_rat"):
+   mine.tick_storage_rat(mob,dt)
    continue
   if mob.has_meta("actor"):
    var start_pos:Vector3=mob.position
