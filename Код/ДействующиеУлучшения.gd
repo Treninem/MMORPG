@@ -44,6 +44,7 @@ const NODE={
  111:[77,12,"spear_moving_cost",1.,"Выпад на ходу · 01"],
  149:[108,16,"spear_moving_cost",1.,"Выпад на ходу · 02"],
  112:[111,12,"spear_recovery",.02,"Быстрый возврат · 01"],
+ 113:[112,12,"spear_outer_armor",1.,"Кончик копья · 02"],
  248:[194,24,"spear_moving_cost",1.,"Выпад на ходу · 03"],
  150:[111,16,"spear_reach",.12,"Длинный выпад · 01"],
  194:[150,20,"spear_reach",.12,"Длинный выпад · 02"],
@@ -59,7 +60,7 @@ const CAPS={
  "self_ward":4.,"self_heal":8.,"bow_damage":10.,
  "bow_still_damage":6.,
  "bow_crit":.08,"bow_slow":.09,"bow_reach":2.,"bow_armor_cut":10.,
- "spear_far_crit":.08,"spear_damage":10.,"spear_outer_armor":10.,
+ "spear_far_crit":.08,"spear_damage":10.,"spear_outer_armor":8.,
  "spear_moving_cost":6.,"spear_reach":1.2,"spear_recovery":.18,
  "sword_repeat":8.,"sword_opening":8.,"sword_dash_reach":.8
 }
@@ -89,7 +90,7 @@ const DESCRIPTION={
  "spear_reach":"+0,12 м к дальности выпада.\nТолько с копьём;\nобщий предел +1,2 м.",
  "spear_far_crit":"+0,5 п.п. к шансу критического попадания копьём с расстояния больше 3 м.",
  "spear_damage":"+1 к физическому урону прямого попадания копьём.",
- "spear_outer_armor":"+1 к пробитию брони во внешней трети дальности копья. Не опускает броню ниже нуля."
+ "spear_outer_armor":"Копьё, внешняя треть:\n+1 к пробитию за попадание.\nБроня не ниже нуля."
 }
 
 static func totals(learned:Array)->Dictionary:

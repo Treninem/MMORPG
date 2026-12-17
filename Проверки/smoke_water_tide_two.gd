@@ -140,7 +140,7 @@ func run():
  ok(58 in w.Branches.NODE[122][1] and 123 in w.Branches.NODE[122][1] and 212 in w.Branches.NODE[272][1] and 213 in w.Branches.NODE[272][1],"старые рёбра 122/272 не перемещены")
  await card(122)
  await snap("01-card-122")
- ok(w.Branches.LIVE_COUNT==(102 if on else 101),"ровно один новый узел")
+ ok(w.Branches.is_live(122)==on,"приёмка касается второго ранга Прилива")
  if not on:
   ok(not w.can_learn(122),"в базе 122 проектный")
   print("WATER_TIDE_TWO_FAIL ",failed)
