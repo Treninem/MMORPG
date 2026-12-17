@@ -196,7 +196,7 @@ func _draw_dispersing_mist():
  _fog_paint(fog_layer,center-drift,r*.86,.20*opacity,progress)
  _fog_paint(fog_layer,center+drift,r*.82,.18*opacity,progress)
 
-func _ribbon(canvas:CanvasItem,points:PackedVector2Array,strength:float):
+func _ribbon(canvas:CanvasItem,points:PackedVector2Array,strength:float,clipped_tip:=false):
  if points.size()<2:return
  var half_width:=clampf(35.*zoom,6.,50.)
  var colors:=PackedColorArray([Color(LIGHT_TINT,strength)])
@@ -219,7 +219,11 @@ func _ribbon(canvas:CanvasItem,points:PackedVector2Array,strength:float):
    var following:=(points[i+1]-points[i]).normalized().orthogonal()
    var bisector:=(normal+following).normalized()
    if bisector!=Vector2.ZERO:next=bisector*half_width/maxf(.75,bisector.dot(normal))
-  canvas.draw_polygon(PackedVector2Array([points[i-1]+previous,points[i]+next,points[i]-next,points[i-1]-previous]),colors,uv,halo_strip)
+  var strip:=PackedVector2Array([points[i-1]+previous,points[i]+next,points[i]-next,points[i-1]-previous])
+  # A pulse can clip the last segment so short that the wide joins cross.
+  # Keep the tip cap and the rest of the glow; only omit the untriangulable strip.
+  if not clipped_tip or i!=points.size()-1 or not Geometry2D.triangulate_polygon(strip).is_empty():
+   canvas.draw_polygon(strip,colors,uv,halo_strip)
   if i==points.size()-1:
    var tip:=points[i]
    var cap:=tip+tangent*half_width*.42
@@ -262,7 +266,7 @@ func _draw_moving_light():
  var head:=sin(PI*smoothstep(0.,.85,pulse_progress))
  for points in pulse_edges:
   var lit:=_light_prefix(points,travel)
-  _ribbon(pulse_light,lit,.55)
+  _ribbon(pulse_light,lit,.55,true)
   if head>0.:
    _light_stamp(pulse_light,halo_spark,lit[-1],clampf(26.*zoom,5.,43.),.85*head)
  var arrival:=sin(PI*smoothstep(.57,1.,pulse_progress))
