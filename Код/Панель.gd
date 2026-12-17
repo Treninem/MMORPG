@@ -884,6 +884,13 @@ func update_tree_card():
  var card_title=bag_label(card,name,20,47,234,39,25)
  card_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  bag_head(card_title)
+ if selected==82:
+  # Fit this canonical long title without replacing the approved font or moving the badge.
+  var title_face:Font=card_title.get_theme_font("font")
+  for title_size in range(25,18,-1):
+   if title_face.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1.,title_size).x<=card_title.size.x:
+    card_title.add_theme_font_size_override("font_size",title_size)
+    break
  add_catalog_badge(card,selected,274,42)
  bag_label(card,branches.SECTORS[node_data[5]]+" · "+branches.ring_name(node_data[4]),20,82,307,27,15).add_theme_color_override("font_color",Color("ac987d"))
  var description="Ветка видна на карте, но сюда пока нельзя вложить очки." if future else Profiles.DESCRIPTION[selected] if selected<6 else "+%d%s · %s"%[branches.bonus(selected),"%" if node_data[2]==8 else "",branches.STATS[node_data[2]]]

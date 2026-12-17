@@ -122,7 +122,7 @@ func run():
  var count:=0
  for id:int in w.Branches.NODE:
   if w.Branches.is_live(id) and not w.Branches.HYBRIDS.has(id):count+=1
- ok(count==(100 if on else 99) and w.Branches.LIVE_COUNT==count+3,"ровно один обычный навык; 3 стыка без изменения")
+ ok(w.Branches.is_live(113)==on and w.Branches.LIVE_COUNT==count+3,"ранг копья и 3 стыка без изменения")
  if not on:
   ok(not w.can_learn(113),"в исходнике карточка проектная")
   print("SPEAR_TIP_BASE_FAIL ",failed)

@@ -146,7 +146,7 @@ func run():
   print("AIR_FIELD_BASE_FAIL ",failed)
   quit(failed)
   return
- ok(w.can_assign_skill(10001) and not w.Branches.NODE.has(10001) and w.Branches.LIVE_COUNT==103,"активный ID отдельный, 100+3 неизменно")
+ ok(w.can_assign_skill(10001) and not w.Branches.NODE.has(10001) and w.Branches.LIVE_COUNT==104,"активный ID отдельный, 101+3 неизменно")
  ok(not w.Branches.is_live(125) and not w.Branches.is_live(165) and not w.Branches.is_live(168),"Ледяное стекло и проектные узлы закрыты")
  var flame:=seek(w.panel.skill_card,"1")
  ok(flame is Button and flame.disabled,"чужой занятый слот недоступен")

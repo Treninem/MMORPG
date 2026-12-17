@@ -147,6 +147,8 @@ var shield_sword_cd=0.
 var counter_ready=0.
 # Scene-local combat windows, never serialized or transferred between weapons.
 var sword_clock:=0.
+var sword_correction_until:=0.
+var sword_correction_ready_at:=0.
 var sword_repeat_target:Node3D
 var sword_repeat_until:=0.
 var sword_dash_pending:=false
@@ -562,6 +564,7 @@ func set_weapon(id:String)->bool:
   weapon.remove_child(child)
   child.queue_free()
  if weapon_id!=id:
+  sword_correction_until=0.
   sword_repeat_target=null
   sword_repeat_until=0.
   sword_dash_pending=false
@@ -859,6 +862,22 @@ func sword_packet(basic:bool,convert:bool,counter:bool,conditional:=0.)->Array:
  var raw=base+stats.weapon.physical
  stats.weapon={}
  return [stats,{"physical":raw*.75+conditional,"fire":raw*.25}]
+func sword_contact(packet:Array,victim:Dictionary,blade:bool,mark:Node3D)->float:
+ # A rejected or obstructed swing must not spend or arm this proc; legacy damage stays on its own path.
+ var rank:=branch_bonus("sword_correction") if blade else 0.
+ if rank<=0. or not ranged_weapon.clear_line(hero.global_position,mark.global_position) or not visible_from(hero.global_position+Vector3.UP*.8,mark.global_position):
+  return Battle.strike(packet[0],victim,packet[1])
+ var stats:Dictionary=packet[0]
+ if sword_correction_until>sword_clock:
+  stats["accuracy"]=stats.get("accuracy",0.)+rank*200.
+  sword_correction_until=0.
+ # The exact same roll decides whether the attack misses and whether the passive is armed.
+ var roll:=randf()
+ if roll>=Battle.hit_chance(stats,victim) and sword_clock>=sword_correction_ready_at:
+  sword_correction_until=sword_clock+3.
+  sword_correction_ready_at=sword_clock+8.
+ return Battle.strike(stats,victim,packet[1],{},roll)
+
 func cast_skill(id:int,basic:bool=false):
  if id not in [0,1,3,5] or (not learned_skill(id) and not (basic and id==0)) or cooldowns[id]>0. or mp<skill_mana_cost(id):return
  if id==5:
@@ -902,7 +921,7 @@ func cast_skill(id:int,basic:bool=false):
   var conditional:float=(branch_bonus("sword_repeat") if repeat_ready else 0.)+(branch_bonus("sword_opening") if opening_ready else 0.)
   var packet=sword_packet(basic,fire,reply,conditional)
   if blade:sword_dash_window=0.
-  var dealt=Battle.strike(packet[0],victim,packet[1])
+  var dealt:=sword_contact(packet,victim,blade,target)
   if dealt>0.:
    if blade and branch_bonus("sword_repeat")>0.:
     sword_repeat_target=null if repeat_ready else target

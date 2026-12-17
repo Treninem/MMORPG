@@ -48,6 +48,7 @@ const NODE={
  248:[194,24,"spear_moving_cost",1.,"Выпад на ходу · 03"],
  150:[111,16,"spear_reach",.12,"Длинный выпад · 01"],
  194:[150,20,"spear_reach",.12,"Длинный выпад · 02"],
+ 82:[2,8,"sword_correction",.01,"Исправление промаха · 01"],
  84:[0,8,"sword_repeat",1.,"Двойной темп · 01"],
  118:[84,12,"sword_opening",1.,"Первый надрез · 01"],
  119:[84,12,"sword_dash_reach",.08,"Удар с разбега · 01"],
@@ -62,7 +63,7 @@ const CAPS={
  "bow_crit":.08,"bow_slow":.09,"bow_reach":2.,"bow_armor_cut":10.,
  "spear_far_crit":.08,"spear_damage":10.,"spear_outer_armor":8.,
  "spear_moving_cost":6.,"spear_reach":1.2,"spear_recovery":.18,
- "sword_repeat":8.,"sword_opening":8.,"sword_dash_reach":.8
+ "sword_correction":.10,"sword_repeat":8.,"sword_opening":8.,"sword_dash_reach":.8
 }
 const DESCRIPTION={
  "water_refund":"При попадании Импульсом:\n+1 к возврату маны. Общий\nоткат 6 с; предел 5 маны.",
@@ -82,6 +83,7 @@ const DESCRIPTION={
  "bow_slow":"+1 п.п. к замедлению движущейся обычной цели на 1,5 с. Откат 6 с, на босса не действует.",
  "bow_reach":"+0,2 м к дальности лука.",
  "bow_armor_cut":"+1 к пробитию брони при выстреле с 8 м. Не опускает броню ниже нуля.",
+ "sword_correction":"После промаха мечом: +1 п.п.\nточности к следующему удару\nза 3 с. Общий откат 8 с.",
  "sword_repeat":"Второе попадание мечом\nпо той же цели за 3 с: +1 урон.\nЗатем серия сбрасывается.",
  "sword_opening":"Мечом по цели с HP >75%:\n+1 физ. урон.\nОткат 8 с на цель.",
  "sword_dash_reach":"После Рывка: +0,08 м\nк одному удару мечом за 2 с.\nОткат 6 с.",

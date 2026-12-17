@@ -1,10 +1,12 @@
 extends RefCounted
 const skills=[{"physical":18.},{"fire":38.},{"physical":7.}]
+static func hit_chance(src:Dictionary,dst:Dictionary)->float:
+ return clampf(.95+(src.get("accuracy",0)-dst.get("dodge",0))/200.,.1,.99)
 static func strike(src,dst,damage,opt={},hit=-1.,crit=-1.):
  if opt.get("pvp",false) and (not opt.get("legal",false) or opt.get("safe",true)):return 0.
  var barrier=opt.get("barrier",{})
  if barrier.get("hp",0)>0:dst=barrier
- var chance=1. if opt.get("sure",false) else clampf(.95+(src.get("accuracy",0)-dst.get("dodge",0))/200.,.1,.99)
+ var chance=1. if opt.get("sure",false) else hit_chance(src,dst)
  if (randf() if hit<0 else hit)>=chance:return 0.
  var critical=(randf() if crit<0 else crit)<clampf(src.get("crit",.05)-dst.get("guard",0),0,.6)
  var total=0.
