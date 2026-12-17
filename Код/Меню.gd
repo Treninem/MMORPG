@@ -264,7 +264,9 @@ func enter(fresh):
  get_tree().set_meta("hero",cfg.get_value("hero","name"))
  for k in ["bottles","crypt","return","hp","mp","harvest","bag","seen","progress","atlas","checkpoint","equipment"]:
   if get_tree().has_meta(k):get_tree().remove_meta(k)
- if get_tree().has_meta("villager_clock"):get_tree().remove_meta("villager_clock")
+ for meta_key in [&"villager_clock",&"act_one_story",&"act_one_entry_pending"]:
+  if get_tree().has_meta(meta_key):get_tree().remove_meta(meta_key)
+ get_tree().set_meta(&"act_one_entry_pending",true)
  if not fresh and cfg.has_section("session"):
   for key in cfg.get_section_keys("session"):get_tree().set_meta(key,cfg.get_value("session",key))
  if get_tree().change_scene_to_packed(map)==OK:cfg.save(settings_file)

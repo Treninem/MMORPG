@@ -1,0 +1,203 @@
+extends RefCounted
+
+const VERSION=1
+const SAVE_KEY=&"act_one_story"
+const ENTRY_META=&"act_one_entry_pending"
+const PROLOGUE=&"prologue_done"
+const SHADOW_REPULSED=&"intro_shadow_repulsed"
+const GATE_SEEN=&"gate_seen"
+const SAFE_REST_KNOWN=&"safe_rest_known"
+const SHADOW_ID=&"MOB-P01"
+const SHADOW_POINT=Vector3(0,0,-24)
+const PRE_SHADOW=Vector3(0,0,-13)
+const GATE_POINT=Vector3(35.9,0,-169)
+const ALTAR_POINT=Vector3(42.4,0,-181.5)
+const FONT=preload("res://Ресурсы игры/Интерфейс/Jost_700Bold.ttf")
+
+var world
+var state:Dictionary={}
+var shadow:Node3D
+var actor:AnimationPlayer
+var silhouette:StandardMaterial3D
+var telegraph:float=-1.
+var altar:Node3D
+var gate_sign:Label3D
+var altar_sign:Label3D
+var can_record=false
+var notice:=""
+var notice_until:=0
+
+func setup(context):
+ world=context
+ var tree:SceneTree=world.get_tree()
+ var source=tree.get_meta(SAVE_KEY,{})
+ state=source.duplicate(true) if source is Dictionary else {}
+ var format_version:=int(state.get("version",0))
+ can_record=format_version<=VERSION and (tree.get_meta(ENTRY_META,false) or format_version>0)
+ if tree.has_meta(ENTRY_META):tree.remove_meta(ENTRY_META)
+
+func has_fact(key:StringName)->bool:
+ return bool(state.get(String(key),false))
+
+func stage()->String:
+ if not has_fact(PROLOGUE):return "SC-P01"
+ if not has_fact(SHADOW_REPULSED) or not has_fact(GATE_SEEN):return "M01"
+ return "M03" if has_fact(SAFE_REST_KNOWN) else "M02"
+
+func record(key:StringName)->bool:
+ if not can_record or has_fact(key):return false
+ if key not in [PROLOGUE,SHADOW_REPULSED,GATE_SEEN,SAFE_REST_KNOWN]:return false
+ if key!=PROLOGUE and not has_fact(PROLOGUE):return false
+ if key==SAFE_REST_KNOWN and stage()!="M02":return false
+ var next:=state.duplicate(true)
+ next["version"]=VERSION
+ next[String(key)]=true
+ var previous:=state
+ state=next
+ if not world.save_session():
+  state=previous
+  return false
+ world.get_tree().set_meta(SAVE_KEY,next.duplicate(true))
+ return true
+
+func ground(p:Vector3)->Vector3:
+ return Vector3(p.x,world.terrain.ground_y(p.x,p.z),p.z)
+
+func distance_to(p:Vector3)->float:
+ return Vector2(world.hero.position.x-p.x,world.hero.position.z-p.z).length()
+
+func at_altar()->bool:
+ return is_instance_valid(altar) and distance_to(ALTAR_POINT)<=2.9 and world.visible_from(world.hero.position+Vector3.UP*1.2,altar.position)
+
+func checkpoint(fallback:Vector3)->Vector3:
+ if is_instance_valid(shadow) and distance_to(SHADOW_POINT)<=7. and not has_fact(SHADOW_REPULSED):
+  return ground(PRE_SHADOW)+Vector3.UP*.02
+ return fallback
+
+func add_sign(title:String,p:Vector3)->Label3D:
+ var sign=Label3D.new()
+ sign.text=title
+ sign.font=FONT
+ sign.font_size=24
+ sign.outline_size=8
+ sign.modulate=Color("f1ddb3")
+ sign.outline_modulate=Color("160e0b")
+ sign.pixel_size=.008
+ sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ world.add_child(sign)
+ sign.position=p
+ return sign
+
+func tick(dt:float):
+ if not can_record or world.crypt:return
+ if not has_fact(PROLOGUE):
+  if not world.hero.is_on_floor():return
+  # The existing interactive world is the handoff; no unlock from a menu/cutscene.
+  if not record(PROLOGUE):return
+ if not is_instance_valid(gate_sign):
+  gate_sign=add_sign("Глухоброд",ground(GATE_POINT)+Vector3.UP*2.35)
+ if not is_instance_valid(altar):
+  altar=preload("res://Ресурсы игры/graveyard/altar-stone.glb").instantiate()
+  altar.name="АлтарьЭйны"
+  world.add_child(altar)
+  altar.position=ground(ALTAR_POINT)
+  altar_sign=add_sign("Алтарь Эйны",altar.position+Vector3.UP*1.85)
+ gate_sign.visible=distance_to(GATE_POINT)<23.
+ altar_sign.visible=distance_to(ALTAR_POINT)<13.
+ if not has_fact(GATE_SEEN) and distance_to(GATE_POINT)<=5.5 and world.visible_from(world.hero.position+Vector3.UP*1.2,ground(GATE_POINT)):
+  record(GATE_SEEN)
+ if not has_fact(SHADOW_REPULSED) and distance_to(SHADOW_POINT)<12. and not is_instance_valid(shadow):
+  spawn_shadow()
+ if is_instance_valid(shadow):advance_shadow(dt)
+
+func spawn_shadow():
+ shadow=Node3D.new()
+ shadow.name="ТеньУКорней"
+ shadow.set_meta("encounter_id",SHADOW_ID)
+ shadow.set_meta("hp",1.)
+ world.add_child(shadow)
+ shadow.position=ground(SHADOW_POINT)
+ var body=preload("res://Ресурсы игры/Долина/Male.gltf").instantiate()
+ shadow.add_child(body)
+ silhouette=StandardMaterial3D.new()
+ silhouette.albedo_color=Color("181321")
+ silhouette.roughness=1.
+ silhouette.emission_enabled=true
+ silhouette.emission=Color("39324d")
+ silhouette.emission_energy_multiplier=.42
+ for mesh in body.find_children("*","MeshInstance3D",true,false):
+  mesh.material_override=silhouette
+  mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var motions=body.find_children("*","AnimationPlayer",true,false)
+ if not motions.is_empty():
+  actor=motions[0]
+  world.play(actor,"idle")
+ world.enemies.append(shadow)
+
+func advance_shadow(dt:float):
+ var apart=shadow.position.distance_to(world.hero.position)
+ shadow.visible=apart<17.
+ if apart>17.:
+  shadow.position=ground(SHADOW_POINT)
+  telegraph=-1.
+  return
+ shadow.rotation.y=atan2(world.hero.position.x-shadow.position.x,world.hero.position.z-shadow.position.z)
+ if telegraph>=0.:
+  telegraph-=dt
+  silhouette.emission_energy_multiplier=1.15
+  if telegraph<=0.:
+   if apart<1.8 and world.hp>8.:world.take_hit({"physical":4.})
+   telegraph=-1.35
+  return
+ silhouette.emission_energy_multiplier=.42
+ if telegraph< -1.:
+  telegraph=minf(-1.,telegraph+dt)
+  return
+ if apart<1.65:
+  telegraph=.68
+  return
+ if apart>7. or distance_to(SHADOW_POINT)>10.:
+  if is_instance_valid(actor):world.play(actor,"idle")
+  return
+ var move:Vector3=shadow.position.move_toward(world.hero.position,dt*1.35)
+ if world.clear_segment(Vector2(shadow.position.x,shadow.position.z),Vector2(move.x,move.z)):
+  shadow.position=ground(move)
+  if is_instance_valid(actor):world.play(actor,"walk")
+
+func is_shadow(node)->bool:
+ return is_instance_valid(node) and node==shadow and node.get_meta("encounter_id",&"")==SHADOW_ID
+
+func repulse(node)->bool:
+ if not is_shadow(node):return false
+ # Only called from the authoritative positive hit in the existing combat path.
+ if not record(SHADOW_REPULSED):
+  node.set_meta("hp",1.)
+  return true
+ world.enemies.erase(node)
+ node.queue_free()
+ shadow=null
+ return true
+
+func interact()->bool:
+ if not can_record or world.crypt or stage() not in ["M02","M03"] or not at_altar():return false
+ var saved:=false
+ if not has_fact(SAFE_REST_KNOWN):saved=record(SAFE_REST_KNOWN)
+ else:saved=world.save_session()
+ notice="Алтарь Эйны · Игра сохранена" if saved else "Не удалось сохранить игру"
+ notice_until=Time.get_ticks_msec()+3300
+ return true
+
+func prompt(interact_key:String)->String:
+ if not can_record or world.crypt or not has_fact(PROLOGUE):return ""
+ if notice_until>Time.get_ticks_msec():return notice
+ if stage()=="M01":
+  if not has_fact(SHADOW_REPULSED):
+   if distance_to(SHADOW_POINT)<15.:return "По следу воды · ПКМ по тени у корней"
+   if has_fact(GATE_SEEN):return "По следу воды · Вернись к ясеню по той же тропе"
+   return "По следу воды · Спустись по тропе к тени"
+  return "По следу воды · Иди по тропе к Глухоброду"
+ if stage()=="M02":
+  if at_altar():return "%s · Сохраниться у алтаря Эйны"%interact_key
+  return "Место у печи · Найди алтарь Эйны за входом"
+ if at_altar():return "%s · Сохраниться у алтаря Эйны"%interact_key
+ return ""

@@ -3,6 +3,7 @@ const Wardrobe=preload("res://Код/Гардероб.gd")
 const Profiles=preload("res://Код/Профили.gd")
 const Branches=preload("res://Код/Ветви.gd")
 const Battle=preload("res://Код/Бой.gd")
+var story=preload("res://Код/НачалоПервогоАкта.gd").new()
 var villagers=preload("res://Код/Жители.gd").new()
 var terrain=preload("res://Код/Земля.gd").new()
 var sun
@@ -315,6 +316,7 @@ func _ready():
   hunger=state[6]
   fatigue=state[7]
  follow()
+ story.setup(self)
 var roofs=[]
 var bag={"herb":0,"bread":0,"meat":0,"ore":0,"mana":3}
 var seals=[]
@@ -549,13 +551,14 @@ func route(point):
   cursor=Vector2(raw[j])
   path.append(cursor)
   raw=raw.slice(j+1)
-func save_session():
+func save_session()->bool:
  var cfg=ConfigFile.new()
  var file="user://test-ui.cfg" if "--test-ui" in OS.get_cmdline_user_args() else "user://options.cfg"
- if cfg.load(file)!=OK or not cfg.has_section("hero"):return
- var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt,"checkpoint":Vector3(-163,0,-243) if crypt else hero.position,"villager_clock":villagers.minutes}
+ if cfg.load(file)!=OK or not cfg.has_section("hero"):return false
+ var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt,"checkpoint":Vector3(-163,0,-243) if crypt else story.checkpoint(hero.position),"villager_clock":villagers.minutes}
  for k in data:cfg.set_value("session",k,data[k])
- cfg.save(file)
+ if not story.state.is_empty():cfg.set_value("session",str(story.SAVE_KEY),story.state)
+ return cfg.save(file)==OK
 func _notification(what):
  if what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(panel):save_session()
 func _unhandled_input(e):
@@ -606,6 +609,7 @@ func action(i):
   get_tree().set_meta("hp",hp)
   get_tree().set_meta("mp",mp)
   get_tree().reload_current_scene()
+ elif i==3 and story.interact():return
  elif i==3 and villagers.talk(conversation_target()):return
  elif i==2 and bottles and hp<max_hp() and cd<=0:
   var patient={"hp":hp,"max_hp":max_hp(),"count":bottles}
@@ -662,6 +666,10 @@ func cast_skill(id:int,basic:bool=false):
  else:Battle.strike(attack_stats(id),victim,Battle.skills[id])
  target.set_meta("hp",victim.hp)
  if target.get_meta("hp")<=0:
+  if story.repulse(target):
+   chase=false
+   target=null
+   return
   var boss=target.name=="Босс"
   earn(160 if boss else (24 if target.name.begins_with("Волк") else 36))
   if boss and crypt:
@@ -824,6 +832,7 @@ func _physics_process(dt):
   facing_ready=true
  if attack_time<=0:play(anim,("sprint" if sprint else "walk") if moved>.0005 else "idle")
  terrain.update(hero.position)
+ story.tick(dt)
  if crypt:
   terrain.reveal(hero.position)
   for part in terrain.get_node("Склеп").get_children():
@@ -832,6 +841,9 @@ func _physics_process(dt):
    if light is OmniLight3D:light.visible=terrain.sight(light.position)
  follow()
  for mob in enemies:
+  if story.is_shadow(mob):
+   if mob.visible and mob==target and chase and mob.position.distance_to(hero.position)<1.9:cast_skill(0,not learned_skill(0))
+   continue
   if mob.has_meta("actor"):
    var moving=mob.name=="Гоблин2" and mob.position.distance_to(hero.position)>2.1
    mob.visible=mob.position.distance_to(hero.position)<32
@@ -878,8 +890,9 @@ func _physics_process(dt):
    if is_instance_valid(mob) and mob.get_meta("timer")<=0:
     take_hit(Battle.skills[2])
     mob.set_meta("timer",1.)
- hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Страж  %d"%target.get_meta("hp") if is_instance_valid(target) else "")
+ hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Тень у корней" if story.is_shadow(target) else ("Страж  %d"%target.get_meta("hp") if is_instance_valid(target) else ""))
  if not crypt and hud.text=="":hud.text=conversation_prompt()
+ if not crypt and hud.text=="":hud.text=story.prompt(panel.key(4))
  if not crypt and hud.text=="":
   var safe=hero.position.length()<=45 or hero.position.distance_to(Vector3(43,0,-185))<27
   hud.text=("Защищённая зона" if safe else "За пределами защиты")
