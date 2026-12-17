@@ -115,6 +115,7 @@ func rebuild():
   else:
    layer_fit.bind_display(cloth)
  grip_basis=contacts[0][0].basis
+ if not ranged and terrain!=0:set_ground(0)
  gait=float(walking)
  prepare_clip()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
@@ -122,7 +123,7 @@ func rebuild():
   ranged_title()
 
 func ranged_title():
-  title.text="Арбалет  ·  "+BODIES[model_index]+("  ·  Шаг" if walking else "  ·  Стойка")+"\nW  шаг/стойка    Space  повтор    P  пауза    Tab  фигура    B  выход"
+  title.text="Арбалет  ·  "+BODIES[model_index]+("  ·  Шаг" if walking else "  ·  Стойка")+"  ·  G  "+SURFACES[terrain]+"\nW  шаг/стойка    Space  повтор    P  пауза    Tab  фигура    B  выход"
 func socket(name:String)->BoneAttachment3D:
  var a=BoneAttachment3D.new()
  rig.add_child(a)
@@ -133,6 +134,11 @@ func bend(name:String,axis:Vector3,angle:float):
  if i>=0:rig.set_bone_pose_rotation(i,rig.get_bone_pose_rotation(i)*Quaternion(axis,angle))
 func _unhandled_key_input(event):
  if not event.pressed or event.echo:return
+ if ranged and event.physical_keycode==KEY_G:
+  set_ground((terrain+1)%SURFACES.size())
+  apply_clip(clock_time)
+  ranged_title()
+  return
  if ranged and event.physical_keycode==KEY_W:
   walking=not walking
   ranged_title()
@@ -373,7 +379,7 @@ func fit_armor():
   wear("glove_"+side,"hand_"+side,palm+Vector3.BACK*PALM-axis*.061,Vector3(.115,.258,.115),Basis(Quaternion(down,axis)))
 
 func setup_stage():
- var camera=Camera3D.new()
+ camera=Camera3D.new()
  camera.projection=Camera3D.PROJECTION_ORTHOGONAL
  camera.size=3.12
  add_child(camera)
@@ -392,12 +398,13 @@ func setup_stage():
  props.ambient_light_energy=.55
  env.environment=props
  add_child(env)
- var floor=MeshInstance3D.new()
+ floor_mesh=MeshInstance3D.new()
  var m=PlaneMesh.new()
  m.size=Vector2(12.,12.)
- floor.mesh=m
- floor.material_override=material(Color("263847"))
- add_child(floor)
+ floor_mesh.mesh=m
+ floor_mesh.material_override=material(Color("263847"))
+ add_child(floor_mesh)
+ add_child(stairs)
  var overlay=CanvasLayer.new()
  add_child(overlay)
  title=Label.new()
@@ -671,12 +678,21 @@ func plant_feet(time:float,weight:float):
   var swing=weight*pow(sin(PI*u),2.)
   goal.y+=swing*.145
   goal.z+=swing*(ankle.z-goal.z)*.74
+  var rotation=floor_mesh.basis
+  if terrain>=3:
+   # The mesh centre is 62 mm ahead of the ankle. Keep the whole sole
+   # on its tread, including the rearward movement during lift.
+   var tread=stairs.get_child(3 if side=="l" else 2)
+   goal.z=tread.position.z-.062+clampf(goal.z-rest.origin.z,-.032,.032)
+   goal.y+=tread.position.y+tread.mesh.size.y*.5
+  elif terrain!=0:
+   goal=rotation*goal
   var a=hip.distance_to(knee)
   var b=knee.distance_to(ankle)
   var offset=hip-goal
   var height=sqrt(maxf(0.,pow(a+b-.003,2.)-offset.x*offset.x-offset.z*offset.z))
   drop=maxf(drop,offset.y-height)
-  targets.append([side,goal,rest.basis,a,b])
+  targets.append([side,goal,rotation*rest.basis,a,b])
  if drop>0.:
   var pelvis=rig.find_bone("pelvis")
   var parent=rig.get_bone_global_pose(rig.get_bone_parent(pelvis)).basis
@@ -709,3 +725,28 @@ func set_world_rotation(id:int,world:Basis):
  var parent=rig.get_bone_global_pose(rig.get_bone_parent(id)).basis
  rig.set_bone_pose_rotation(id,(parent.inverse()*world).orthonormalized().get_rotation_quaternion())
  rig.force_update_all_bone_transforms()
+
+const SURFACES=["Пол","Подъём 15°","Спуск 15°","Ступени вверх","Ступени вниз"]
+var camera:Camera3D
+var terrain=0
+var floor_mesh:MeshInstance3D
+var stairs=Node3D.new()
+
+func set_ground(index:int):
+ terrain=index
+ camera.position=Vector3(2.4,1.55,3.8) if index==0 else Vector3(4.,2.8,1.25)
+ camera.look_at(Vector3(0.,1.16 if index==0 else .94,0.))
+ floor_mesh.visible=index<3
+ floor_mesh.rotation.x=deg_to_rad(-15. if index==1 else (15. if index==2 else 0.))
+ stairs.visible=index>=3
+ if not stairs.visible:return
+ if stairs.get_child_count()==0:
+  for i in 6:
+   var step=MeshInstance3D.new()
+   step.mesh=BoxMesh.new()
+   step.mesh.size=Vector3(2.4,.85,.4)
+   step.material_override=material(Color("354b60") if i%2 else Color("263847"))
+   stairs.add_child(step)
+ for i in 6:
+  var offset=i-2.5
+  stairs.get_child(i).position=Vector3(0,offset*(.14 if index==3 else -.14)-.425,offset*.4)

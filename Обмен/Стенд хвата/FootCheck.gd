@@ -7,6 +7,10 @@ func run():
  lab.paused=true
  lab.ranged=true
  var failed=false
+ var args=OS.get_cmdline_user_args()
+ var surface=int(args[0]) if args else 0
+ lab.set_ground(surface)
+ print("GROUND ",surface)
  for body in 2:
   lab.model_index=body
   lab.walking=false
@@ -38,7 +42,14 @@ func run():
      var phase=fposmod(i/174.+(.5 if boot[3]=="foot_r" else 0.),1.)
      var support=lab.gait==0. or phase<=.5 or phase>=.95
      for k in points.size():
-      bottom=minf(bottom,points[k].y)
+      var point=points[k]
+      var clearance=lab.floor_mesh.basis.y.dot(point)
+      if surface>=3:
+       var stair=clampi(floori(point.z/.4)+3,0,5)
+       var step=lab.stairs.get_child(stair)
+       clearance=point.y-step.position.y-step.mesh.size.y*.5
+       if support and stair!=(3 if boot[3]=="foot_l" else 2):failed=true
+      bottom=minf(bottom,clearance)
       if support:error=maxf(error,points[k].distance_to(boot[2][k]))
      peak=maxf(peak,bottom)
      floor_error=maxf(floor_error,absf(bottom) if support else -bottom)
