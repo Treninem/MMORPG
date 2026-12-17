@@ -12,6 +12,7 @@ const WAGON_PATH="res://Ресурсы игры/MegaKit/Prop_Wagon.gltf"
 const RUT=preload("res://Код/КолеяТелеги.gdshader")
 
 var world
+var wagoner=preload("res://Код/ВозчикУМоста.gd").new()
 var state:Dictionary={}
 var cart:Node3D
 var bootprints:Node3D
@@ -49,6 +50,8 @@ func setup(context)->void:
  trails()
  if not ("--test-ui" in OS.get_cmdline_user_args() and "--act-two-tracks-baseline" in OS.get_cmdline_user_args()):
   tracks()
+ if not ("--test-ui" in OS.get_cmdline_user_args() and "--act-two-wagoner-baseline" in OS.get_cmdline_user_args()):
+  wagoner.setup(world)
 
 func cargo()->void:
  # Original geometry: iron bars are visibly stacked in the wagon, not a clickable empty bed.
@@ -178,7 +181,7 @@ func result_text(target:StringName)->String:
 
 func prompt(key:String)->String:
  var target=current_target()
- if target.is_empty():return ""
+ if target.is_empty():return wagoner.prompt(key)
  if target==notice_target and Time.get_ticks_msec()<notice_until:return notice
  if bool(state.get(String(target),false)):return result_text(target)
  return "%s · Осмотреть следы"%key if target==TRACK_CLUE else "%s · Осмотреть телегу"%key
@@ -186,20 +189,25 @@ func prompt(key:String)->String:
 func interact()->bool:
  if not world.panel.mode.is_empty():return false
  var target=current_target()
- if target.is_empty():return false
+ if target.is_empty():return wagoner.interact()
  if bool(state.get(String(target),false)):return true
  if int(state.get("version",0))>VERSION:return true
+ notice=result_text(target) if record_fact(target) else "Не удалось сохранить находку"
+ notice_target=target
+ notice_until=Time.get_ticks_msec()+3200
+ return true
+
+func record_fact(target:StringName)->bool:
+ if not target in [CLUE,TRACK_CLUE,&"river_wagoner_heard"]:return false
+ if bool(state.get(String(target),false)):return true
+ if int(state.get("version",0))>VERSION:return false
  var old=state
  var next=state.duplicate(true)
  next["version"]=VERSION
  next[String(target)]=true
  state=next
- if world.save_session():
-  world.get_tree().set_meta(SAVE_KEY,next.duplicate(true))
-  notice=result_text(target)
- else:
+ if not world.save_session():
   state=old
-  notice="Не удалось сохранить находку"
- notice_target=target
- notice_until=Time.get_ticks_msec()+3200
+  return false
+ world.get_tree().set_meta(SAVE_KEY,next.duplicate(true))
  return true
