@@ -8,6 +8,9 @@ var flight:Array[Dictionary]=[]
 var pose_time:=0.
 var combat_clock:=0.
 var bow_slow_ready:=0.
+var bow_stationary:=0.
+var bow_still_ready:=0.
+var previous_bow_position:=Vector2.INF
 var pose_kind:=""
 var ik:Array[SkeletonIK3D]=[]
 var hands:Array[Marker3D]=[]
@@ -54,6 +57,12 @@ func start(mark:Node3D)->bool:
  return true
 func tick(dt:float)->void:
  combat_clock+=dt
+ var current:=Vector2(world.hero.global_position.x,world.hero.global_position.z)
+ var trained:bool=world.weapon_id=="bow" and world.branch_bonus("bow_still_damage")>0.
+ if trained and world.hero.is_on_floor() and previous_bow_position.is_finite() and current.distance_squared_to(previous_bow_position)<.000001:
+  bow_stationary=minf(1.,bow_stationary+dt)
+ else:bow_stationary=0.
+ previous_bow_position=current if trained else Vector2.INF
  if not swing.is_empty():
   swing.remaining-=dt
   if swing.remaining<=0.:
@@ -126,6 +135,11 @@ func send(shot:Dictionary,mark:Node3D)->void:
  var duration:=maxf(.07,source.distance_to(goal)/24.)
  shot.merge({"from":source,"to":goal,"model":actor,"duration":duration,"remaining":duration},true)
  shot["release_distance"]=world.hero.global_position.distance_to(mark.global_position)
+ var still_damage:float=world.branch_bonus("bow_still_damage")
+ if still_damage>0. and bow_stationary>=1. and combat_clock>=bow_still_ready:
+  shot["still_damage"]=still_damage
+  bow_stationary=0.
+  bow_still_ready=combat_clock+5.
  flight.append(shot)
 func impact(shot:Dictionary,mark:Node3D)->void:
  if not is_instance_valid(mark) or not mark.visible or mark not in world.enemies:return
@@ -141,7 +155,7 @@ func hit_packet(shot:Dictionary,mark:Node3D)->Dictionary:
  var power:float=KINDS[kind].base
  var armor_cut:=0.
  if kind=="bow":
-  power+=b.get("bow_damage",0.)
+  power+=b.get("bow_damage",0.)+shot.get("still_damage",0.)
   stats.crit=minf(.6,stats.get("crit",.05)+b.get("bow_crit",0.))
   if distance>=8.:armor_cut=b.get("bow_armor_cut",0.)
  else:

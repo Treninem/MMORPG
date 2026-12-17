@@ -1006,7 +1006,7 @@ const STATS=["Сила","Ловкость","Магия","Выносливост�
 const SECTORS=["Магия","Страж","Лук","Поддержка","Копьё","Меч"]
 const ELEMENTS={13:"Огонь",55:"Вода",56:"Земля",43:"Воздух"}
 const EXPANSION=preload("res://Код/ДействующиеУлучшения.gd")
-const LIVE_COUNT=83 # 80 ordinary nodes and 3 functioning hybrid junctions
+const LIVE_COUNT=87 # 84 ordinary nodes and 3 functioning hybrid junctions
 static func is_live(id:int)->bool:
  return NODE.has(id) and (NODE[id][4]<=2 or EXPANSION.NODE.has(id) or HYBRIDS.get(id,{}).get("live",false))
 static func ring_name(i:int)->String:
