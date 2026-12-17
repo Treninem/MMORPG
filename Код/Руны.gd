@@ -21,7 +21,8 @@ static func refined_icon(id:int)->Texture2D:
   refined[id]=load(source) if ResourceLoader.exists(source) else null
  return refined[id]
 static func atlas_icon(id:int)->Texture2D:
- if id<0 or id>=1000:return null
+ # The 1,000-node graph has sparse stable IDs: the last atlas tile used is 1005.
+ if not Pins.NODE.has(id):return null
  if node_tex.has(id):return node_tex[id]
  var page:int=floori(id/256.)
  if not atlas_pages.has(page):

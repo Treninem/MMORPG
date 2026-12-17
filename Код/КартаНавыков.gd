@@ -19,7 +19,7 @@ var hovered=-1
 var sector=-1
 var over_sector=-1
 const ZOOM_DEFAULT=1.
-const FAR=.31
+const FAR=.25
 var shift=Vector2.ZERO
 var zoom=1.
 var grab=false
@@ -53,7 +53,8 @@ func reset():
 func overview():
  focused_requirement=-1
  zoom=FAR
- shift=Vector2.ZERO
+ # Reserve the title at the top and the fixed combat HUD at the bottom.
+ shift=Vector2(0,-22)
  sector=-1
  queue_redraw()
 func sector_at(p:Vector2)->int:
@@ -340,19 +341,20 @@ func _draw():
    title_at(p,Branches.SECTORS[i].to_upper(),24,ZONES[i].lightened(.38))
 func sector_mark(id:int)->int:
  return [1,3,11,5,12,0][Branches.NODE[id][5]]
+func available_node(id:int)->bool:
+ return Branches.is_live(id) and (world.can_learn(id) or world.can_read_skill(id))
+
 func line_between(a:int,b:int):
  var aa=pos(a)
  var bb=pos(b)
  if not is_in_view(aa) and not is_in_view(bb):return
  var route:Dictionary=world.tree_route()
- var acquired=(a<0 or route.has(a)) and route.has(b)
- var next=((a<0 or route.has(a)) and world.can_learn(b)) or (a>=0 and route.has(b) and world.can_learn(a))
- var future=not Branches.is_live(b) and not world.learned_skill(b)
+ var acquired=(a<0 or route.has(a) or (Branches.HYBRIDS.has(a) and world.learned_skill(a))) and (route.has(b) or (Branches.HYBRIDS.has(b) and world.learned_skill(b)))
+ var next=(a<0 or route.has(a)) and available_node(b) or (a>=0 and route.has(b) and available_node(a))
+ var future=(not Branches.is_live(b) and not world.learned_skill(b)) or (a>=0 and not Branches.is_live(a) and not world.learned_skill(a))
  var hybrid=Branches.HYBRIDS.has(b) or Branches.HYBRIDS.has(a)
- if hybrid:
-  var at=b if Branches.HYBRIDS.has(b) else a
-  if zoom>.65 and not Branches.is_live(at) and Branches.HYBRIDS[at].sectors.size()<4 and at!=selected and at!=hovered:return
- var c=LIT if acquired else Color("88633d") if next else Color("3b3430") if future else Color("504035")
+ var tracked=(selected>=0 and (a==selected or b==selected)) or (hovered>=0 and (a==hovered or b==hovered))
+ var c=LIT if acquired else Color("c4945d") if next else Color("45414a") if future else Color("635747")
  if hybrid and not acquired:
   var id=b if Branches.HYBRIDS.has(b) else a
   var part=a if id==b else b
@@ -365,7 +367,12 @@ func line_between(a:int,b:int):
    var needed:int=ranks[k] if k<ranks.size() else entry.get("count",1)
    lit_part=route.has(part) and world.branch_rank(sec)>=needed
   else:lit_part=world.learned_skill(part)
-  c=Color("94be87") if lit_part else Color("e1bb83") if selected==id or hovered==id else Color("624936")
+  if lit_part and (tracked or not future):c=Color("94be87")
+  elif tracked:c=Color("c8a980")
+  elif next or available_node(id):
+   c=Color("c4945d")
+   next=true
+  elif future:c=Color("514654")
  if sector>=0 and Branches.NODE[b][5]!=sector and not acquired:c=c.darkened(.45)
  var pts=PackedVector2Array([aa if a>=0 else aa+(bb-aa).normalized()*81.*zoom])
  if a>=0 and Branches.NODE[a][4]==Branches.NODE[b][4]:
@@ -379,8 +386,12 @@ func line_between(a:int,b:int):
  if acquired:
   draw_polyline(pts,Color(.96,.54,.15,.13),12.*zoom,true)
   draw_polyline(pts,Color(.97,.64,.20,.27),6.*zoom,true)
- if zoom>.65:draw_polyline(pts,Color(.035,.023,.02,.72),maxf(2.4,4.*zoom),true)
- draw_polyline(pts,c,maxf(.79,(2.7 if acquired else 1.25)*zoom),true)
+ if zoom>.65 and (acquired or next or tracked):
+  draw_polyline(pts,Color(.035,.023,.02,.72),maxf(2.4,4.*zoom),true)
+ var width=maxf(.72,(2.7 if acquired else 1.9 if next else 1.22 if tracked else .95)*zoom)
+ if not acquired and not next and tracked and future and zoom>.65 and pts.size()==2:
+  draw_dashed_line(pts[0],pts[1],c,width,5.*zoom,true,true)
+ else:draw_polyline(pts,c,width,true)
  if acquired and zoom>.65:draw_polyline(pts,Color("ffe5a0"),maxf(.75,zoom),true)
 func draw_requirement_marker(id:int):
  var at=pos(id)
@@ -402,7 +413,7 @@ func node_art(id:int):
  var p=pos(id)
  var r=radius(id)
  var learned:bool=world.learned_skill(id)
- var open:bool=world.can_learn(id)
+ var open:=available_node(id)
  var col=LIT if learned else BRASS if open else Color("736347")
  if id==hovered or id==selected:col=BONE
  var future=(not Branches.is_live(id) or not Branches.NODE[id][5] in world.sectors) and not learned
@@ -429,16 +440,12 @@ func node_art(id:int):
   for i in 4:
    var d=Vector2.from_angle(i*TAU/4.+PI/4.)
    draw_line(p+d*(r-3.*zoom),p+d*(r+6.*zoom),col,2.*zoom,true)
-  if zoom>.54 or id<6:
-   node_portrait(p,r*.83,id,1. if learned else .88 if open else .72,theme)
- elif Branches.NODE[id][6]:
-  if zoom>.74:node_portrait(p,r*.76,id,.88 if learned or open else .71,theme)
-  else:glyph(p,r*.7,6,col)
- elif zoom>.68:
-  var feature=[0,4,1,3,4,5,8,3,11,1,0][Branches.NODE[id][2]]
-  node_portrait(p,r*.84,id,.91 if learned or open else .72,theme)
- else:
-  draw_circle(p,2.8*zoom,theme.lightened(.25))
+ # The overview draws the actual miniature, not a dot of the branch colour.
+ # The card and close zoom keep the exact same art at a readable scale.
+ var portrait_radius=r*(.83 if big else .88)
+ node_portrait(p,portrait_radius,id,1. if learned else .94 if open else .78,theme)
+ if open and zoom>.62:
+  draw_arc(p,r+2.6*zoom,-2.16,-.98,12,Color("eed4a7"),1.65*zoom,true)
  if Branches.HYBRIDS.has(id) and zoom>=.80:
   var sigils=Pins.badges(id)
   for i in sigils.size():
@@ -449,7 +456,7 @@ func node_art(id:int):
  if Branches.HYBRIDS.has(id):
   draw_hybrid_frame(self,p,r+6.*zoom,col,1.4*zoom)
   if id==hovered and selected!=id and zoom>.63:title_at(p+Vector2(0,r+32.*zoom),Branches.NODE[id][3],maxi(15,int(19*zoom)),BONE)
- if future and big and zoom>.74:
+ if not learned and not open and ((big and zoom>.74) or r>=11.):
   var pad=p+Vector2(r*.71,r*.63)
   draw_circle(pad,6.6*zoom,Color("1a1820"),true)
   var lock=Color("b8a188")
