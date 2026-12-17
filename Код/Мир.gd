@@ -42,6 +42,7 @@ var points=5
 var skill_points=2
 var mastery=false
 var class_id="knight"
+const Rings=preload("res://Код/Кольца.gd")
 var equipment:Dictionary={}
 var hero_model:Node3D
 func avatar_look()->Dictionary:
@@ -104,6 +105,18 @@ func craft_item(id:String)->bool:
   return false
  if Profiles.WEAPON_RECIPES.has(id):save_session()
  return true
+func equip_ring(id:String)->bool:
+ if not Rings.NAMES.has(id) or bag.get(id,0)<1:return false
+ var worn:String=Rings.worn_slot(equipment,id)
+ if not worn.is_empty():
+  equipment.erase(worn)
+ else:
+  var slot:String=Rings.free_slot(equipment)
+  if slot.is_empty():return false
+  equipment[slot]=id
+ save_session()
+ return true
+
 func equip_item(id:String)->bool:
  var i=Wardrobe.IDS.find(id)
  if i<0 or bag.get(id,0)<1:return false

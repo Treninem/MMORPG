@@ -3,6 +3,7 @@ var world
 var danger
 var aim=false
 var aim_id=1
+const Rings=preload("res://Код/Кольца.gd")
 const Water=preload("res://Код/ВодныйИмпульс.gd")
 const Air=preload("res://Код/ВоздушныйТолчок.gd")
 const SlotArt=preload("res://Код/Руны.gd")
@@ -56,6 +57,8 @@ func _ready():
  for id in Profiles.WEAPONS:
   var weapon_data:Dictionary=Profiles.WEAPONS[id]
   items[id]=[weapon_data.name,weapon_data.path]
+ for id in Rings.NAMES:
+  items[id]=[Rings.NAMES[id],""]
  items["book_path"]=["Книга пути",""]
  items["book_skill"]=["Книга навыка",""]
  items["wood"]=["Деревянные заготовки","nature/log_stack.glb"]
@@ -218,7 +221,11 @@ func use(id):
  if id in ["book_path","book_skill"]:
   tree()
   return
- if id in Wardrobe.IDS:world.equip_item(id)
+ if Rings.NAMES.has(id):
+  if not world.equip_ring(id):
+   if mode=="I":inspect_item(id)
+   return
+ elif id in Wardrobe.IDS:world.equip_item(id)
  elif id in Profiles.WEAPONS:world.equip_weapon(id)
  elif id=="health":world.action(2)
  elif world.cd<=0:
@@ -433,6 +440,22 @@ func inventory():
    mark.mouse_filter=MOUSE_FILTER_IGNORE
    put(b,mark,25,24,64,64)
   bag_center(window,gear_names[i],x,y+116,114,27,17)
+ for i in Rings.SLOTS.size():
+  var x:int=870+i*137
+  var y:=696
+  var id:String=world.equipment.get(Rings.SLOTS[i],"")
+  var active:bool=Rings.NAMES.has(id)
+  var b=inv_slot(window,x,y,114,113,Color("ad8651"),inspect_item.bind(id) if active else Callable())
+  if active:
+   inventory_preview(b,id,8,8,98,97)
+   b.tooltip_text=items[id][0]+" · ПКМ: снять"
+   b.gui_input.connect(right_click.bind(id))
+  else:
+   var mark=TextureRect.new()
+   mark.texture=MenuMetal.gear_icon(6)
+   mark.mouse_filter=MOUSE_FILTER_IGNORE
+   put(b,mark,25,24,64,64)
+  bag_center(window,"Кольцо %d"%(i+1),x,y+116,114,27,17)
  var bag=panel_at(window,1166,130,703,701)
  bag.add_theme_stylebox_override("panel",skin(Color("171411"),Color("947647")))
  var lining=put(bag,Control.new(),2,2,699,697)
@@ -485,7 +508,7 @@ func inventory_preview(p,id,x,y,w,h):
  if Profiles.WEAPONS.has(id):
   preview(p,Profiles.WEAPONS[id].path,x,y,w,h,false,{},true)
   return
- var art=preload("res://Код/ИконкиПредметов.gd").get_icon(id)
+ var art:Texture2D=Rings.ICONS.get(id) if Rings.NAMES.has(id) else preload("res://Код/ИконкиПредметов.gd").get_icon(id)
  if art:
   var card=TextureRect.new()
   card.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -507,7 +530,7 @@ func inventory_preview(p,id,x,y,w,h):
  var svg='<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg"><path d="M12 12 49 9 54 15 53 53 18 58 11 52Z" fill="#c4a26a" stroke="#382b27" stroke-width="3"/><path d="M13 13 48 10 51 46 16 52Z" fill="'+color+'" stroke="#b48e5a" stroke-width="3"/><path d="M27 27 33 19 39 27 33 39Z" fill="#e1bf7b"/><path d="M18 53 51 49" stroke="#f4e3b6" stroke-width="3"/></svg>'
  if img.load_svg_from_string(svg)==OK:icon.texture=ImageTexture.create_from_image(img)
 func inventory_kind(id):
- return 1 if id in Profiles.WEAPONS or id in Wardrobe.IDS else 3 if id in ["ore","herb","bone","fiber","wood","book_path","book_skill"] else 2
+ return 1 if id in Profiles.WEAPONS or id in Wardrobe.IDS or Rings.NAMES.has(id) else 3 if id in ["ore","herb","bone","fiber","wood","book_path","book_skill"] else 2
 func move_bag_page(step:int):
  bag_page+=step
  inventory()
@@ -570,7 +593,11 @@ func inspect_item(id):
  title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  var detail="Количество: %d"%amount(id)
  var comparison=""
- if id=="book_path":detail="Открывает одно выбранное направление."
+ if Rings.NAMES.has(id):
+  detail="Украшение · без бонусов"
+  if Rings.worn_slot(world.equipment,id).is_empty() and Rings.free_slot(world.equipment).is_empty():
+   comparison="Оба слота заняты. Сними одно кольцо."
+ elif id=="book_path":detail="Открывает одно выбранное направление."
  elif id=="book_skill":detail="Изучает ближайший связанный узел без очков."
  if id in Profiles.WEAPONS:
   var data:Dictionary=Profiles.WEAPONS[id]
@@ -589,7 +616,9 @@ func inspect_item(id):
  bag_btn(info,"×",667,6,30,30,info.queue_free,17)
  if id not in ["ore","bone","fiber","wood"]:
   var equipped=id==world.weapon_id or id in world.equipment.values()
-  bag_btn(info,("Снять" if equipped else "Надеть") if id in Profiles.WEAPONS or id in Wardrobe.IDS else "Дерево навыков" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
+  var gear:bool=id in Profiles.WEAPONS or id in Wardrobe.IDS or Rings.NAMES.has(id)
+  var action=bag_btn(info,("Снять" if equipped else "Надеть") if gear else "Дерево навыков" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
+  action.disabled=Rings.NAMES.has(id) and not equipped and Rings.free_slot(world.equipment).is_empty()
 
 var craft_recipe_index:=0
 func craft_catalog()->Array:

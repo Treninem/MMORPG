@@ -67,6 +67,9 @@ static func dais() -> ImageTexture:
 static var gear_icons:Dictionary={}
 static func gear_icon(i:int) -> ImageTexture:
  if gear_icons.has(i):return gear_icons[i]
+ if i==6:
+  gear_icons[i]=texture(64,64,'<ellipse cx="32" cy="38" rx="17" ry="15" fill="none" stroke="#ad8c60" stroke-opacity=".62" stroke-width="4"/><path d="M22 18L27 12H37L42 18L37 27H27Z" fill="#806b50" stroke="#ad8c60" stroke-opacity=".68" stroke-width="1.25" stroke-linejoin="round"/>')
+  return gear_icons[i]
  var shapes=[
   "M11 45V31Q11 12 32 10Q53 12 53 31V45L45 47V35L35 33V52H29V33L19 35V47Z",
   "M9 15L23 10L32 16L41 10L55 15L58 29L48 33L46 55H18L16 33L6 29Z",
