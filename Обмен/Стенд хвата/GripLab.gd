@@ -68,7 +68,10 @@ func rebuild():
  layer_fit=null
  if armor_on and cloth_on:
   layer_fit=preload("res://LayerFit.gd").new(rig,cloth.mesh,worn)
-  cloth.skeleton=NodePath("")
+  if cpu_cut:
+   cloth.skeleton=NodePath("")
+  else:
+   layer_fit.bind_display(cloth)
  grip_basis=contacts[0][0].basis
  prepare_clip()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
@@ -239,6 +242,7 @@ func add_items():
   var point=bone_p("lowerarm_l").lerp(bone_p("hand_l"),.62)+Vector3(.048,0,.056)
   mount(id,forearm,forearm.to_local(point),Basis(Vector3.UP,.68)*Basis(Vector3.BACK,deg_to_rad(PROFILES[id][2])))
 
+var cpu_cut=DisplayServer.get_name()=="headless" or "--cpu-cut" in OS.get_cmdline_user_args()
 var layer_fit
 var layer_cache={}
 var cloth_on=true
@@ -456,7 +460,8 @@ func apply_clip(time:float):
   if attachment is BoneAttachment3D:attachment.transform=rig.get_bone_global_pose(attachment.bone_idx)
  update_layers()
  if layer_fit:
-  cloth.mesh=layer_fit.pose(rig,layer_cache)
+  if cpu_cut:cloth.mesh=layer_fit.pose(rig,layer_cache)
+  else:layer_fit.update_display()
  for part in segments:
   var x=bone_p(part[1])
   var y=bone_p(part[2])

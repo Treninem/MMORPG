@@ -64,6 +64,8 @@ func _init(rig:Skeleton3D,mesh:ArrayMesh,worn:Array):
   shells.append([part,planes,bounds])
 
  signature=digest([source,shells.map(func(item):return item.slice(1))])
+
+func load_recipes():
  if not baking and not loaded:
   loaded=true
   if FileAccess.file_exists(PACK):
@@ -73,6 +75,7 @@ func _init(rig:Skeleton3D,mesh:ArrayMesh,worn:Array):
    recipes=pack.get_var()
 
 func pose(rig:Skeleton3D,cache:Dictionary)->ArrayMesh:
+ load_recipes()
  var matrices:Array[Transform3D]=[]
  for i in inverse.size():matrices.append(rig.get_bone_global_pose(i)*inverse[i])
  var key=[signature,rig.get_bone_global_rest(8)]
@@ -219,3 +222,38 @@ func bits(p:Vector3,planes:Array[Plane])->int:
  for plane in planes:
   result=(result<<1)|int(plane.is_point_over(p))
  return result<<6
+
+# Display uses skeleton skinning and the same expanded world half-spaces as pose().
+# One row per piece: two broad-phase bounds, then the 26 supporting planes.
+var plane_texture:ImageTexture
+var pixels=PackedFloat32Array()
+
+func bind_display(cloth:MeshInstance3D):
+ pixels.resize(28*4*shells.size())
+ update_display()
+ var mat=ShaderMaterial.new()
+ mat.shader=preload("res://FabricClip.gdshader")
+ mat.set_shader_parameter("fabric",original.albedo_texture)
+ mat.set_shader_parameter("cuts",plane_texture)
+ cloth.material_override=mat
+
+func update_display():
+ var k=0
+ for shell in shells:
+  var tf:Transform3D=shell[0].global_transform
+  var box:AABB=(tf*shell[2]).grow(.001)
+  for corner in [box.position,box.end]:
+   pixels[k]=corner.x
+   pixels[k+1]=corner.y
+   pixels[k+2]=corner.z
+   k+=4
+  for plane in shell[1]:
+   var world:Plane=tf*plane
+   pixels[k]=world.normal.x
+   pixels[k+1]=world.normal.y
+   pixels[k+2]=world.normal.z
+   pixels[k+3]=world.d+.0006
+   k+=4
+ var image=Image.create_from_data(28,shells.size(),false,Image.FORMAT_RGBAF,pixels.to_byte_array())
+ if plane_texture:plane_texture.update(image)
+ else:plane_texture=ImageTexture.create_from_image(image)

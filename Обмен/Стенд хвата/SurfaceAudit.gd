@@ -14,6 +14,7 @@ func matrix(t:Transform3D):
 
 func run():
  var lab=load("res://Main.tscn").instantiate()
+ lab.cpu_cut=true
  root.add_child(lab)
  lab.paused=true
  for b in 2:

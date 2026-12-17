@@ -5,6 +5,7 @@ func _initialize():run.call_deferred()
 func run():
  Fit.baking=true
  var lab=load("res://Main.tscn").instantiate()
+ lab.cpu_cut=true
  root.add_child(lab)
  lab.paused=true
  for body in 2:
