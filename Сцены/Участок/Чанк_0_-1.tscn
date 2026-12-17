@@ -1,5 +1,6 @@
 [gd_scene format=3]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Животные/Deer.glb" id="deer"]
+[ext_resource type="PackedScene" path="res://Ресурсы CC0/Олень/Stag.glb" id="stag"]
 [ext_resource type="Script" path="res://Код/Олень.gd" id="deer_brain"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Fox.glb" id="r0"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/nature/rock_largeA.glb" id="r1"]
@@ -108,6 +109,14 @@ rotation = Vector3(0,0.65,0)
 scale = Vector3(0.32,0.32,0.32)
 script = ExtResource("deer_brain")
 
+
+[node name="ОленьСамец" parent="." instance=ExtResource("stag")]
+position = Vector3(15.6,0,-25.1)
+rotation = Vector3(0,-0.65,0)
+scale = Vector3(0.30,0.30,0.30)
+script = ExtResource("deer_brain")
+waypoints = PackedVector2Array(15.6,-25.1,14.4,-24.4,13.3,-24.4)
+metadata/wildlife_id = "forest.edge.stag.01"
 
 ; Forest edge: canopy, understory and a kept-open wildlife glade.
 [node name="ForestTree00" parent="." instance=ExtResource("r4")]

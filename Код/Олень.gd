@@ -1,6 +1,7 @@
 extends Node3D
 ## Calm wildlife. Does not participate in combat, interaction, loot or saves.
 const PATH = [Vector2(12,-21),Vector2(13.5,-23),Vector2(16,-23)]
+@export var waypoints := PackedVector2Array()
 const SPEED = .92
 var world:Node3D
 var player:AnimationPlayer
@@ -42,12 +43,13 @@ func _physics_process(dt:float) -> void:
  if rest>0.:
   rest-=dt
   return
+ var route = PATH if waypoints.size()<2 else waypoints
  var next_index:=step+heading
- if next_index<0 or next_index>=PATH.size():
+ if next_index<0 or next_index>=route.size():
   heading=-heading
   next_index=step+heading
  var current:=Vector2(global_position.x,global_position.z)
- var goal:Vector2=PATH[next_index]
+ var goal:Vector2=route[next_index]
  var next:=current.move_toward(goal,SPEED*dt)
  var ground:float=world.terrain.ground_y(next.x,next.y)
  if absf(ground-global_position.y)>.2 or not world.clear_segment(current,next):
