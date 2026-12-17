@@ -167,19 +167,15 @@ func talk(selected:String) -> bool:
     child.hide()
  const W=792
  const H=222
- ui.open_page("npc",item.def.name,564,678,W,H)
+ var cross:Button=ui.open_page("npc","",564,678,W,H)
  var sheet:Panel=ui.window
  sheet.add_theme_stylebox_override("panel",DialogTheme.slot(W,H,Color("8582a5"),0))
- # Reuse the standard title and close positions, but no default-styled controls.
- for old in sheet.get_children():
-  sheet.remove_child(old)
-  old.queue_free()
+ # The shared page supplies its own square close control.
+ if cross:cross.tooltip_text="Закрыть разговор"
  var title:Label=ui.bag_label(sheet,item.def.name,34,16,658,50,37)
  ui.bag_head(title)
  var line:Label=ui.bag_label(sheet,"Если с дороги, садись спиной к печи. Так быстрее оттаешь." if selected=="N01" else "Молот трогай. Только сперва возьми, а потом махай.",36,79,714,64,25)
  line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  ui.bag_btn(sheet,"До встречи",532,153,222,48,ui.close,22)
- var cross:Button=ui.bag_btn(sheet,"×",W-68,18,44,40,ui.close,25)
- cross.tooltip_text="Закрыть разговор"
  sheet.tree_exiting.connect(end_dialog,CONNECT_ONE_SHOT)
  return true

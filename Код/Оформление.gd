@@ -73,6 +73,17 @@ func menu_chrome(o,w:int,h:int):
  return o
 func menu_button(p,s,x,y,w,h,fn,sz=20):
  return menu_chrome(btn(p,s,x,y,w,h,fn,sz),w,h)
+func menu_close(p,panel_width:int,fn,inset_x:=18,inset_y:=18,side:=42,tip:="Закрыть"):
+ var cross=menu_button(p,"×",panel_width-inset_x-side,inset_y,side,side,fn,25)
+ # Preserve the shared frame texture; compact text padding prevents min-height growth.
+ for state in ["normal","hover","pressed","disabled","focus"]:
+  var compact:StyleBox=cross.get_theme_stylebox(state).duplicate()
+  compact.set_content_margin(SIDE_TOP,2.)
+  compact.set_content_margin(SIDE_BOTTOM,2.)
+  cross.add_theme_stylebox_override(state,compact)
+ cross.size=Vector2(side,side)
+ cross.tooltip_text=tip
+ return cross
 func menu_popups()->Theme:
  if menu_popup_theme!=null:return menu_popup_theme
  var theme=Theme.new()

@@ -238,14 +238,14 @@ func open_page(id,title,x,y,w,h):
  close()
  mode=id
  window=panel_at(self,x,y,w,h)
- label(window,title,32,18,w-100,48,32)
- menu_button(window,"×",w-60,18,42,42,close,25)
+ if not title.is_empty():menu_label(window,title,32,18,w-100,48,36,true)
+ return menu_close(window,w,close)
 func open_pause_page(id,title,x,y,w,h):
  close()
  mode=id
  window=menu_panel(self,x,y,w,h)
  menu_label(window,title,32,18,w-100,48,36,true)
- menu_button(window,"×",w-54,18,34,34,close)
+ menu_close(window,w,close)
 
 func options():
  close()
@@ -622,7 +622,7 @@ func stats_view():
  points_card.add_theme_stylebox_override("panel",MenuMetal.slot(337,48,Color("8582a5"),0))
  bag_label(points_card,"Свободные очки: %d"%available,14,1,307,27,20).add_theme_color_override("font_color",gold)
  bag_label(points_card,"Распределено: %d"%stats_used(),14,23,307,23,15).add_theme_color_override("font_color",Color("bedd9d") if stats_used()>0 else pale)
- bag_btn(window,"×",1099,31,48,48,close,25)
+ menu_close(window,1190,close,43,31,48)
  bag_label(window,"ПАРАМЕТР",119,138,354,31,17).add_theme_color_override("font_color",gold)
  bag_center(window,"СЕЙЧАС",683,138,110,31,17).add_theme_color_override("font_color",gold)
  bag_center(window,"ПОСЛЕ",801,138,110,31,17).add_theme_color_override("font_color",gold)
