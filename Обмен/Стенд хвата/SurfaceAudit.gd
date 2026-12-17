@@ -15,13 +15,15 @@ func matrix(t:Transform3D):
 func run():
  var lab=load("res://Main.tscn").instantiate()
  lab.cpu_cut=true
+ lab.ranged="--ranged" in OS.get_cmdline_user_args()
+ var prefix="shot" if lab.ranged else "body"
  root.add_child(lab)
  lab.paused=true
  for b in 2:
   lab.model_index=b
   lab.mode_index=10
   lab.rebuild()
-  stream=FileAccess.open("res://.godot/body%d.bin"%b,FileAccess.WRITE)
+  stream=FileAccess.open("res://.godot/%s%d.bin"%[prefix,b],FileAccess.WRITE)
   stream.store_32(lab.worn.size())
   for piece in lab.worn:
    var points=PackedVector3Array()
@@ -30,9 +32,9 @@ func run():
    stream.store_line(piece[4])
    array(points)
   var exported={}
-  for pose in 3:
+  for pose in (1 if lab.ranged else 3):
    lab.pose_index=pose
-   for mode in [0,2,3,4,5,6,7,8,9,14,1,10,11,12,13]:
+   for mode in ([10] if lab.ranged else [0,2,3,4,5,6,7,8,9,14,1,10,11,12,13]):
     lab.mode_index=mode
     lab.rebuild()
     # Even ticks are displayed poses, odd ticks sample the midpoint.

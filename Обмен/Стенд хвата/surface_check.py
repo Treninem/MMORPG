@@ -4,6 +4,10 @@ from mathutils.bvhtree import BVHTree
 import numpy as np
 import csv
 import struct
+import sys
+
+ranged="--ranged" in sys.argv
+prefix="shot" if ranged else "body"
 
 def audit(path):
     with path.open('rb') as f, path.with_suffix('.csv').open('w',newline='') as report:
@@ -25,6 +29,7 @@ def audit(path):
         assert len(pieces)==11
         expected={(pose, mode, f) for pose, end in enumerate((100,80,92))
                   for mode in range(15) for f in range(end+1)}
+        if ranged:expected={(0,10,f) for f in range(175)}
         rows=[]
         while line:=f.readline():
             expected.remove(tuple(map(int,line.split())))
@@ -55,5 +60,5 @@ def audit(path):
 
 errors=[]
 for i in range(2):
-    errors.append(audit(Path(__file__).parent/'.godot'/f'body{i}.bin'))
+    errors.append(audit(Path(__file__).parent/'.godot'/f'{prefix}{i}.bin'))
 if any(errors):raise RuntimeError('Cloth contacts detected')

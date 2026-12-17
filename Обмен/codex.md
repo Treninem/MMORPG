@@ -138,3 +138,6 @@ GripLab.gd и WeaponFinish.gdshader. Загружаем 15 сцен до вво�
 - [KayKit Adventurers 1.0, CC0](https://codeload.github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/zip/refs/heads/main) — Стенд хвата/assets/crossbow_1handed.gltf, arrow.gltf, одноимённые bin и существующая rogue_texture.png. Лицензия в LICENSE.txt архива.
 - [Quaternius UAL Standard, CC0](https://github.com/WaviestSun/atelier-packs/releases/download/characters-1/UAL1_Standard.glb) — Стенд хвата/fixtures/Ranged.json, адаптация Pistol_Aim_Neutral, Pistol_Shoot, Pistol_Reload с коррекцией обеих рук.
 godot --resolution 960x640 --rendering-method gl_compatibility -s res://RangedCheck.gd, для снимков добавить -- --shots. По 175 кадров с шагом 1/60 с, RANGED_OK, 58,49 и 60,24 FPS без снимков, ошибка привязки и передачи меньше 1 мм. godot -- --self-test прошёл 90/90, 1170 кадров. Пересечения всех треугольников в новом клипе не проверялись.
+
+## Арбалет — проверка ткани
+SurfaceAudit.gd и surface_check.py. Из папки стенда godot --headless -s res://SurfaceAudit.gd -- --ranged, затем blender -b -t 2 -Y --python-exit-code 1 --python surface_check.py -- --ranged. Отдельные отчёты .godot/shot0.csv и shot1.csv. В стойке по 175 кадров с шагом 1/60 секунды на каждую фигуру. Пересечений подрезанной сетки ткани с 11 частями брони нет. Геометрия оружия в этот тест не входит.
