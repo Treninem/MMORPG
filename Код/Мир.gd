@@ -279,6 +279,7 @@ func _ready():
   start=get_tree().get_meta("checkpoint")
   get_tree().remove_meta("checkpoint")
  story.setup(self)
+ if crypt and mine.floor_id==0:restore_crypt_seals()
  if mine.floor_id>0 and not terrain.tiles.has(cell(start)):start=mine.LEVELS[mine.floor_id].start
  terrain.update(start)
  if not crypt:mine.surface(terrain)
@@ -827,19 +828,27 @@ func conversation_prompt()->String:
  if id.is_empty():return ""
  return "%s · Поговорить: %s"%[panel.key(4),villagers.actors[id].def.name]
 
+func crypt_seal_reachable(obj:Node3D)->bool:
+ return is_instance_valid(obj) and hero.position.distance_to(obj.position)<2.5 and terrain.sight(obj.position) and clear_segment(Vector2(hero.position.x,hero.position.z),Vector2(obj.position.x,obj.position.z))
+
+func restore_crypt_seals():
+ seals=story.stored_seals()
+ for letter:String in seals:
+  var seal=terrain.get_node_or_null("Склеп/"+letter)
+  if is_instance_valid(seal):seal.rotation.y=PI
+ if seals.size()==2 and is_instance_valid(gate):
+  gate.hide()
+  if is_instance_valid(gate_body):gate_body.queue_free()
+  obstacles.erase(gate_rect)
+  terrain.gate_open=true
+  terrain.fog_origin=Vector2.INF
+
 func collect():
  if crypt and mine.floor_id==0:
-  for name in ["Печать1","Печать2"]:
-   var obj=terrain.get_node("Склеп/"+name)
-   if hero.position.distance_to(obj.position)<2.5 and not seals.has(name):
-    seals.append(name)
-    obj.rotation.y=PI
-    if seals.size()==2:
-     gate.hide()
-     gate_body.queue_free()
-     obstacles.erase(gate_rect)
-     terrain.gate_open=true
-     terrain.fog_origin=Vector2.INF
+  for name:String in story.SEAL_KEYS:
+   var obj:Node3D=terrain.get_node_or_null("Склеп/"+name)
+   if not seals.has(name) and crypt_seal_reachable(obj):
+    if story.activate_seal(name):restore_crypt_seals()
     return true
   if not is_instance_valid(terrain.get_node_or_null("Склеп/Босс")) and hero.position.distance_to(Vector3(7,-4,-63))<3:
    portal=hero.position
@@ -1021,8 +1030,9 @@ func _physics_process(dt):
   if o.visible and hero.position.distance_to(o.position)<2.4:
    hud.text="%s · Взять деревянные заготовки"%panel.key(4) if o.get_meta("resource_id","")=="wood" else "%s · Собрать"%panel.key(4)
  if crypt and mine.floor_id==0:
-  for key in ["Печать1","Печать2"]:
-   if hero.position.distance_to(terrain.get_node("Склеп/"+key).position)<2.5:hud.text="Печать открыта" if seals.has(key) else "E · Активировать печать"
+  for key:String in story.SEAL_KEYS:
+   if crypt_seal_reachable(terrain.get_node_or_null("Склеп/"+key)):
+    hud.text="Печать активирована · %d / 2"%seals.size() if seals.has(key) else "%s · Активировать печать"%panel.key(4)
   if hero.position.distance_to(gate.position)<5:hud.text="Врата открыты" if terrain.gate_open else "Печати  %d / 2"%seals.size()
  if book_until>Time.get_ticks_msec():hud.text=book_notice
  if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")

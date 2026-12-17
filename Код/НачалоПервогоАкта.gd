@@ -15,6 +15,9 @@ const STARTER_MADE=&"crafted_ranger_hood"
 const FIRST_CRAFT=&"first_craft_done"
 const CRYPT_SEEN=&"crypt_seen"
 const CRYPT_ENTRY=&"m05_entry_resolved"
+const CRYPT_ADMITTED=&"crypt_entered"
+const CRYPT_GATE=&"crypt_gate_open"
+const SEAL_KEYS={"Печать1":"crypt_seal_a","Печать2":"crypt_seal_b"}
 const CRAFT_BOARD=Vector3(44.65,0,-160.9)
 const BARN_THREAT=&"barn_threat_resolved"
 const BARN_PAIR={&"MOB-01-A":"barn_wolf_a_defeated",&"MOB-01-B":"barn_wolf_b_defeated"}
@@ -59,7 +62,7 @@ func stage()->String:
  if not has_fact(SAFE_REST_KNOWN):return "M02"
  if not has_fact(BARN_THREAT):return "M03"
  if not has_fact(FIRST_CRAFT):return "M04"
- return "M05"
+ return "M06" if has_fact(CRYPT_ENTRY) and has_fact(CRYPT_ADMITTED) else "M05"
 
 func record(key:StringName)->bool:
  if not can_record or has_fact(key):return false
@@ -108,6 +111,31 @@ func see_story_crypt()->void:
  next["version"]=VERSION
  next[String(CRYPT_SEEN)]=true
  save_facts(next)
+
+func admit_crypt():
+ if not can_record or not world.crypt or world.mine.floor_id!=0 or not has_fact(CRYPT_ENTRY) or has_fact(CRYPT_ADMITTED):return
+ if not world.hero.is_on_floor():return
+ var next:=state.duplicate(true)
+ next[String(CRYPT_ADMITTED)]=true
+ save_facts(next)
+
+func stored_seals()->Array:
+ var won=[]
+ for label:String in SEAL_KEYS:
+  if has_fact(StringName(SEAL_KEYS[label])):won.append(label)
+ return won
+
+func activate_seal(label:String)->bool:
+ if not world.crypt or world.mine.floor_id!=0 or not SEAL_KEYS.has(label):return false
+ var key:String=SEAL_KEYS[label]
+ if has_fact(StringName(key)):return false
+ # Existing legacy characters keep the functional puzzle without inventing prologue facts.
+ if int(state.get("version",0))>VERSION:return false
+ var next:=state.duplicate(true)
+ next[key]=true
+ if bool(next.get(SEAL_KEYS["Печать1"],false)) and bool(next.get(SEAL_KEYS["Печать2"],false)):
+  next[String(CRYPT_GATE)]=true
+ return save_facts(next)
 
 func at_craft_board()->bool:
  if not has_fact(SAFE_REST_KNOWN) or distance_to(CRAFT_BOARD)>2.35:return false
@@ -160,7 +188,10 @@ func add_sign(title:String,p:Vector3)->Label3D:
  return sign
 
 func tick(dt:float):
- if not can_record or world.crypt:return
+ if world.crypt:
+  admit_crypt()
+  return
+ if not can_record:return
  if not has_fact(PROLOGUE):
   if not world.hero.is_on_floor():return
   # The existing interactive world is the handoff; no unlock from a menu/cutscene.
@@ -347,7 +378,7 @@ func interact()->bool:
  if can_record and not world.crypt and world.panel.mode.is_empty() and at_craft_board():
   show_starter_recipe()
   return true
- if not can_record or world.crypt or stage() not in ["M02","M03","M04","M05"] or not at_altar():return false
+ if not can_record or world.crypt or stage() not in ["M02","M03","M04","M05","M06"] or not at_altar():return false
  var saved:=false
  if not has_fact(SAFE_REST_KNOWN):saved=record(SAFE_REST_KNOWN)
  else:saved=world.save_session()
@@ -374,6 +405,6 @@ func prompt(interact_key:String)->String:
   return "Доски с той стороны · Следы ведут к Волчьей кромке" if has_fact(BARN_CLUE) else "Доски с той стороны · Амбар у западного тракта"
  if stage()=="M04":
   return "Вещь из своих рук · Сделай капюшон следопыта из волокна"
- if stage()=="M05":
+ if stage() in ["M05","M06"]:
   return "Под каменной межой · Вход в склеп найден" if has_fact(CRYPT_ENTRY) else "Под каменной межой · Найди Склеп Пустых Ниш"
  return ""
