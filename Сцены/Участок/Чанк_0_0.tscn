@@ -1,6 +1,95 @@
 [gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Сцены/Участок/ОпушкаНизкийПодрост.tscn" id="edge_shrub"]
+[ext_resource type="PackedScene" path="res://Сцены/Участок/ОпушкаНизкийКамень.tscn" id="edge_stone"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Flower_3_Group.gltf" id="edge_flower"]
+
 [node name="Чанк_0_0" type="Node3D"]
 [node name="Старт" parent="." type="Marker3D"]
 position = Vector3(0,0,0)
 rotation = Vector3(0,0,0)
 scale = Vector3(1,1,1)
+
+[node name="AwakeEdgeShrub0" parent="." instance=ExtResource("edge_shrub")]
+position = Vector3(4.6,0,2.5)
+rotation = Vector3(0,2.25,0)
+scale = Vector3(3.35,3.35,3.35)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeShrub1" parent="." instance=ExtResource("edge_shrub")]
+position = Vector3(5.4,0,1.5)
+rotation = Vector3(0,0.8,0)
+scale = Vector3(2.4,2.4,2.4)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeShrub2" parent="." instance=ExtResource("edge_shrub")]
+position = Vector3(6.3,0,4.2)
+rotation = Vector3(0,1.2,0)
+scale = Vector3(1.9,1.9,1.9)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeShrub3" parent="." instance=ExtResource("edge_shrub")]
+position = Vector3(-4.4,0,4.3)
+rotation = Vector3(0,1.7,0)
+scale = Vector3(3.0,3.0,3.0)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeShrub4" parent="." instance=ExtResource("edge_shrub")]
+position = Vector3(-5.4,0,3.8)
+rotation = Vector3(0,3.9,0)
+scale = Vector3(2.05,2.05,2.05)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeShrub5" parent="." instance=ExtResource("edge_shrub")]
+position = Vector3(-6.9,0,5.1)
+rotation = Vector3(0,4.8,0)
+scale = Vector3(2.25,2.25,2.25)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeStone0" parent="." instance=ExtResource("edge_stone")]
+position = Vector3(3.7,0,1.5)
+rotation = Vector3(0,0.8,0)
+scale = Vector3(0.63,0.63,0.63)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeStone1" parent="." instance=ExtResource("edge_stone")]
+position = Vector3(5.3,0,5.4)
+rotation = Vector3(0,2.15,0)
+scale = Vector3(0.69,0.69,0.69)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeStone2" parent="." instance=ExtResource("edge_stone")]
+position = Vector3(-4.4,0,2.8)
+rotation = Vector3(0,-0.3,0)
+scale = Vector3(0.65,0.65,0.65)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeFlower0" parent="." instance=ExtResource("edge_flower")]
+position = Vector3(3.8,0,3.45)
+rotation = Vector3(0,0.8,0)
+scale = Vector3(0.36,0.36,0.36)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeFlower1" parent="." instance=ExtResource("edge_flower")]
+position = Vector3(4.5,0,4.1)
+rotation = Vector3(0,1.2,0)
+scale = Vector3(0.34,0.34,0.34)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeFlower2" parent="." instance=ExtResource("edge_flower")]
+position = Vector3(-4.55,0,3.4)
+rotation = Vector3(0,2.35,0)
+scale = Vector3(0.35,0.35,0.35)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeFlower3" parent="." instance=ExtResource("edge_flower")]
+position = Vector3(-5.15,0,5.2)
+rotation = Vector3(0,-1.7,0)
+scale = Vector3(0.37,0.37,0.37)
+metadata/roadside_decor = true
+
+[node name="AwakeEdgeFlower4" parent="." instance=ExtResource("edge_flower")]
+position = Vector3(-5.95,0,4.4)
+rotation = Vector3(0,1.1,0)
+scale = Vector3(0.31,0.31,0.31)
+metadata/roadside_decor = true

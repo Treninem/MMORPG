@@ -55,6 +55,15 @@ void fragment(){
   vec2 surface_mask=texture(road_mask,road_uv).rg;
   float road_edge=smoothstep(.08,.92,surface_mask.r);
   float cobbles=smoothstep(.12,.95,surface_mask.g);
+  // At the authored (0,0) start only, worn soil disperses into the training clearing.
+  if(abs(UV.x)<4.0 && UV.y>-4.0 && UV.y<4.2){
+   float edge_grass=shore_noise(UV*1.35);
+   float path_tail=1.0-smoothstep(-3.2,1.65,UV.y+(edge_grass-.5)*1.8);
+   float worn_patches=(1.0-smoothstep(.22,2.4,abs(UV.x+.24*sin(UV.y*1.2))))
+      *smoothstep(.26,.69,edge_grass)*smoothstep(-2.2,-.55,UV.y)
+      *(1.0-smoothstep(.3,4.0,UV.y))*.34;
+   road_edge=max(road_edge*path_tail,worn_patches);
+  }
   ground=mix(ground,mix(earth,stone,cobbles),road_edge);
  }
  vec3 crypt_stone=stone;

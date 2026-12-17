@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/rock_largeA.glb" id="source"]
+[ext_resource type="Texture2D" path="res://Ресурсы игры/rocky_terrain_02_diff_1k.jpg" id="stone"]
+
+[sub_resource type="StandardMaterial3D" id="Rock"]
+albedo_color = Color(0.57,0.54,0.46,1)
+albedo_texture = ExtResource("stone")
+roughness = 0.96
+uv1_triplanar = true
+uv1_scale = Vector3(2.4,2.4,2.4)
+
+[sub_resource type="StandardMaterial3D" id="Moss"]
+albedo_color = Color(0.33,0.39,0.22,1)
+albedo_texture = ExtResource("stone")
+roughness = 0.96
+uv1_triplanar = true
+uv1_scale = Vector3(2.4,2.4,2.4)
+
+[node name="ОпушкаНизкийКамень" instance=ExtResource("source")]
+
+[node name="rock_largeA" parent="." index="0"]
+surface_material_override/0 = SubResource("Rock")
+surface_material_override/1 = SubResource("Moss")

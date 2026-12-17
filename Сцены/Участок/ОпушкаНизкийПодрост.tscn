@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/plant_bushLarge.glb" id="source"]
+
+[sub_resource type="StandardMaterial3D" id="Leaf"]
+albedo_color = Color(0.335,0.417,0.212,1)
+roughness = 0.96
+
+[node name="ОпушкаНизкийПодрост" instance=ExtResource("source")]
+
+[node name="plant_bushLarge" parent="." index="0"]
+surface_material_override/0 = SubResource("Leaf")
