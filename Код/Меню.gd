@@ -265,7 +265,7 @@ func enter(fresh):
  get_tree().set_meta("hero",cfg.get_value("hero","name"))
  for k in ["bottles","crypt","return","hp","mp","harvest","bag","seen","progress","atlas","checkpoint","equipment","mine_floor","mine_cleared","mine_explored","mine_transition"]:
   if get_tree().has_meta(k):get_tree().remove_meta(k)
- for meta_key in [&"villager_clock",&"act_one_story",&"act_one_entry_pending"]:
+ for meta_key in [&"villager_clock",&"act_one_story",&"act_one_entry_pending",&"act_two_story"]:
   if get_tree().has_meta(meta_key):get_tree().remove_meta(meta_key)
  get_tree().set_meta(&"act_one_entry_pending",true)
  if not fresh and cfg.has_section("session"):

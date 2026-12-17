@@ -4,6 +4,7 @@ const Profiles=preload("res://Код/Профили.gd")
 const Branches=preload("res://Код/Ветви.gd")
 const Battle=preload("res://Код/Бой.gd")
 var story=preload("res://Код/НачалоПервогоАкта.gd").new()
+var east_cart=preload("res://Код/СледЗаМостом.gd").new()
 var villagers=preload("res://Код/Жители.gd").new()
 var terrain=preload("res://Код/Земля.gd").new()
 var sun
@@ -370,6 +371,7 @@ func _ready():
   hunger=state[6]
   fatigue=state[7]
  follow()
+ east_cart.setup(self)
  if get_tree().has_meta("mine_transition"):
   get_tree().remove_meta("mine_transition")
   save_session()
@@ -700,6 +702,7 @@ func save_session()->bool:
  var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt and mine.floor_id==0,"checkpoint":CRYPT_RETURN if crypt and mine.floor_id==0 else story.checkpoint(hero.position),"mine_floor":mine.floor_id,"mine_cleared":mine.cleared,"mine_explored":mine.explored,"villager_clock":villagers.minutes}
  for k in data:cfg.set_value("session",k,data[k])
  if not story.state.is_empty():cfg.set_value("session",str(story.SAVE_KEY),story.state)
+ if not east_cart.state.is_empty():cfg.set_value("session",str(east_cart.SAVE_KEY),east_cart.state)
  return cfg.save(file)==OK
 func _notification(what):
  if what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(panel):save_session()
@@ -783,6 +786,7 @@ func action(i):
   get_tree().set_meta("mp",mp)
   get_tree().reload_current_scene()
  elif i==3 and story.interact():return
+ elif i==3 and east_cart.interact():return
  elif i==3 and villagers.talk(conversation_target()):return
  elif i==2 and bottles and hp<max_hp() and cd<=0:
   var patient={"hp":hp,"max_hp":max_hp(),"count":bottles}
@@ -1148,6 +1152,7 @@ func _physics_process(dt):
  hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Тень у корней" if story.is_shadow(target) else (("%s  %d"%[mine.enemies_name() if mine.floor_id>0 else "Волк Волчьей кромки" if story.barn_member(target) else "Страж",target.get_meta("hp")]) if is_instance_valid(target) else ""))
  if hud.text=="":hud.text=mine.prompt()
  if not crypt and hud.text=="":hud.text=conversation_prompt()
+ if not crypt and hud.text=="":hud.text=east_cart.prompt(panel.key(4))
  if not crypt and hud.text=="":hud.text=story.prompt(panel.key(4))
  if not crypt and hud.text=="":
   var safe=hero.position.length()<=45 or hero.position.distance_to(Vector3(43,0,-185))<27
