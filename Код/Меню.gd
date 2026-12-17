@@ -34,8 +34,8 @@ func _ready():
  bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
  bg.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
  bg.mouse_filter=MOUSE_FILTER_IGNORE
- var image=Image.load_from_file(ProjectSettings.globalize_path("res://Ресурсы игры/Дубки.png"))
- bg.texture=ImageTexture.create_from_image(image)
+ # ResourceLoader resolves the imported texture inside an exported PCK.
+ bg.texture=load("res://Ресурсы игры/Дубки.png")
  bg.modulate=Color(.82,.83,.83)
  var shade=put(self,TextureRect.new(),0,0,1920,1080)
  shade.mouse_filter=MOUSE_FILTER_IGNORE
