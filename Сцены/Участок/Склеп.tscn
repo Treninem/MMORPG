@@ -12,6 +12,37 @@
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Male.gltf" id="r10"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Peg_Rack.gltf" id="r11"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Torch_Metal.gltf" id="r12"]
+[sub_resource type="StandardMaterial3D" id="SealStone"]
+albedo_color = Color(0.21, 0.19, 0.15, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="SealInlay"]
+albedo_color = Color(0.69, 0.46, 0.23, 1)
+metallic = 0.34
+roughness = 0.68
+emission_enabled = true
+emission = Color(0.38, 0.23, 0.11, 1)
+emission_energy_multiplier = 0.41
+
+[sub_resource type="CylinderMesh" id="SealBase"]
+material = SubResource("SealStone")
+top_radius = 0.64
+bottom_radius = 0.68
+height = 0.045
+radial_segments = 24
+rings = 1
+
+[sub_resource type="TorusMesh" id="SealCircle"]
+material = SubResource("SealInlay")
+inner_radius = 0.539
+outer_radius = 0.589
+rings = 24
+ring_segments = 8
+
+[sub_resource type="BoxMesh" id="SealStroke"]
+material = SubResource("SealInlay")
+size = Vector3(0.047, 0.025, 0.22)
+
 [node name="Склеп" type="Node3D"]
 [node name="Зал01" parent="." type="Marker3D"]
 position = Vector3(0,0,10)
@@ -69,6 +100,36 @@ scale = Vector3(1.25,1.25,1.25)
 position = Vector3(15,-2,-20)
 rotation = Vector3(0,0,0)
 scale = Vector3(1.25,1.25,1.25)
+[node name="ОснованиеПечати" type="MeshInstance3D" parent="Печать1"]
+position = Vector3(0,0.023,0)
+mesh = SubResource("SealBase")
+[node name="ОбодПечати" type="MeshInstance3D" parent="Печать1"]
+position = Vector3(0,0.047,0)
+mesh = SubResource("SealCircle")
+[node name="Насечка0" type="MeshInstance3D" parent="Печать1"]
+position = Vector3(0,0.055,0.345)
+mesh = SubResource("SealStroke")
+[node name="ЗадняяНасечка0" type="MeshInstance3D" parent="Печать1"]
+position = Vector3(0,0.055,-0.345)
+mesh = SubResource("SealStroke")
+[node name="ОснованиеПечати" type="MeshInstance3D" parent="Печать2"]
+position = Vector3(0,0.023,0)
+mesh = SubResource("SealBase")
+[node name="ОбодПечати" type="MeshInstance3D" parent="Печать2"]
+position = Vector3(0,0.047,0)
+mesh = SubResource("SealCircle")
+[node name="Насечка0" type="MeshInstance3D" parent="Печать2"]
+position = Vector3(-0.057,0.055,0.345)
+mesh = SubResource("SealStroke")
+[node name="ЗадняяНасечка0" type="MeshInstance3D" parent="Печать2"]
+position = Vector3(-0.057,0.055,-0.345)
+mesh = SubResource("SealStroke")
+[node name="Насечка1" type="MeshInstance3D" parent="Печать2"]
+position = Vector3(0.057,0.055,0.345)
+mesh = SubResource("SealStroke")
+[node name="ЗадняяНасечка1" type="MeshInstance3D" parent="Печать2"]
+position = Vector3(0.057,0.055,-0.345)
+mesh = SubResource("SealStroke")
 [node name="Сундук" parent="." instance=ExtResource("r7")]
 position = Vector3(-14,-2,-39)
 rotation = Vector3(0,0,0)
