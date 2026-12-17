@@ -7,7 +7,7 @@ import struct
 import sys
 
 ranged="--ranged" in sys.argv
-prefix="shot" if ranged else "body"
+prefix=("walkshot" if "--walk" in sys.argv else "shot") if ranged else "body"
 
 def audit(path):
     with path.open('rb') as f, path.with_suffix('.csv').open('w',newline='') as report:

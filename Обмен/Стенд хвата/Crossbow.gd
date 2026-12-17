@@ -5,6 +5,7 @@ const SIZE=.55
 var bow:Node3D
 var bolt:Node3D
 var launch:Transform3D
+var flight:Transform3D
 
 func mount(lab):
  bow=preload("res://assets/crossbow_1handed.gltf").instantiate()
@@ -64,16 +65,18 @@ func guide(lab,t:float):
 
 func sample(t:float,left:BoneAttachment3D):
  var rail=bow.global_transform*Transform3D(Basis(Vector3.RIGHT,-PI/2)*1.12,SEAT)
- if t==0.:launch=rail
+ if is_equal_approx(t,RELEASE) or (t==0. and launch==Transform3D.IDENTITY):launch=rail
  bolt.visible=true
+ if t<RELEASE or t>=1.15:flight=Transform3D.IDENTITY
  if t<RELEASE:
   bolt.global_transform=rail
  elif t<1.15:
+  var origin=launch if flight==Transform3D.IDENTITY else flight
   var dt=t-RELEASE
-  var velocity=-launch.basis.y.normalized()*12.
+  var velocity=-origin.basis.y.normalized()*12.
   var fall=Vector3.DOWN*9.81
   var rot=Basis(Quaternion(velocity.normalized(),(velocity+fall*dt).normalized()))
-  bolt.global_transform=Transform3D(rot*launch.basis,launch.origin+velocity*dt+fall*dt*dt*.5)
+  bolt.global_transform=Transform3D(rot*origin.basis,origin.origin+velocity*dt+fall*dt*dt*.5)
  elif t<1.65:
   bolt.visible=false
  else:

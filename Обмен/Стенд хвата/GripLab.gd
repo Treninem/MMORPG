@@ -17,6 +17,7 @@ const DISPLAY_DATA="res://fixtures/display.bin"
 var prepared={}
 var weapons={}
 var ranged=false
+var walking=false
 var shot
 var ranged_keys=[]
 var clip_cache={}
@@ -114,7 +115,11 @@ func rebuild():
  grip_basis=contacts[0][0].basis
  prepare_clip()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
- if ranged:title.text="Арбалет  ·  "+BODIES[model_index]+"  ·  Space  повтор    P  пауза    Tab  фигура    B  выход"
+ if ranged:
+  title.text="Арбалет  ·  "+BODIES[model_index]+("  ·  Шаг" if walking else "  ·  Стойка")+"\nW  шаг/стойка    Space  повтор    P  пауза    Tab  фигура    B  выход"
+  if walking:
+   apply_clip(shot.RELEASE)
+   apply_clip(0.)
 func socket(name:String)->BoneAttachment3D:
  var a=BoneAttachment3D.new()
  rig.add_child(a)
@@ -125,7 +130,16 @@ func bend(name:String,axis:Vector3,angle:float):
  if i>=0:rig.set_bone_pose_rotation(i,rig.get_bone_pose_rotation(i)*Quaternion(axis,angle))
 func _unhandled_key_input(event):
  if not event.pressed or event.echo:return
- if event.physical_keycode==KEY_B:
+ if ranged and event.physical_keycode==KEY_W:
+  var phase=clock_time
+  var flight=shot.flight if shot.flight!=Transform3D.IDENTITY else shot.launch
+  walking=not walking
+  rebuild()
+  clock_time=phase
+  if phase>shot.RELEASE and phase<1.15:shot.flight=flight
+  apply_clip(phase)
+  return
+ elif event.physical_keycode==KEY_B:
   ranged=not ranged
  elif event.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]:
   ranged=false
@@ -404,8 +418,12 @@ var samples=0
 var grip_basis:Basis
 var segments=[]
 
+func lower_track(row):
+ var bone:String=row[0]
+ return bone=="pelvis" or bone.begins_with("thigh_") or bone.begins_with("calf_") or bone.begins_with("foot_") or bone.begins_with("ball_")
+
 func prepare_clip():
- var key=6+model_index if ranged else model_index*3+pose_index
+ var key=6+model_index+2*int(walking) if ranged else model_index*3+pose_index
  if clip_cache.has(key):
   tracks=clip_cache[key][0]
   duration=clip_cache[key][1]
@@ -417,7 +435,26 @@ func prepare_clip():
  clock_time=0.
  if ranged and ranged_keys.is_empty():
   ranged_keys=JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/Ranged.json"))
- for data in (ranged_keys if ranged else clips[REPORT_POSES[pose_index]]):
+ var hip_rotation=[]
+ var source_tracks=ranged_keys if ranged else clips[REPORT_POSES[pose_index]]
+ if ranged and walking:
+  var pelvis_track=ranged_keys.filter(func(row):return row[0]=="pelvis" and row[1].size()==4)[0]
+  source_tracks=source_tracks.filter(func(row):return not lower_track(row))
+  source_tracks.append(pelvis_track)
+  for row in clips["Walk_Loop"]:
+   if not lower_track(row):continue
+   # Two complete strides per shot keep the seam continuous.
+   var times=[]
+   var values=[]
+   for cycle in 2:
+    for idx in row[2].size():
+     var stamp=(cycle+row[2][idx]/(4./3.))*1.45
+     if times and stamp-times[-1]<.00001:continue
+     times.append(stamp)
+     values.append(row[3][idx])
+   source_tracks.append([row[0],row[1],times,values])
+   if row[0]=="pelvis" and row[1].size()==4:hip_rotation=source_tracks[-1]
+ for data in source_tracks:
   var i=rig.find_bone(data[0])
   if i<0:continue
   var times=PackedFloat32Array(data[2])
@@ -431,7 +468,7 @@ func prepare_clip():
     var target=rig.get_bone_rest(i).basis.orthonormalized().get_rotation_quaternion()
     keys.append((target*rest_q.inverse()*q).normalized())
    else:keys.append(rig.get_bone_rest(i).origin+scalar(k,0)-scalar(data[1],0))
-  tracks.append([i,times,keys])
+  tracks.append([i,times,keys,is_same(data,hip_rotation)])
  clip_cache[key]=[tracks,duration]
  apply_clip(0.)
 
@@ -481,7 +518,13 @@ func apply_clip(time:float):
   var a=maxi(0,b-1)
   var t=0. if a==b else clampf(inverse_lerp(times[a],times[b],time),0.,1.)
   var keys=track[2]
-  if keys[0] is Quaternion:rig.set_bone_pose_rotation(track[0],keys[a].slerp(keys[b],t))
+  if track[3]:
+   var spine=rig.find_bone("spine_01")
+   var aim=rig.get_bone_pose_rotation(track[0])*rig.get_bone_pose_rotation(spine)
+   var hip=keys[a].slerp(keys[b],t)
+   rig.set_bone_pose_rotation(track[0],hip)
+   rig.set_bone_pose_rotation(spine,hip.inverse()*aim)
+  elif keys[0] is Quaternion:rig.set_bone_pose_rotation(track[0],keys[a].slerp(keys[b],t))
   else:rig.set_bone_pose_position(track[0],keys[a].lerp(keys[b],t))
  rig.force_update_all_bone_transforms()
  if not ranged and PROFILES[FILES[mode_index]].size()==4 and contacts.size()==2:

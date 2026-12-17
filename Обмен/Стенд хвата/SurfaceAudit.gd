@@ -16,7 +16,8 @@ func run():
  var lab=load("res://Main.tscn").instantiate()
  lab.cpu_cut=true
  lab.ranged="--ranged" in OS.get_cmdline_user_args()
- var prefix="shot" if lab.ranged else "body"
+ lab.walking="--walk" in OS.get_cmdline_user_args()
+ var prefix=("walkshot" if lab.walking else "shot") if lab.ranged else "body"
  root.add_child(lab)
  lab.paused=true
  for b in 2:

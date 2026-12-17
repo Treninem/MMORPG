@@ -141,3 +141,7 @@ godot --resolution 960x640 --rendering-method gl_compatibility -s res://RangedCh
 
 ## Арбалет — проверка ткани
 SurfaceAudit.gd и surface_check.py. Из папки стенда godot --headless -s res://SurfaceAudit.gd -- --ranged, затем blender -b -t 2 -Y --python-exit-code 1 --python surface_check.py -- --ranged. Отдельные отчёты .godot/shot0.csv и shot1.csv. В стойке по 175 кадров с шагом 1/60 секунды на каждую фигуру. Пересечений подрезанной сетки ткани с 11 частями брони нет. Геометрия оружия в этот тест не входит.
+
+## Стрельба на шаге
+GripLab.gd, Crossbow.gd, RangedCheck.gd, SurfaceAudit.gd, surface_check.py. B — арбалет, W — ходьба на месте или стойка. За один выстрел проходят два цикла Walk_Loop. Поворот таза компенсируется в позвоночнике. W сохраняет фазу и траекторию уже выпущенного болта, без плавного перехода ног.
+Godot --resolution 960x640 --rendering-method gl_compatibility -s res://RangedCheck.gd -- --walk. Проверены обе фигуры, по 175 кадров с шагом 1/60 с. 58,26 и 60,37 FPS, расхождение хвата и передачи менее 1 мм, смена режима в полёте прошла. Для снимков добавить --shots. Тест стоя и self-test 90/90 прошли. SurfaceAudit.gd и surface_check.py с -- --ranged --walk дали 0 пересечений ткани с 11 частями брони, отчёты .godot/walkshot0.csv и walkshot1.csv. Без проверки столкновений болта и оружия.
