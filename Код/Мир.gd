@@ -862,8 +862,15 @@ func sword_packet(basic:bool,convert:bool,counter:bool,conditional:=0.)->Array:
  var raw=base+stats.weapon.physical
  stats.weapon={}
  return [stats,{"physical":raw*.75+conditional,"fire":raw*.25}]
+func sword_line_open(mark:Node3D)->bool:
+ if not is_instance_valid(mark) or not mark.is_visible_in_tree() or (crypt and not terrain.sight(mark.position)):return false
+ # Check from the attacker, not from the overhead camera: a cutaway can hide an opaque wall.
+ var ray:=PhysicsRayQueryParameters3D.create(hero.global_position+Vector3.UP,mark.global_position+Vector3.UP,1,[hero.get_rid()])
+ var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
+ return hit.is_empty() or hit.collider==mark or mark.is_ancestor_of(hit.collider)
+
 func sword_contact(packet:Array,victim:Dictionary,blade:bool,mark:Node3D)->float:
- # A rejected or obstructed swing must not spend or arm this proc; legacy damage stays on its own path.
+ # Preserve the passive's stricter pre-existing visibility checks in addition to the contact gate.
  var rank:=branch_bonus("sword_correction") if blade else 0.
  if rank<=0. or not ranged_weapon.clear_line(hero.global_position,mark.global_position) or not visible_from(hero.global_position+Vector3.UP*.8,mark.global_position):
   return Battle.strike(packet[0],victim,packet[1])
@@ -904,6 +911,7 @@ func cast_skill(id:int,basic:bool=false):
   if basic:ranged_weapon.start(target)
   return
  if not target or not target.visible or hero.position.distance_to(target.position)>skill_range(id):return
+ if id==0 and weapon_id in ["sword","blade"] and not sword_line_open(target):return
  attack_time=.52
  hero.rotation.y=atan2(target.position.x-hero.position.x,target.position.z-hero.position.z)
  anim.play("Sword_Attack" if id==0 else "Spell_Simple_Shoot",.1)
@@ -1095,6 +1103,11 @@ func _physics_process(dt):
  for i in cooldowns.size():cooldowns[i]=maxf(0.,cooldowns[i]-dt)
  var d=Vector3(float(Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_LEFT)),0,float(Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_UP)))
  var manual=d.length()>0
+ var blocked_chase:=false
+ if weapon_id in ["sword","blade"] and chase and is_instance_valid(target) and hero.position.distance_to(target.position)<=ranged_weapon.reach():
+  # Only a still-visible target can keep an obstructed near approach active.
+  if target.is_visible_in_tree() and (not crypt or terrain.sight(target.position)):
+   blocked_chase=not sword_line_open(target)
  if manual:
   chase=false
   path.clear()
@@ -1102,7 +1115,7 @@ func _physics_process(dt):
   command_goal=Vector3.INF
  elif chase and is_instance_valid(target):
   pursuit-=dt
-  if pursuit<=0 and hero.position.distance_to(target.position)>ranged_weapon.reach():
+  if pursuit<=0 and (hero.position.distance_to(target.position)>ranged_weapon.reach() or blocked_chase):
    pursuit=.3
    route(target.position)
  while path.size():
@@ -1117,7 +1130,9 @@ func _physics_process(dt):
  if abs(hero.position.x+d.normalized().x*.3)>lim:d.x=0
  if abs(hero.position.z+d.normalized().z*.3)>lim:d.z=0
  if chase and is_instance_valid(target) and hero.position.distance_to(target.position)<ranged_weapon.reach():
-  if not ranged_weapon.active() or ranged_weapon.allowed(target,ranged_weapon.reach()):
+  var ranged:bool=ranged_weapon.active()
+  var ready_to_stop:bool=ranged_weapon.allowed(target,ranged_weapon.reach()) if ranged else not blocked_chase
+  if ready_to_stop:
    d=Vector3.ZERO
    path.clear()
    if ranged_weapon.active():cast_skill(0,true)
