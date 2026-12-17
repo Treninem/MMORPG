@@ -111,12 +111,31 @@ func earn(amount:int):
   hp=max_hp()
   mp=max_mp()
 func learned_skill(id:int):return id in learned
+func targeted_spell(id:int):
+ if id==Water.ID:return water
+ if id==Air.ID:return air
+ return null
+
+func spell_for_node(id:int)->int:
+ if id==Water.WATER_PATH:return Water.ID
+ if id==Air.PATH:return Air.ID
+ return -1
+
+func spell_node(id:int)->int:
+ if id==Water.ID:return Water.WATER_PATH
+ if id==Air.ID:return Air.PATH
+ return -1
+
 func can_assign_skill(id:int)->bool:
- if id==Water.ID:return water.available(self)
+ var spell=targeted_spell(id)
+ if spell!=null:return spell.available(self)
  return id in Profiles.ACTIVE and learned_skill(id)
+
 func slotted_cooldown(id:int)->float:
- if id==Water.ID:return maxf(0.,water.ready_at-water.clock)
+ var spell=targeted_spell(id)
+ if spell!=null:return maxf(0.,spell.ready_at-spell.clock)
  return cooldowns[id] if id>=0 and id<cooldowns.size() else 0.
+
 const PATH_BOOK="book_path"
 const SKILL_BOOK="book_skill"
 var sectors:Array=[]
@@ -410,6 +429,8 @@ var weapon:Node3D
 var ranged_weapon=preload("res://Код/ДальнееОружие.gd").new()
 const Water=preload("res://Код/ВодныйИмпульс.gd")
 var water=Water.new()
+const Air=preload("res://Код/ВоздушныйТолчок.gd")
+var air=Air.new()
 var grip:BoneAttachment3D
 var weapon_id=""
 var panel
@@ -771,11 +792,23 @@ func _unhandled_input(e):
     command_goal=Vector3.INF
     stop_timer=0.
    chase=false
-   if panel.aim and panel.aim_id==Water.ID:panel.aim=false
+   if panel.aim and targeted_spell(panel.aim_id)!=null:
+    if panel.aim_id==Air.ID:air.feedback("empty")
+    panel.aim=false
    return
   target=null
-  for mob in enemies:
-   if mob.visible and mob.position.distance_to(hit.position)<(.58 if mob.has_meta("storage_rat") else 1.8):target=mob
+  if e.button_index==MOUSE_BUTTON_LEFT and panel.aim and panel.aim_id==Air.ID:
+   # The directed push needs the nearest point to the click, not the last member of a group.
+   var nearest:=1.8
+   for mob in enemies:
+    if not is_instance_valid(mob) or not mob.visible:continue
+    var distance:float=mob.position.distance_to(hit.position)
+    if distance<nearest and (not mob.has_meta("storage_rat") or distance<.58):
+     nearest=distance
+     target=mob
+  else:
+   for mob in enemies:
+    if mob.visible and mob.position.distance_to(hit.position)<(.58 if mob.has_meta("storage_rat") else 1.8):target=mob
   # The original target lookup always wins. A rescued floor click never discovers a target.
   if target==null and e.button_index==MOUSE_BUTTON_RIGHT:
    var under_edge:=crypt_corridor_pick(hit,origin,direction)
@@ -789,7 +822,7 @@ func _unhandled_input(e):
    panel.until=Time.get_ticks_msec()+900
   elif e.button_index==1 and panel.aim:
    if panel.aim_id==4:request_dash(hit.position)
-   elif panel.aim_id==Water.ID:water.cast(self,target)
+   elif targeted_spell(panel.aim_id)!=null:targeted_spell(panel.aim_id).cast(self,target)
    elif target:action(1)
    panel.aim=false
 var bottles=4
@@ -1024,6 +1057,7 @@ func _physics_process(dt):
   return
  ranged_weapon.tick(dt)
  water.clock+=dt
+ air.clock+=dt
  hunger=minf(100,hunger+dt*.02)
  cd=maxf(0.,cd-dt)
  guard_time=maxf(0.,guard_time-dt)
@@ -1199,7 +1233,9 @@ func _physics_process(dt):
  if weapon_id=="spear" and chase and ranged_weapon.combat_clock<ranged_weapon.spear_exhausted_until:
   hud.text="Мало выносливости для выпада"
  if book_until>Time.get_ticks_msec():hud.text=book_notice
- if panel.aim and panel.aim_id==Water.ID:hud.text="Водный импульс · ЛКМ по цели"
+ if panel.aim and panel.aim_id==Air.ID:hud.text=Air.NAME+" · ЛКМ по цели"
+ elif panel.aim and panel.aim_id==Water.ID:hud.text="Водный импульс · ЛКМ по цели"
+ elif air.clock<air.notice_until and not air.notice.is_empty():hud.text=air.notice
  elif is_instance_valid(target) and water.movement_factor(target)<1.:hud.text="Водный импульс · замедление"
  if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
 
