@@ -26,6 +26,13 @@ var grab=false
 var travel=0.
 var drag_button=0
 var frame_layer:Control
+# The canvas keeps its draw commands while the zoomed-out board slides.
+# Only the fixed frame and mouse hit area stay attached to the screen.
+const OVERVIEW_PAN_BUFFER:=160.
+var graph_layer:Control
+var graph_shift:=Vector2.ZERO
+var graph_zoom:=0.
+var drawing_graph:=false
 static var graph_edges:Array[Vector2i]=[]
 var draw_route:Dictionary={}
 var draw_ready:Dictionary={}
@@ -65,6 +72,11 @@ func _ready():
  frame_layer.draw.connect(frame_art)
  add_child(frame_layer)
  resized.connect(frame_layer.queue_redraw)
+ graph_layer=Control.new()
+ graph_layer.mouse_filter=MOUSE_FILTER_IGNORE
+ graph_layer.draw.connect(_draw_graph)
+ add_child(graph_layer)
+ resized.connect(refresh_graph)
  fog_layer=Control.new()
  fog_layer.mouse_filter=MOUSE_FILTER_IGNORE
  fog_layer.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -92,7 +104,7 @@ func glow_new_skill(id:int):
  fog_dissolve_id=id if Branches.NODE[id][4]>=3 else -1
  pulse_progress=0.
  pulse_edges.clear()
- queue_redraw()
+ refresh_graph()
  pulse_tween=create_tween()
  pulse_tween.tween_method(_advance_glow,0.,1.,.78)
  pulse_tween.tween_callback(_clear_glow)
@@ -110,7 +122,7 @@ func _clear_glow():
  pulse_edges.clear()
  pulse_layer.queue_redraw()
  pulse_light.queue_redraw()
- queue_redraw()
+ refresh_graph()
 
 func _advance_glow(value:float):
  pulse_progress=value
@@ -191,7 +203,7 @@ func _draw_far_mist():
   if not is_in_view(p):continue
   var strength:=_tree_fog_strength(id,world.learned_skill(id))
   if strength<=0.:continue
-  _fog_paint(self,p,radius(id),strength*(.63 if zoom<=.35 else 1.))
+  _fog_paint(graph_layer,p,radius(id),strength*(.63 if zoom<=.35 else 1.))
 
 func _draw_dispersing_mist():
  if fog_dissolve_id<0 or not is_in_view(pos(fog_dissolve_id)):return
@@ -246,7 +258,7 @@ func _draw_static_light():
  for id in light_nodes:
   var r:=radius(id)
   # Transparent center: the glow catches the metal, not the skill illustration.
-  _light_stamp(light_layer,halo_rim,pos(id),(r+2.*zoom)/.62,.49)
+  _light_stamp(light_layer,halo_rim,pos(id)+graph_shift-shift,(r+2.*zoom)/.62,.49)
 
 func _gold_thread(canvas:CanvasItem,points:PackedVector2Array,strength:float):
  if points.size()<2:return
@@ -303,7 +315,7 @@ func _clear_tree_hover():
  hover_name=""
  if hover_tween!=null:hover_tween.kill()
  hover_layer.queue_redraw()
- queue_redraw()
+ refresh_graph()
 
 func _hover_title(id:int)->String:
  if id<6:return Profiles.SKILL[id]
@@ -357,7 +369,7 @@ func _draw_hover():
  hover_layer.draw_string(Serif,plate.position+Vector2(16,26),shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE,BONE)
 
 func pos(id:int)->Vector2:
- return ORIGIN+shift+(Vector2.ZERO if id<0 else Branches.NODE[id][0])*zoom
+ return ORIGIN+(graph_shift if drawing_graph else shift)+(Vector2.ZERO if id<0 else Branches.NODE[id][0])*zoom
 func radius(id:int)->float:
  return (29. if id<6 else 25. if Branches.HYBRIDS.has(id) else 19. if Branches.NODE[id][6] else 10.)*zoom
 func focus_node(id:int, requirement:=true):
@@ -367,20 +379,20 @@ func focus_node(id:int, requirement:=true):
  # Keep the target outside the right-hand card, header and HUD.
  shift=Vector2(790.,520.)-ORIGIN-Branches.NODE[id][0]*zoom
  sector=-1
- queue_redraw()
+ refresh_graph()
 func reset():
  focused_requirement=-1
  zoom=ZOOM_DEFAULT
  shift=Vector2.ZERO
  sector=-1
- queue_redraw()
+ refresh_graph()
 func overview():
  focused_requirement=-1
  zoom=FAR
  # Reserve the title at the top and the fixed combat HUD at the bottom.
  shift=Vector2(0,-22)
  sector=-1
- queue_redraw()
+ refresh_graph()
 func sector_at(p:Vector2)->int:
  var d=p-pos(-1)
  if d.length()>68.*zoom or d.length()<13.*zoom:return -1
@@ -389,7 +401,7 @@ func zoom_at(p:Vector2,value:float):
  var new_zoom=clampf(zoom*value,FAR,2.85)
  shift=(p-ORIGIN)-(p-ORIGIN-shift)*new_zoom/zoom
  zoom=new_zoom
- queue_redraw()
+ refresh_graph()
 func center_zoom(value:float):
  zoom_at(Vector2(960,535),value)
 func hit(p:Vector2)->int:
@@ -413,7 +425,7 @@ func _gui_input(e):
      if sec>=0:
       sector=sec
       pick_sector.emit(sec)
-      queue_redraw()
+      refresh_graph()
      else:pick.emit(hit(e.position))
    accept_event()
  elif e is InputEventMouseMotion:
@@ -433,10 +445,17 @@ func _gui_input(e):
    over_sector=sec
    _change_tree_hover()
    moved=true
-  if moved:queue_redraw()
+  if moved:
+   var delta:Vector2=shift-graph_shift
+   var can_slide:bool=zoom==FAR and graph_zoom==zoom and grab and travel>=6.
+   can_slide=can_slide and hovered<0 and over_sector<0 and pulse_id<0 and focused_requirement<0
+   if can_slide and delta.length_squared()<OVERVIEW_PAN_BUFFER*OVERVIEW_PAN_BUFFER:
+    graph_layer.position=delta
+    light_layer.position=delta
+   else:refresh_graph()
 func title_at(p:Vector2,s:String,sz:int,col:Color):
  var w=Serif.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
- draw_string(Serif,p-Vector2(w*.5,0),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,col)
+ graph_layer.draw_string(Serif,p-Vector2(w*.5,0),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,col)
 func frame_art():
  frame_layer.draw_texture_rect(SLATE,Rect2(Vector2.ZERO,size),false)
  var origin=Vector2(960,540)
@@ -454,14 +473,15 @@ func frame_art():
    frame_layer.draw_polyline(PackedVector2Array([c-Vector2(x*155,0),c-Vector2(x*53,0),c,c-Vector2(0,y*53),c-Vector2(0,y*123)]),BRASS,1.6,true)
  frame_layer.draw_line(Vector2(420,968),Vector2(1500,968),Color("5a4831"),1.,true)
 func is_in_view(p:Vector2)->bool:
- return Rect2(Vector2(-85,-85),size+Vector2(170,170)).has_point(p)
+ var margin:=85.+(OVERVIEW_PAN_BUFFER if drawing_graph and zoom==FAR else 0.)
+ return Rect2(-Vector2.ONE*margin,size+Vector2.ONE*margin*2.).has_point(p)
 func engraving(r:float,a:float)->Vector2:
  return pos(-1)+Vector2(cos(a)*1.24,sin(a)*.69)*r*zoom
 func engraved_arc(r:float,a:float,b:float,c:Color,w:float):
  var points=PackedVector2Array()
  var steps=maxi(10,int((b-a)*r*zoom*.055))
  for i in steps+1:points.append(engraving(r,lerpf(a,b,float(i)/steps)))
- draw_polyline(points,c,w,true)
+ graph_layer.draw_polyline(points,c,w,true)
 func draw_engraving():
  for i in 6:
   var a=-PI*.5+i*TAU/6.
@@ -472,17 +492,17 @@ func draw_engraving():
    for j in 17:panel.append(engraving(end,a+lerpf(-.475,.475,j/16.)))
    for j in 17:panel.append(engraving(start,a+lerpf(.475,-.475,j/16.)))
    var accent=ZONES[i]
-   draw_colored_polygon(panel,Color(.12,.12,.15,.28).lerp(Color(accent,.24),.32 if sector==i else .09))
+   graph_layer.draw_colored_polygon(panel,Color(.12,.12,.15,.28).lerp(Color(accent,.24),.32 if sector==i else .09))
    for end_radius in [start,end]:
     engraved_arc(end_radius,a-.48,a+.48,Color("3a3031"),maxf(2.4,8.*zoom))
     engraved_arc(end_radius,a-.48,a+.48,Color("6b523d"),maxf(1.05,1.9*zoom))
     engraved_arc(end_radius+11.,a-.46,a+.46,Color("423633"),1.)
    for sign_x in [-1,1]:
-    draw_line(engraving(start,a+sign_x*.493),engraving(end,a+sign_x*.493),Color("5a453a"),1.15,true)
+    graph_layer.draw_line(engraving(start,a+sign_x*.493),engraving(end,a+sign_x*.493),Color("5a453a"),1.15,true)
    for j in [1,3,5,7,9]:
     var q=a+lerpf(-.43,.43,j/10.)
     var corner=engraving(end+5.,q)
-    if is_in_view(corner):draw_circle(corner,maxf(1.,2.8*zoom),Color("a18056"),true,-1.,true)
+    if is_in_view(corner):graph_layer.draw_circle(corner,maxf(1.,2.8*zoom),Color("a18056"),true,-1.,true)
 const Pins=preload("res://Код/ЗначкиУзлов.gd")
 const ICON_PATH="res://Ресурсы игры/Интерфейс/Медальоны/"
 var artwork:Dictionary={}
@@ -493,13 +513,13 @@ func painted_icon(p:Vector2,r:float,key:String,tone:float)->bool:
   artwork[key]=load(source) if ResourceLoader.exists(source) else null
  var tex:Texture2D=artwork[key]
  if tex==null:return false
- draw_texture_rect(tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color(tone,tone,tone,1.))
+ graph_layer.draw_texture_rect(tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color(tone,tone,tone,1.))
  return true
 func art_key(id:int)->String:
  return Pins.key(id)
 func draw_badge(p:Vector2,r:float,key:String,tone:float,theme:Color):
  if Pins.GLYPHS.has(key):
-  draw_circle(p,r,Color("141922").lerp(theme,.15),true,-1.,true)
+  graph_layer.draw_circle(p,r,Color("141922").lerp(theme,.15),true,-1.,true)
   glyph(p,r*.72,int(Pins.GLYPHS[key]),theme.lightened(.5)*Color(tone,tone,tone,1.))
  elif not painted_icon(p,r,key,tone):
   glyph(p,r*.62,6,theme.lightened(.31))
@@ -507,7 +527,7 @@ func node_texture(id:int)->Texture2D:
  return preload("res://Код/Руны.gd").tree_icon(id)
 func node_portrait(p:Vector2,r:float,id:int,tone:float,theme:Color):
  var tex=node_texture(id)
- if tex:draw_texture_rect(tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color(tone,tone,tone,1.))
+ if tex:graph_layer.draw_texture_rect(tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color(tone,tone,tone,1.))
  else:draw_badge(p,r,art_key(id),tone,theme)
 
 func card_badge(c:Control,id:int):
@@ -548,10 +568,10 @@ func metal_rim(c:Vector2,r:float,gold:bool):
  var edge=Color("f1c782") if gold else Color("c2b9ab")
  var metal=Color("a6723f") if gold else Color("827970")
  var shade=Color("4a2d20") if gold else Color("443e38")
- draw_arc(c,r,0.,TAU,64,shade,2.4*zoom,true)
- draw_arc(c,r-.8*zoom,0.,TAU,64,metal,1.05*zoom,true)
- draw_arc(c,r-.65*zoom,PI*.95,PI*1.79,31,edge,1.2*zoom,true)
- draw_arc(c,r+.66*zoom,PI*.06,PI*.71,24,shade.lightened(.14),.88*zoom,true)
+ graph_layer.draw_arc(c,r,0.,TAU,64,shade,2.4*zoom,true)
+ graph_layer.draw_arc(c,r-.8*zoom,0.,TAU,64,metal,1.05*zoom,true)
+ graph_layer.draw_arc(c,r-.65*zoom,PI*.95,PI*1.79,31,edge,1.2*zoom,true)
+ graph_layer.draw_arc(c,r+.66*zoom,PI*.06,PI*.71,24,shade.lightened(.14),.88*zoom,true)
 func engraving_texture(key:String)->Texture2D:
  var texture_path=ICON_PATH+"Гравюры/"+key+".png"
  if not artwork.has(texture_path):artwork[texture_path]=load(texture_path) if ResourceLoader.exists(texture_path) else null
@@ -560,20 +580,20 @@ func sector_silhouette(c:Vector2,index:int,active:bool):
  var symbol=engraving_texture("root_"+str(index)+("_on" if active else "_off"))
  if symbol:
   var r=23.*zoom
-  draw_texture_rect(symbol,Rect2(c-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color.WHITE if active else Color(.86,.86,.86,1.))
+  graph_layer.draw_texture_rect(symbol,Rect2(c-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color.WHITE if active else Color(.86,.86,.86,1.))
 func draw_art_origin(c:Vector2)->bool:
  var plate=engraving_texture("origin_plate")
  if plate==null:return false
  var r=85.*zoom
  var bounds=Rect2(c-Vector2.ONE*r,Vector2.ONE*r*2.)
- draw_circle(c+Vector2(0,2.4)*zoom,82.*zoom,Color(.02,.012,.008,.28),true,-1.,true)
- draw_texture_rect(plate,bounds,false)
+ graph_layer.draw_circle(c+Vector2(0,2.4)*zoom,82.*zoom,Color(.02,.012,.008,.28),true,-1.,true)
+ graph_layer.draw_texture_rect(plate,bounds,false)
  for i in world.sectors:
   var highlight=engraving_texture("origin_lit_%d"%i)
-  if highlight:draw_texture_rect(highlight,bounds,false)
+  if highlight:graph_layer.draw_texture_rect(highlight,bounds,false)
  if over_sector>=0 and zoom>.52:
   var a=-PI*.5+over_sector*TAU/6.
-  draw_arc(c,67.8*zoom,a-PI/6.+.05,a+PI/6.-.05,22,Color("d9b677"),1.15*zoom,true)
+  graph_layer.draw_arc(c,67.8*zoom,a-PI/6.+.05,a+PI/6.-.05,22,Color("d9b677"),1.15*zoom,true)
  return true
 func _build_graph_edges():
  if not graph_edges.is_empty():return
@@ -587,8 +607,20 @@ func _build_graph_edges():
    drawn[edge]=true
    graph_edges.append(Vector2i(other,id))
 
-func _draw():
+func refresh_graph():
+ if graph_layer!=null:graph_layer.queue_redraw()
+
+func _draw_graph():
  if not is_instance_valid(world):return
+ graph_shift=shift
+ graph_zoom=zoom
+ graph_layer.position=Vector2.ZERO
+ light_layer.position=Vector2.ZERO
+ drawing_graph=true
+ _paint_graph()
+ drawing_graph=false
+
+func _paint_graph():
  draw_route=world.tree_route()
  draw_ready.clear()
  draw_ranks.fill(-1)
@@ -607,8 +639,8 @@ func _draw():
  for j in range(1,preview.size()):
   var aa=pos(preview[j-1])
   var bb=pos(preview[j])
-  draw_line(aa,bb,Color(.39,.75,.91,.19),6.*zoom,true)
-  draw_line(aa,bb,Color("79bdd6"),maxf(1.2,2.*zoom),true)
+  graph_layer.draw_line(aa,bb,Color(.39,.75,.91,.19),6.*zoom,true)
+  graph_layer.draw_line(aa,bb,Color("79bdd6"),maxf(1.2,2.*zoom),true)
  for id in Branches.NODE:
   if is_in_view(pos(id)):node_art(id)
  if focused_requirement>=0:draw_requirement_marker(focused_requirement)
@@ -617,17 +649,17 @@ func _draw():
  if not is_in_view(c):return
  if not draw_art_origin(c):
   for k in [16.,10.,6.]:
-   draw_circle(c,rr+k*zoom,Color(.02,.01,.015,.32),true,-1.,true)
-  draw_circle(c,rr+5.*zoom,Color("241a1a"),true,-1.,true)
-  draw_circle(c,rr+8.*zoom,Color("2a1c17"),true,-1.,true)
-  draw_circle(c,rr+4.8*zoom,Color("684325"),true,-1.,true)
-  draw_circle(c,rr,Color("171313"),true,-1.,true)
+   graph_layer.draw_circle(c,rr+k*zoom,Color(.02,.01,.015,.32),true,-1.,true)
+  graph_layer.draw_circle(c,rr+5.*zoom,Color("241a1a"),true,-1.,true)
+  graph_layer.draw_circle(c,rr+8.*zoom,Color("2a1c17"),true,-1.,true)
+  graph_layer.draw_circle(c,rr+4.8*zoom,Color("684325"),true,-1.,true)
+  graph_layer.draw_circle(c,rr,Color("171313"),true,-1.,true)
   if zoom>.48:
    metal_rim(c,rr+8.*zoom,true)
    metal_rim(c,rr+4.9*zoom,false)
    for n in 72:
     var radial=Vector2.from_angle(n*TAU/72.)
-    draw_line(c+radial*(rr+1.5*zoom),c+radial*(rr+4.4*zoom),Color("c69a5e") if n%6==0 else Color("523621"),.95*zoom,true)
+    graph_layer.draw_line(c+radial*(rr+1.5*zoom),c+radial*(rr+4.4*zoom),Color("c69a5e") if n%6==0 else Color("523621"),.95*zoom,true)
   for i in 6:
    var theta=-PI*.5+i*TAU/6.
    var pts=PackedVector2Array([c])
@@ -637,47 +669,47 @@ func _draw():
    var tint=ZONES[i]
    var on:bool=i in world.sectors
    var color=Color("2b1d17").lerp(Color("ac6328") if on else tint,.68 if on else .22 if over_sector==i or sector==i else .10)
-   draw_colored_polygon(pts,color)
+   graph_layer.draw_colored_polygon(pts,color)
    if on and zoom>.56:
     var glint=PackedVector2Array([c])
     for v in range(1,pts.size()):glint.append(c+(pts[v]-c)*.81)
-    draw_colored_polygon(glint,Color(.91,.62,.24,.13))
-    draw_arc(c,rr-8.*zoom,theta-PI/6.+.05,theta+PI/6.-.05,21,Color("e2ad5c"),1.1*zoom,true)
+    graph_layer.draw_colored_polygon(glint,Color(.91,.62,.24,.13))
+    graph_layer.draw_arc(c,rr-8.*zoom,theta-PI/6.+.05,theta+PI/6.-.05,21,Color("e2ad5c"),1.1*zoom,true)
    var separator=Vector2.from_angle(theta-PI/6.)*rr
-   draw_line(c,c+separator,Color("26160e"),3.7*zoom,true)
-   draw_line(c,c+separator,BRASS,1.3*zoom,true)
-   if on:draw_arc(c,rr-1.*zoom,theta-PI/6.+.025,theta+PI/6.-.025,16,LIT,3.8*zoom,true)
+   graph_layer.draw_line(c,c+separator,Color("26160e"),3.7*zoom,true)
+   graph_layer.draw_line(c,c+separator,BRASS,1.3*zoom,true)
+   if on:graph_layer.draw_arc(c,rr-1.*zoom,theta-PI/6.+.025,theta+PI/6.-.025,16,LIT,3.8*zoom,true)
    var d=Vector2.from_angle(theta)
    var center=c+d*rr*.65
    if zoom>.48:
     var color_light=Color(.99,.69,.30,.15) if on else Color(.82,.71,.56,.05)
     for ray in range(-2,3):
      var end=Vector2.from_angle(theta+ray*.117)
-     draw_line(c+end*22.*zoom,c+end*59.*zoom,color_light,.85*zoom,true)
+     graph_layer.draw_line(c+end*22.*zoom,c+end*59.*zoom,color_light,.85*zoom,true)
     sector_silhouette(center,i,on)
     var crown=c+Vector2.from_angle(theta-PI/6.)*rr
     var tangent=(crown-c).orthogonal().normalized()
     var out=(crown-c).normalized()
     var jewel=PackedVector2Array([crown+out*14.*zoom,crown+tangent*4.*zoom,crown-out*7.*zoom,crown-tangent*4.*zoom])
-    draw_colored_polygon(jewel,Color("a87a49"))
-    draw_line(jewel[3],jewel[0],Color("edc793"),1.0*zoom,true)
-    draw_line(jewel[0],jewel[1],Color("534230"),1.4*zoom,true)
+    graph_layer.draw_colored_polygon(jewel,Color("a87a49"))
+    graph_layer.draw_line(jewel[3],jewel[0],Color("edc793"),1.0*zoom,true)
+    graph_layer.draw_line(jewel[0],jewel[1],Color("534230"),1.4*zoom,true)
    else:
-    draw_circle(center,3.8*zoom,LIT if on else Color("837363"),true,-1.,true)
+    graph_layer.draw_circle(center,3.8*zoom,LIT if on else Color("837363"),true,-1.,true)
   metal_rim(c,rr,true)
-  draw_circle(c,13.4*zoom,Color("331f15"),true,-1.,true)
+  graph_layer.draw_circle(c,13.4*zoom,Color("331f15"),true,-1.,true)
   metal_rim(c,12.6*zoom,true)
   glyph(c,7.*zoom,7,LIT)
  if over_sector>=0 and zoom>.55:
   var caption:String=Branches.SECTORS[over_sector]
   var w=Serif.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
   var q=c+Vector2(0,(rr/zoom+27.)*zoom)
-  draw_rect(Rect2(q-Vector2(w*.5+14.,23.),Vector2(w+28.,35.)),Color("191411"),true)
+  graph_layer.draw_rect(Rect2(q-Vector2(w*.5+14.,23.),Vector2(w+28.,35.)),Color("191411"),true)
   title_at(q,caption,22,LIT)
  if zoom<=.54:
   for i in 6:
    var d=Vector2.from_angle(-PI*.5+i*TAU/6.)
-   var p=ORIGIN+shift+d*Vector2(818,330)
+   var p=ORIGIN+graph_shift+d*Vector2(818,330)
    title_at(p,Branches.SECTORS[i].to_upper(),24,ZONES[i].lightened(.38))
 func sector_mark(id:int)->int:
  return [1,3,11,5,12,0][Branches.NODE[id][5]]
@@ -730,8 +762,8 @@ func line_between(a:int,b:int):
  pts.append(bb)
  if zoom>.55 and (acquired or next or tracked):
   var under:=_offset_thread(pts,Vector2(.6,2.0)*zoom)
-  draw_polyline(under,Color(.012,.008,.01,.58),maxf(2.4,8.2*zoom),true)
-  draw_polyline(under,Color(.025,.016,.018,.90),maxf(2.,4.4*zoom),true)
+  graph_layer.draw_polyline(under,Color(.012,.008,.01,.58),maxf(2.4,8.2*zoom),true)
+  graph_layer.draw_polyline(under,Color(.025,.016,.018,.90),maxf(2.,4.4*zoom),true)
  if acquired:
   var incoming:=pts.duplicate()
   var reversed:=a>=0 and a==pulse_id
@@ -744,15 +776,15 @@ func line_between(a:int,b:int):
   incoming.reverse()
   if pulse_id>=0 and pulse_id in [a,b]:
    pulse_edges.append(incoming)
-   draw_polyline(pts,Color("946c3e"),maxf(.8,1.4*zoom),true)
+   graph_layer.draw_polyline(pts,Color("946c3e"),maxf(.8,1.4*zoom),true)
   else:
    light_edges.append(incoming)
-   _gold_thread(self,pts,1.)
+   _gold_thread(graph_layer,pts,1.)
   return
  var width=maxf(.72,(1.62 if next else 1.22 if tracked else .95)*zoom)
  if not next and tracked and future and zoom>.65 and pts.size()==2:
-  draw_dashed_line(pts[0],pts[1],c,width,5.*zoom,true,true)
- else:draw_polyline(pts,c,width,true)
+  graph_layer.draw_dashed_line(pts[0],pts[1],c,width,5.*zoom,true,true)
+ else:graph_layer.draw_polyline(pts,c,width,true)
 
 func _trim_light_start(points:PackedVector2Array,distance:float):
  var origin:=points[0]
@@ -767,14 +799,14 @@ func draw_requirement_marker(id:int):
  var cyan=Color("9dd5ea")
  for i in 4:
   var start=i*TAU/4.+.16
-  draw_arc(at,r,start,start+TAU/4.-.32,14,Color(.02,.07,.09,.9),5.,true)
-  draw_arc(at,r,start,start+TAU/4.-.32,14,cyan,2.1,true)
+  graph_layer.draw_arc(at,r,start,start+TAU/4.-.32,14,Color(.02,.07,.09,.9),5.,true)
+  graph_layer.draw_arc(at,r,start,start+TAU/4.-.32,14,cyan,2.1,true)
  var caption="ТРЕБУЕТСЯ ДЛЯ СТЫКА"
  var at_label=at+Vector2(0.,-r-7.)
  var w=Serif.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
  var rect=Rect2(at_label-Vector2(w*.5+9.,19.),Vector2(w+18.,24.))
- draw_rect(rect,Color("111923"))
- draw_rect(rect,Color("4f788a"),false,1.)
+ graph_layer.draw_rect(rect,Color("111923"))
+ graph_layer.draw_rect(rect,Color("4f788a"),false,1.)
  title_at(at_label,caption,16,cyan)
 func node_art(id:int):
  var p=pos(id)
@@ -792,21 +824,21 @@ func node_art(id:int):
  if future:theme=theme.darkened(.22)
  var big=id<6 or (Branches.NODE[id][6] and Branches.NODE[id][4]>2) or id in Branches.ELEMENTS or Branches.HYBRIDS.has(id)
  if learned and id!=pulse_id:light_nodes.append(id)
- if id==selected:draw_circle(p,r+3.*zoom,Color(.96,.62,.20,.10),true,-1.,true)
- draw_circle(p,r+1.5*zoom,Color(.035,.025,.026,.87),true,-1.,true)
- draw_circle(p,r,Color("151922").lerp(theme,.44 if learned or open else .22),true,-1.,true)
+ if id==selected:graph_layer.draw_circle(p,r+3.*zoom,Color(.96,.62,.20,.10),true,-1.,true)
+ graph_layer.draw_circle(p,r+1.5*zoom,Color(.035,.025,.026,.87),true,-1.,true)
+ graph_layer.draw_circle(p,r,Color("151922").lerp(theme,.44 if learned or open else .22),true,-1.,true)
  if zoom>.65:
-  draw_arc(p,r*.86,PI*.95,PI*1.94,15,theme.lightened(.23),1.*zoom,true)
- draw_arc(p,r,0.,TAU,36 if big else 20,col,(2.4 if big else 1.6)*zoom,true)
+  graph_layer.draw_arc(p,r*.86,PI*.95,PI*1.94,15,theme.lightened(.23),1.*zoom,true)
+ graph_layer.draw_arc(p,r,0.,TAU,36 if big else 20,col,(2.4 if big else 1.6)*zoom,true)
  if zoom>.65 and big:
-  draw_arc(p,r+2.6*zoom,0.,TAU,40,Color("493124"),1.7*zoom,true)
-  draw_arc(p,r+1.9*zoom,PI*.95,PI*1.89,20,col.lightened(.23),1.1*zoom,true)
-  draw_arc(p,r*.82,0.,TAU,28,Color("8b6944") if learned or open else Color("433528"),.8*zoom,true)
+  graph_layer.draw_arc(p,r+2.6*zoom,0.,TAU,40,Color("493124"),1.7*zoom,true)
+  graph_layer.draw_arc(p,r+1.9*zoom,PI*.95,PI*1.89,20,col.lightened(.23),1.1*zoom,true)
+  graph_layer.draw_arc(p,r*.82,0.,TAU,28,Color("8b6944") if learned or open else Color("433528"),.8*zoom,true)
  if big:
-  draw_arc(p,r-5.*zoom,0.,TAU,36,theme.darkened(.13 if learned else .48),1.6*zoom,true)
+  graph_layer.draw_arc(p,r-5.*zoom,0.,TAU,36,theme.darkened(.13 if learned else .48),1.6*zoom,true)
   for i in 4:
    var d=Vector2.from_angle(i*TAU/4.+PI/4.)
-   draw_line(p+d*(r-3.*zoom),p+d*(r+6.*zoom),col,2.*zoom,true)
+   graph_layer.draw_line(p+d*(r-3.*zoom),p+d*(r+6.*zoom),col,2.*zoom,true)
  # The overview draws the actual miniature, not a dot of the branch colour.
  # The card and close zoom keep the exact same art at a readable scale.
  var portrait_radius=r*(.83 if big else .88)
@@ -816,26 +848,26 @@ func node_art(id:int):
  portrait_tone*=1.-fog*(.31 if id!=hovered and id!=selected else .23)
  node_portrait(p,portrait_radius,id,portrait_tone,theme)
  if open and zoom>.62:
-  draw_arc(p,r+2.6*zoom,-2.16,-.98,12,Color("eed4a7"),1.65*zoom,true)
+  graph_layer.draw_arc(p,r+2.6*zoom,-2.16,-.98,12,Color("eed4a7"),1.65*zoom,true)
  if Branches.HYBRIDS.has(id) and zoom>=.80:
   var sigils=Pins.badges(id)
   for i in sigils.size():
    var alpha=PI*.21+float(i)*PI*.58/maxf(1.,sigils.size()-1.)
    var q=p+Vector2.from_angle(alpha)*(r+5.*zoom)
-   draw_circle(q,6.8*zoom,Color("171a21"),true,-1.,true)
+   graph_layer.draw_circle(q,6.8*zoom,Color("171a21"),true,-1.,true)
    draw_badge(q,5.3*zoom,sigils[i],.92 if learned or open else .68,theme)
  if Branches.HYBRIDS.has(id):
-  draw_hybrid_frame(self,p,r+6.*zoom,col,1.4*zoom)
+  draw_hybrid_frame(graph_layer,p,r+6.*zoom,col,1.4*zoom)
  if not learned and not open and ((big and zoom>.74) or r>=11.):
   var pad=p+Vector2(r*.71,r*.63)
-  draw_circle(pad,6.6*zoom,Color("1a1820"),true)
+  graph_layer.draw_circle(pad,6.6*zoom,Color("1a1820"),true)
   var lock=Color("b8a188")
-  draw_arc(pad-Vector2(0,1.8*zoom),2.3*zoom,PI,TAU,8,lock,1.2*zoom,true)
-  draw_rect(Rect2(pad-Vector2(3.35*zoom,1.65*zoom),Vector2(6.7,5.6)*zoom),lock,true)
+  graph_layer.draw_arc(pad-Vector2(0,1.8*zoom),2.3*zoom,PI,TAU,8,lock,1.2*zoom,true)
+  graph_layer.draw_rect(Rect2(pad-Vector2(3.35*zoom,1.65*zoom),Vector2(6.7,5.6)*zoom),lock,true)
  if id in Branches.TERMINALS and zoom>.55:
   var tip=p+Vector2(0,r+8.*zoom)
-  draw_line(tip-Vector2(5.,0)*zoom,tip+Vector2(5.,0)*zoom,BRASS,1.9*zoom,true)
-  draw_line(tip-Vector2(0.,3.)*zoom,tip+Vector2(0.,3.)*zoom,BRASS,1.6*zoom,true)
+  graph_layer.draw_line(tip-Vector2(5.,0)*zoom,tip+Vector2(5.,0)*zoom,BRASS,1.9*zoom,true)
+  graph_layer.draw_line(tip-Vector2(0.,3.)*zoom,tip+Vector2(0.,3.)*zoom,BRASS,1.6*zoom,true)
   if selected==id:title_at(tip+Vector2(0.,21.)*zoom,"КОНЕЦ ВЕТКИ",maxi(12,int(15*zoom)),BONE)
  if id in Branches.ELEMENTS and zoom>=.75 and zoom<=1.5:
   title_at(p+Vector2(0,r+16.*zoom),Branches.ELEMENTS[id],maxi(12,int(15*zoom)),BONE)
@@ -863,4 +895,4 @@ func glyph(p:Vector2,r:float,g:int,c:Color):
  for line in paths[g]:
   var points=PackedVector2Array()
   for a in line:points.append(p+Vector2(a[0],a[1])*r)
-  draw_polyline(points,c,maxf(1.5,r*.113),true)
+  graph_layer.draw_polyline(points,c,maxf(1.5,r*.113),true)

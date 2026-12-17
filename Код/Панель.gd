@@ -874,7 +874,7 @@ func update_tree_card():
  skill_counter.text="ОЧКИ НАВЫКОВ   "+str(world.skill_points)
  book_counter.text="Книги:  путь %d   ·   навык %d"%[world.bag.get("book_path",0),world.bag.get("book_skill",0)]
  skill_board.selected=selected
- skill_board.queue_redraw()
+ skill_board.refresh_graph()
  var previous=skill_card
  skill_card=null
  if is_instance_valid(previous):
