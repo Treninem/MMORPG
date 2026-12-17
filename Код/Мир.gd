@@ -738,6 +738,20 @@ func _unhandled_input(e):
   var origin=cam.project_ray_origin(e.position)
   var direction:=cam.project_ray_normal(e.position)
   var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin+direction*80,1,[hero.get_rid()]))
+  if e.button_index==MOUSE_BUTTON_RIGHT and panel.empty_crypt_skill_at(e.position):
+   # An unassigned HUD cell can reveal a normal ground command, never target or cutaway.
+   if hit.is_empty() or not hit.collider.has_meta(&"story_crypt_walk_floor"):return
+   var point:Vector3=hit.position
+   if not terrain.sight(point) or not clear_segment(Vector2(hero.position.x,hero.position.z),Vector2(point.x,point.z)):return
+   for mob in enemies:
+    if is_instance_valid(mob) and mob.visible and mob.position.distance_to(point)<1.8:return
+   target=null
+   chase=false
+   command_route(point)
+   panel.destination=point
+   panel.signal_kind=0
+   panel.until=Time.get_ticks_msec()+900
+   return
   if mine.floor_id>0 and e.button_index==MOUSE_BUTTON_RIGHT:
    var floor_hit:Variant=Plane(Vector3.UP,0.).intersects_ray(origin,direction)
    if floor_hit is Vector3 and terrain.tiles.has(cell(floor_hit)) and terrain.sight(floor_hit):

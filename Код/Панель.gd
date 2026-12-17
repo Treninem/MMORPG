@@ -105,6 +105,7 @@ func _ready():
  add_vital_pair(self)
  for i in 6:
   var b=btn(self,"",769+64*i,989,58,58,cast.bind(i))
+  b.gui_input.connect(keep_empty_slot_clicks.bind(b))
   slots.append(b)
   iconset.append(icon_at(b,6,6,46))
   var reload=inv_center(b,"",0,10,58,47,24)
@@ -163,10 +164,21 @@ func drop_item(_at,id,other):
  world.bag["_order"]=order
  inventory.call_deferred()
 func key(i):return OS.get_keycode_string(keys[i])
+func keep_empty_slot_clicks(event:InputEvent,button:Button):
+ if button.mouse_filter==MOUSE_FILTER_PASS and event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_RIGHT:
+  button.accept_event()
+
+func empty_crypt_skill_at(pixel:Vector2)->bool:
+ if mode!="" or not world.crypt or world.mine.floor_id!=0:return false
+ for i in slots.size():
+  if assign[i]<0 and slots[i].is_visible_in_tree() and slots[i].get_global_rect().has_point(pixel):return true
+ return false
+
 func update_slots():
  for i in 6:
   var b=slots[i]
   b.disabled=assign[i]<0
+  b.mouse_filter=MOUSE_FILTER_PASS if assign[i]<0 and world.crypt and world.mine.floor_id==0 else MOUSE_FILTER_STOP
   b.tooltip_text=Profiles.SKILL[assign[i]] if assign[i]>=0 else "Не назначено"
   b.text=""
   b.get_node("Cooldown").text=""
