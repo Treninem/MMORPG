@@ -3,6 +3,8 @@ var world
 var danger
 var aim=false
 var aim_id=1
+const Water=preload("res://Код/ВодныйИмпульс.gd")
+const SlotArt=preload("res://Код/Руны.gd")
 var destination
 var signal_kind=0
 var until=0
@@ -174,16 +176,27 @@ func empty_crypt_skill_at(pixel:Vector2)->bool:
   if assign[i]<0 and slots[i].is_visible_in_tree() and slots[i].get_global_rect().has_point(pixel):return true
  return false
 
+func slot_icon(id:int)->Texture2D:
+ return SlotArt.atlas_icon(Water.WATER_PATH) if id==Water.ID else SlotArt.get_icon(id)
+func decimal_ru(value:float,precision:int)->String:
+ var printed:String=("%.*f"%[precision,value]).replace(".",",")
+ if "," in printed:
+  while printed.ends_with("0"):printed=printed.trim_suffix("0")
+  printed=printed.trim_suffix(",")
+ return printed
+func slot_name(id:int)->String:
+ if id==Water.ID:return Water.NAME
+ return Profiles.SKILL[id] if id>=0 and id<Profiles.SKILL.size() else "Не назначено"
 func update_slots():
  for i in 6:
   var b=slots[i]
   b.disabled=assign[i]<0
   b.mouse_filter=MOUSE_FILTER_PASS if assign[i]<0 and world.crypt and world.mine.floor_id==0 else MOUSE_FILTER_STOP
-  b.tooltip_text=Profiles.SKILL[assign[i]] if assign[i]>=0 else "Не назначено"
+  b.tooltip_text=slot_name(assign[i])
   b.text=""
   b.get_node("Cooldown").text=""
   iconset[i].modulate=Color.WHITE
-  iconset[i].texture=preload("res://Код/Руны.gd").get_icon(assign[i])
+  iconset[i].texture=slot_icon(assign[i])
 func amount(id):return world.bottles if id=="health" else world.bag.get(id,0)
 func use(id):
  if amount(id)<1:return
@@ -203,7 +216,12 @@ func use(id):
  if mode=="I":inventory.call_deferred()
 func cast(i):
  var id=assign[i]
- if id<0 or world.cooldowns[id]>0. or not world.learned_skill(id):return
+ if not world.can_assign_skill(id) or world.slotted_cooldown(id)>0.:return
+ if id==Water.ID:
+  if world.water.can_aim(world):
+   aim=true
+   aim_id=Water.ID
+  return
  if id in [1,4] and world.mp>=Profiles.MANA[id]:
   aim=true
   aim_id=id
@@ -230,7 +248,7 @@ func _process(_dt):
   counts[i].get_parent().disabled=mode!="I" and (amount(quick[i])==0 or world.cd>0)
  for i in 6:
   if assign[i]>=0:
-   var cd=world.cooldowns[assign[i]]
+   var cd:float=world.slotted_cooldown(assign[i])
    slots[i].get_node("Cooldown").text=str(ceili(cd)) if cd>0. else ""
    iconset[i].modulate=Color(.43,.43,.45,1.) if cd>0. else Color.WHITE
    slots[i].disabled=cd>0.
@@ -748,7 +766,7 @@ func add_tree_skillbar(p):
   var tile=tree_panel(rail,13+64*i,13,58,58)
   tile.mouse_filter=MOUSE_FILTER_IGNORE
   var icon=icon_at(tile,6,6,46)
-  icon.texture=preload("res://Код/Руны.gd").get_icon(assign[i])
+  icon.texture=slot_icon(assign[i])
   bag_label(tile,key(i+5),4,0,50,16,14)
  add_vital_pair(p)
 
@@ -866,6 +884,7 @@ func update_tree_card():
   description="Обычный выпад копьём. Нажми ПКМ по цели."
  var expanded_description:String=branches.expanded_detail(selected)
  if not expanded_description.is_empty():description=expanded_description
+ if selected==Water.WATER_PATH:description+="\nОткрывает: "+Water.NAME+"."
  var intro=bag_label(card,description,20,118,301,78,19)
  intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  if future:return
@@ -880,11 +899,19 @@ func update_tree_card():
   details+="\nУрон до защиты: %.1f\nМана: %.2f    Откат: %.2f с"%[world.skill_damage(selected),world.skill_mana_cost(selected),world.skill_cooldown(selected)]
  elif selected==2 and not world.learned_skill(0):details+="\nСначала изучи «Удар»."
  elif not passive:details+="\nМана: %.2f    Откат: %.2f с"%[world.skill_mana_cost(selected),world.skill_cooldown(selected)]
+ if selected==Water.WATER_PATH:
+  details+="\nМана: %s · дальность: %s м\nОткат: %s с · урон: %.0f\n−%.0f%% на %s с. Боссов не замедляет."%[decimal_ru(world.water.cost(world),2),decimal_ru(world.water.reach(world),2),decimal_ru(Water.RECOVERY,2),Water.BASE_DAMAGE,Water.SLOW*100.,decimal_ru(Water.SPAN,1)]
  var details_label=bag_label(card,details,20,205,306,95,17)
  details_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  if not world.learned_skill(selected):
   bag_btn(card,"За очко",20,349,142,49,learn).disabled=not world.can_learn(selected)
   bag_btn(card,"Книгой",177,349,146,49,learn.bind(true)).disabled=not world.can_read_skill(selected)
+ elif selected==Water.WATER_PATH and world.can_assign_skill(Water.ID):
+  var offered:bool=assign.has(-1) or assign.has(Water.ID)
+  bag_label(card,"Назначить на свободную клавишу" if offered else "Освободи слот для умения",20,313,300,32,16)
+  for i in assign.size():
+   var button=bag_btn(card,key(i+5),20+i*51,355,47,42,bind_slot.bind(i))
+   button.disabled=assign[i]>=0 and assign[i]!=Water.ID
  elif not passive:
   bag_label(card,"Назначить на клавишу",20,305,300,32,16)
   for i in 6:bag_btn(card,key(i+5),20+i*51,355,47,42,bind_slot.bind(i))
@@ -964,10 +991,12 @@ func render_hybrid(data,branches):
  bag_btn(card,"Книгой",221,609,181,45,learn.bind(true)).disabled=not world.can_read_skill(selected)
 
 func bind_slot(i):
- if selected==2 or not world.learned_skill(selected):return
- var j=assign.find(selected)
+ var id:int=Water.ID if selected==Water.WATER_PATH else selected
+ if i<0 or i>=assign.size() or not world.can_assign_skill(id):return
+ if id==Water.ID and assign[i]>=0 and assign[i]!=id:return
+ var j=assign.find(id)
  if j>=0:assign[j]=assign[i]
- assign[i]=selected
+ assign[i]=id
  update_slots()
  world.save_session()
  close()
@@ -1091,7 +1120,7 @@ func survey(pt):
  taking=false
 func _draw():
  if aim:
-  draw_arc(get_local_mouse_position(),22,0,TAU,32,gold,2)
+  draw_arc(get_local_mouse_position(),22,0,TAU,32,Color("79bccf") if aim_id==Water.ID else gold,2)
  if until>Time.get_ticks_msec():
   var pt=world.cam.unproject_position(destination)
   var tint=[Color("73da97"),Color("e15144"),gold,Color("d63a30")][signal_kind]

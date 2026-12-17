@@ -111,6 +111,12 @@ func earn(amount:int):
   hp=max_hp()
   mp=max_mp()
 func learned_skill(id:int):return id in learned
+func can_assign_skill(id:int)->bool:
+ if id==Water.ID:return water.available(self)
+ return id in Profiles.ACTIVE and learned_skill(id)
+func slotted_cooldown(id:int)->float:
+ if id==Water.ID:return maxf(0.,water.ready_at-water.clock)
+ return cooldowns[id] if id>=0 and id<cooldowns.size() else 0.
 const PATH_BOOK="book_path"
 const SKILL_BOOK="book_skill"
 var sectors:Array=[]
@@ -366,7 +372,7 @@ func _ready():
   elif mastery and not 2 in learned:learned.append(2)
   panel.assign=state[5].duplicate()
   for i in panel.assign.size():
-   if not learned_skill(panel.assign[i]):panel.assign[i]=-1
+   if not can_assign_skill(panel.assign[i]):panel.assign[i]=-1
   panel.update_slots()
   hunger=state[6]
   fatigue=state[7]
@@ -402,6 +408,8 @@ var gate_body
 var gate_rect
 var weapon:Node3D
 var ranged_weapon=preload("res://Код/ДальнееОружие.gd").new()
+const Water=preload("res://Код/ВодныйИмпульс.gd")
+var water=Water.new()
 var grip:BoneAttachment3D
 var weapon_id=""
 var panel
@@ -763,6 +771,7 @@ func _unhandled_input(e):
     command_goal=Vector3.INF
     stop_timer=0.
    chase=false
+   if panel.aim and panel.aim_id==Water.ID:panel.aim=false
    return
   target=null
   for mob in enemies:
@@ -780,6 +789,7 @@ func _unhandled_input(e):
    panel.until=Time.get_ticks_msec()+900
   elif e.button_index==1 and panel.aim:
    if panel.aim_id==4:request_dash(hit.position)
+   elif panel.aim_id==Water.ID:water.cast(self,target)
    elif target:action(1)
    panel.aim=false
 var bottles=4
@@ -1011,6 +1021,7 @@ func _physics_process(dt):
   hero.velocity.z=0.
   return
  ranged_weapon.tick(dt)
+ water.clock+=dt
  hunger=minf(100,hunger+dt*.02)
  cd=maxf(0.,cd-dt)
  guard_time=maxf(0.,guard_time-dt)
@@ -1126,7 +1137,7 @@ func _physics_process(dt):
     moving=mob.position.distance_to(dest)>(1.65 if hunt else .08) and clear_segment(Vector2(mob.position.x,mob.position.z),Vector2(dest.x,dest.z))
     if moving:
      mob.rotation.y=atan2(dest.x-mob.position.x,dest.z-mob.position.z)
-     mob.position=mob.position.move_toward(dest,dt*(3.8 if hunt else 1.3)*ranged_weapon.movement_factor(mob))
+     mob.position=mob.position.move_toward(dest,dt*(3.8 if hunt else 1.3)*encounter_movement_factor(mob))
      mob.position.y=terrain.ground_y(mob.position.x,mob.position.z)
     play(mob.get_meta("actor"),("gallop" if hunt else "walk") if moving else "idle")
    elif moving:
@@ -1137,7 +1148,7 @@ func _physics_process(dt):
     if delta.length()<.1:mob.set_meta("step",(step+1)%4)
     else:
      mob.rotation.y=atan2(delta.x,delta.z)
-     mob.position=mob.position.move_toward(patrol[step],1.2*dt*ranged_weapon.movement_factor(mob))
+     mob.position=mob.position.move_toward(patrol[step],1.2*dt*encounter_movement_factor(mob))
    if not mob.name.begins_with("Волк"):play(mob.get_meta("actor"),"walk" if moving else "idle")
    mob.set_meta("ranged_moving",Vector2(mob.position.x-start_pos.x,mob.position.z-start_pos.z).length_squared()>.000001)
   if mob.name=="Босс" and mob.visible and mob.position.distance_to(hero.position)<8:
@@ -1183,7 +1194,12 @@ func _physics_process(dt):
  if weapon_id=="spear" and chase and ranged_weapon.combat_clock<ranged_weapon.spear_exhausted_until:
   hud.text="Мало выносливости для выпада"
  if book_until>Time.get_ticks_msec():hud.text=book_notice
+ if panel.aim and panel.aim_id==Water.ID:hud.text="Водный импульс · ЛКМ по цели"
+ elif is_instance_valid(target) and water.movement_factor(target)<1.:hud.text="Водный импульс · замедление"
  if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
+
+func encounter_movement_factor(mob:Node3D)->float:
+ return minf(ranged_weapon.movement_factor(mob),water.movement_factor(mob))
 
 func visible_from(eye,pos):
  if eye.distance_to(pos)>12:return false
