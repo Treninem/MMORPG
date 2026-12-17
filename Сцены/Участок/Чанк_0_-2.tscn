@@ -203,11 +203,11 @@ position = Vector3(34,0,-182)
 rotation = Vector3(0,0,0)
 scale = Vector3(2,2,2)
 metadata/foot = Vector2(1,1)
-[node name="NPC1" parent="." instance=ExtResource("r14")]
+[node name="NPC1" parent="." instance=ExtResource("r12")]
 position = Vector3(28,0,-184)
 rotation = Vector3(0,1.2,0)
 scale = Vector3(1,1,1)
-[node name="NPC2" parent="." instance=ExtResource("r12")]
+[node name="NPC2" parent="." instance=ExtResource("r14")]
 position = Vector3(55,0,-174)
 rotation = Vector3(0,2.4,0)
 scale = Vector3(1,1,1)

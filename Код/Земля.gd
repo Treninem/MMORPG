@@ -179,6 +179,10 @@ func underground():
  mat.uv1_triplanar=true
  mat.uv1_world_triplanar=true
  mat.uv1_scale=Vector3.ONE*.45
+ var entry_stone=mat.duplicate() as StandardMaterial3D
+ entry_stone.albedo_texture=preload("res://Ресурсы игры/cobblestone_floor_01_diff_1k.jpg")
+ entry_stone.albedo_color=Color("b8bcc4")
+ entry_stone.uv1_scale=Vector3.ONE*.32
  var seen={}
  for k in cells2:
   for dir in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
@@ -196,7 +200,7 @@ func underground():
    add_child(wall)
    wall.position=Vector3(p.x,height(p.x,p.y)-.24,p.y)
    var m=wall.find_children("*","MeshInstance3D",true,false)[0]
-   m.material_override=mat
+   m.material_override=entry_stone if p.y>=4.5 else mat
    var size=m.get_aabb().size
    wall.scale=Vector3((length*.5+.02)/size.x,(1. if dir.y>0 else cells2[k]+.24)/size.y,.7/size.z)
    if dir.x:wall.rotation.y=PI/2

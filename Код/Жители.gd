@@ -1,6 +1,7 @@
 extends Node
 ## Schedule adapted from Treninem/game, scripts/city_npc.gd at 0015b68c491271ea9e02c48881b1f496e1efea5b.
 ## Existing chunk actors and explicit paths replace the old source's straight-line movement.
+const Appearance=preload("res://Код/Оформление.gd")
 const DATA_PATH="res://Код/ПоселениеNPC.json"
 const RADIUS=2.8
 const SPEED=1.65
@@ -32,6 +33,23 @@ func register(actor:Node3D) -> void:
   place(actor,last.point)
  else:place(actor,path[index])
  actor.set_meta("villager_id",id)
+ if def.get("look") is Dictionary:
+  # The chunk population adds default hair after register(). Replace it only
+  # for explicitly styled residents, once the new instance has settled.
+  apply_appearance.call_deferred(actor,id,def.look)
+
+func apply_appearance(actor:Node3D,id:String,look:Dictionary) -> void:
+ if not is_instance_valid(actor) or actor.is_queued_for_deletion():return
+ if not actors.has(id) or actors[id].unit!=actor or actor.get_meta("villager_appearance",false):return
+ var rigs=actor.find_children("*","Skeleton3D",true,false)
+ if rigs.is_empty():return
+ var rig:Skeleton3D=rigs[0]
+ var default_hair=rig.get_node_or_null("ГардеробВолос")
+ if default_hair is BoneAttachment3D:
+  rig.remove_child(default_hair)
+  default_hair.queue_free()
+ Appearance.style_hero(actor,"Female.gltf"==actor.scene_file_path.get_file(),look)
+ actor.set_meta("villager_appearance",true)
 
 func unregister(chunk:Node) -> void:
  for id in actors.keys():

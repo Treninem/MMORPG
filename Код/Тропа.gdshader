@@ -29,6 +29,15 @@ void fragment(){
   float cobbles=smoothstep(.12,.95,surface_mask.g);
   ground=mix(ground,mix(earth,stone,cobbles),road_edge);
  }
- ALBEDO=crypt?stone:ground;
+ vec3 crypt_stone=stone;
+ if(crypt){
+  // Foot traffic polishes the existing central cobbles near the entrance.
+  float entry=smoothstep(1.0,7.0,UV.y);
+  float tread=1.0-smoothstep(0.9,1.9,abs(UV.x));
+  vec3 cool_edge=vec3(0.85,0.89,0.96);
+  vec3 worn_center=vec3(1.18,1.11,1.01);
+  crypt_stone*=mix(vec3(1.0),mix(cool_edge,worn_center,tread),entry);
+ }
+ ALBEDO=crypt?crypt_stone:ground;
  ROUGHNESS=1.;
 }

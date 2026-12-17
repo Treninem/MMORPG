@@ -1,4 +1,4 @@
 {
-  "NPC1": {"id":"N01","name":"Дара","points":[[30,-178],[31,-178],[35,-178],[36,-179]],"stops":[0,3,2]},
-  "NPC2": {"id":"N03","name":"Кест","points":[[55,-174],[52,-174],[52,-179],[45,-179]],"stops":[0,3,1]}
+  "NPC1": {"id":"N01","name":"Дара","points":[[30,-178],[31,-178],[35,-178],[36,-179]],"stops":[0,3,2],"look":{"face":2,"hair":2,"hair_color":2,"eyes":1,"skin":1,"clothes":{"torso":1,"legs":8,"hands":1,"feet":3},"equipped":{}}},
+  "NPC2": {"id":"N03","name":"Кест","points":[[55,-174],[52,-174],[52,-179],[45,-179]],"stops":[0,3,1],"look":{"face":1,"hair":3,"eyes":1,"skin":2,"clothes":{"torso":3,"legs":9,"hands":2,"feet":9},"equipped":{"hands":"ranger_bracers"}}}
 }

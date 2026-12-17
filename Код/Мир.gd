@@ -382,6 +382,21 @@ func populate(node,zone):
    light.omni_range=6 if crypt else 3
    node.add_child(light)
    light.position=o.position+Vector3.UP*(.2 if crypt else 1.4)
+   if crypt and id=="Огонь0":
+    light.light_color=Color("ffb36b")
+    light.light_energy=2.2
+    light.omni_range=5.5
+    light.omni_attenuation=1.35
+    # Lift the mouth of the descent without lighting unrevealed rooms.
+    var threshold=OmniLight3D.new()
+    threshold.name="СветПорога"
+    threshold.light_color=Color("ffcb8a")
+    threshold.light_energy=1.9
+    threshold.omni_range=5.5
+    threshold.omni_attenuation=1.6
+    threshold.position=Vector3(0,1.55,5.8)
+    threshold.visible=false
+    node.add_child(threshold)
   if id in ["Босс","Страж1","Страж2"] or id.begins_with("NPC") or id=="Лиса":
    if id!="Лиса":preload("res://Код/Оформление.gd").hair(o,"Female" in o.scene_file_path)
    var players=o.find_children("*","AnimationPlayer",true,false)
