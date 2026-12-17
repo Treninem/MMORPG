@@ -102,6 +102,10 @@ metadata/foot = Vector2(0.4,0.4)
 position = Vector3(18,0,-35)
 rotation = Vector3(0,0,0)
 scale = Vector3(0.009,0.009,0.009)
+script = ExtResource("deer_brain")
+species_id = "fox"
+waypoints = PackedVector2Array(18,-35,19.1,-34.2,18.3,-32.8)
+metadata/wildlife_id = "forest.edge.fox.01"
 [node name="NPC0" parent="." instance=ExtResource("r7")]
 position = Vector3(5,0,-12)
 rotation = Vector3(0,0.0,0)
@@ -112,6 +116,7 @@ position = Vector3(12,0,-21)
 rotation = Vector3(0,0.65,0)
 scale = Vector3(0.32,0.32,0.32)
 script = ExtResource("deer_brain")
+metadata/wildlife_id = "forest.edge.doe.01"
 
 
 [node name="ОленьСамец" parent="." instance=ExtResource("stag")]

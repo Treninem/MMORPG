@@ -3,6 +3,8 @@ const Wardrobe=preload("res://Код/Гардероб.gd")
 const Profiles=preload("res://Код/Профили.gd")
 const Branches=preload("res://Код/Ветви.gd")
 const Battle=preload("res://Код/Бой.gd")
+const Wildlife=preload("res://Код/Олень.gd")
+const AnimalBrain=preload("res://Код/ПоведениеЖивотных.gd")
 var story=preload("res://Код/НачалоПервогоАкта.gd").new()
 var east_cart=preload("res://Код/СледЗаМостом.gd").new()
 var villagers=preload("res://Код/Жители.gd").new()
@@ -440,6 +442,8 @@ var picked=[]
 var loot=[]
 var chase=false
 var attack_time=0.
+var hunt_notice:=""
+var hunt_notice_until:=0
 func populate(node,zone):
  node.add_child(zone)
  for o in zone.get_children():
@@ -458,6 +462,14 @@ func populate(node,zone):
   if o.has_meta("foot") and not (not crypt and id in ["ROCK01","ROCK02","ROCK03"]):
    var size=o.get_meta("foot")
    solid(o,size.x,size.y,node)
+  if o is Wildlife:
+   var spawn_id:=str(o.get_meta("wildlife_id",""))
+   if spawn_id.is_empty() or spawn_id in get_tree().get_meta("harvest",[]):
+    zone.remove_child(o)
+    o.queue_free()
+    continue
+   o.begin_huntable(self)
+   enemies.append(o)
   if id.begins_with("Гоблин") or id.begins_with("Волк"):
    if story.barn_member_defeated(o):
     zone.remove_child(o)
@@ -465,6 +477,8 @@ func populate(node,zone):
     continue
    o.set_meta("home",o.position)
    o.set_meta("hp",70.)
+   if id.begins_with("Волк"):
+    o.set_meta("animal_character",AnimalBrain.traits("wolf",str(o.get_meta("encounter_id",str(zone.name)+"/"+id))))
    o.set_meta("timer",0.)
    o.set_meta("step",1)
    o.set_meta("max_hp",o.get_meta("hp"))
@@ -806,15 +820,24 @@ func _unhandled_input(e):
    # The directed push needs the nearest point to the click, not the last member of a group.
    var nearest:=1.8
    for mob in enemies:
-    if not is_instance_valid(mob) or not mob.visible:continue
+    if not is_instance_valid(mob) or not mob.visible or mob is Wildlife:continue
     var distance:float=mob.position.distance_to(hit.position)
     if distance<nearest and (not mob.has_meta("storage_rat") or distance<.58):
      nearest=distance
      target=mob
   else:
    for mob in enemies:
-    if mob.visible and mob.position.distance_to(hit.position)<(.58 if mob.has_meta("storage_rat") else 1.8):target=mob
-  # The original target lookup always wins. A rescued floor click never discovers a target.
+    if mob.visible and not mob is Wildlife and mob.position.distance_to(hit.position)<(.58 if mob.has_meta("storage_rat") else 1.8):target=mob
+  # A wildlife hitbox does not block movement. The known ground or wall stops the picking ray.
+  if not crypt and (e.button_index==MOUSE_BUTTON_RIGHT or (e.button_index==MOUSE_BUTTON_LEFT and panel.aim)):
+   var wildlife_query:=PhysicsRayQueryParameters3D.create(origin,hit.position,Wildlife.PICK_LAYER)
+   wildlife_query.collide_with_bodies=false
+   wildlife_query.collide_with_areas=true
+   var picked_wildlife:=get_world_3d().direct_space_state.intersect_ray(wildlife_query)
+   if not picked_wildlife.is_empty():
+    var candidate:Node3D=picked_wildlife.collider.get_parent()
+    if candidate is Wildlife and candidate.is_visible_in_tree() and candidate in enemies:target=candidate
+  # A rescued floor click never discovers a target.
   if target==null and e.button_index==MOUSE_BUTTON_RIGHT:
    var under_edge:=crypt_corridor_pick(hit,origin,direction)
    if not under_edge.is_empty():hit=under_edge
@@ -907,13 +930,13 @@ func cast_skill(id:int,basic:bool=false):
  if not is_instance_valid(target):
   target=null
   for candidate in enemies:
-   if not candidate.visible:continue
+   if not candidate.visible or candidate is Wildlife:continue
    if not target or hero.position.distance_to(candidate.position)<hero.position.distance_to(target.position):target=candidate
  if id==0 and ranged_weapon.active():
   if basic:ranged_weapon.start(target)
   return
  if not target or not target.visible or hero.position.distance_to(target.position)>skill_range(id):return
- if id==0 and weapon_id in ["sword","blade"] and not sword_line_open(target):return
+ if (target is Wildlife or (id==0 and weapon_id in ["sword","blade"])) and not sword_line_open(target):return
  attack_time=.52
  hero.rotation.y=atan2(target.position.x-hero.position.x,target.position.z-hero.position.z)
  anim.play("Sword_Attack" if id==0 else "Spell_Simple_Shoot",.1)
@@ -956,7 +979,33 @@ func weapon_contact(mark:Node3D,stats:Dictionary,packet:Dictionary,on_hit:=Calla
 
 func finish_weapon_contact(mark:Node3D,health:float)->void:
  if not is_instance_valid(mark) or mark.is_queued_for_deletion():return
+ var previous:float=mark.get_meta("hp")
  mark.set_meta("hp",health)
+ if mark is Wildlife:
+  if previous<=0.:return
+  if health<=0.:
+   var id:=str(mark.get_meta("wildlife_id"))
+   var harvested:Array=get_tree().get_meta("harvest",[])
+   var parts:=PackedStringArray()
+   if not id in harvested:
+    harvested.append(id)
+    get_tree().set_meta("harvest",harvested)
+    for item in mark.data.drops:
+     var count:int=mark.data.drops[item]
+     bag[item]=bag.get(item,0)+count
+     parts.append(("%s × %d")%["Мясо" if item=="meat" else "Кость",count])
+    earn(mark.data.xp)
+    hunt_notice="Добыча: "+", ".join(parts)
+    hunt_notice_until=Time.get_ticks_msec()+3600
+    save_session()
+   enemies.erase(mark)
+   mark.queue_free()
+   if target==mark:
+    target=null
+    chase=false
+  elif health<previous:mark.alarm_from_hit()
+  return
+ if health<previous and mark.has_meta("animal_character"):mark.set_meta("animal_alarm_until",sword_clock+3.)
  if mark.get_meta("hp")<=0:
   if story.repulse(mark):
    chase=false
@@ -1028,7 +1077,7 @@ func conversation_target()->String:
  for o in loot:
   if is_instance_valid(o) and o.visible and hero.position.distance_to(o.position)<2.4:return ""
  for mob in enemies:
-  if is_instance_valid(mob) and mob.visible and hero.position.distance_to(mob.position)<2.8:return ""
+  if is_instance_valid(mob) and not mob is Wildlife and mob.visible and hero.position.distance_to(mob.position)<2.8:return ""
  return villagers.nearest()
 
 func conversation_prompt()->String:
@@ -1199,7 +1248,13 @@ func _physics_process(dt):
   for light in terrain.get_children():
    if light is OmniLight3D:light.visible=terrain.sight(light.position)
  follow()
- for mob in enemies:
+ for mob in enemies.duplicate():
+  if not is_instance_valid(mob) or mob.is_queued_for_deletion():continue
+  if mob is Wildlife:
+   mob.hunt_tick(dt)
+   if mob.visible and mob==target and chase and not ranged_weapon.active() and hero.position.distance_to(mob.position)<ranged_weapon.reach():
+    cast_skill(0,not learned_skill(0))
+   continue
   if story.is_shadow(mob):
    if mob.visible and mob==target and chase and mob.position.distance_to(hero.position)<1.9:cast_skill(0,not learned_skill(0))
    continue
@@ -1211,15 +1266,33 @@ func _physics_process(dt):
    var moving=mob.name=="Гоблин2" and mob.position.distance_to(hero.position)>2.1
    mob.visible=terrain.sight(mob.position) if mine.floor_id>0 else mob.position.distance_to(hero.position)<32
    if mob.name.begins_with("Волк") and mob.visible:
-    var home=mob.get_meta("home")
-    var hunt=hero.position.distance_to(home)<9
-    var dest=hero.position if hunt else home
+    var home:Vector3=mob.get_meta("home")
+    var teammate_count:=0
+    var pack_alert:=false
+    for other in enemies:
+     if other==mob or not is_instance_valid(other) or not other.has_meta("animal_character") or other.position.distance_to(mob.position)>17.:continue
+     teammate_count+=1
+     var buddy:Dictionary=other.get_meta("animal_character")
+     if hero.position.distance_to(other.position)<3.+float(buddy.alertness)*9. or float(other.get_meta("animal_alarm_until",0.))>sword_clock:pack_alert=true
+    var mood:Dictionary=mob.get_meta("animal_character")
+    var alarm:=maxf(0.,float(mob.get_meta("animal_alarm_until",0.))-sword_clock)
+    var here:=Vector2(mob.position.x,mob.position.z)
+    var hunter:=Vector2(hero.position.x,hero.position.z)
+    var home_xz:=Vector2(home.x,home.z)
+    var escape_dir:=AnimalBrain.escape(self,here,hunter,home_xz,AnimalBrain.leash(mood)) if alarm>0. or mob.position.distance_to(hero.position)<2. else Vector2.RIGHT
+    var state:=AnimalBrain.decide(mood,mob.position.distance_to(hero.position),mob.position.distance_to(home),float(mob.get_meta("hp"))/float(mob.get_meta("max_hp")),alarm,teammate_count,pack_alert,animal_opponent_power(),escape_dir!=Vector2.ZERO)
+    var hunt:=state==AnimalBrain.State.HUNT
+    var flee:=state==AnimalBrain.State.FLEE
+    var defend:=state==AnimalBrain.State.DEFEND
+    var dest:Vector3=hero.position if hunt else (mob.position if defend else home)
+    if flee:dest=mob.position+Vector3(escape_dir.x,0.,escape_dir.y)*2.2
+    mob.set_meta("animal_attacking",hunt or defend)
     moving=mob.position.distance_to(dest)>(1.65 if hunt else .08) and clear_segment(Vector2(mob.position.x,mob.position.z),Vector2(dest.x,dest.z))
     if moving:
      mob.rotation.y=atan2(dest.x-mob.position.x,dest.z-mob.position.z)
-     mob.position=mob.position.move_toward(dest,dt*(3.8 if hunt else 1.3)*encounter_movement_factor(mob))
+     mob.position=mob.position.move_toward(dest,dt*(3.8 if hunt or flee else 1.3)*encounter_movement_factor(mob))
      mob.position.y=terrain.ground_y(mob.position.x,mob.position.z)
-    play(mob.get_meta("actor"),("gallop" if hunt else "walk") if moving else "idle")
+    play(mob.get_meta("actor"),("gallop" if hunt or flee else "walk") if moving else "idle")
    elif moving:
     var patrol=[Vector3(-108,0,-208),Vector3(-117,0,-211),Vector3(-123,0,-215),Vector3(-117,0,-211)]
     for i in patrol.size():patrol[i].y=terrain.ground_y(patrol[i].x,patrol[i].z)
@@ -1251,10 +1324,11 @@ func _physics_process(dt):
    if mob==target and chase and not ranged_weapon.active():
     cast_skill(0,not learned_skill(0))
     if not enemies.has(mob):continue
-   if is_instance_valid(mob) and mob.get_meta("timer")<=0:
+   if is_instance_valid(mob) and mob.get_meta("animal_attacking",true) and mob.get_meta("timer")<=0. and (not mob.has_meta("animal_character") or sword_line_open(mob)):
     take_hit(Battle.skills[2])
     mob.set_meta("timer",1.)
  hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else target_status_text(target)
+ if hud.text=="" and Time.get_ticks_msec()<hunt_notice_until:hud.text=hunt_notice
  if hud.text=="":hud.text=mine.prompt()
  if not crypt and hud.text=="":hud.text=conversation_prompt()
  if not crypt and hud.text=="":hud.text=east_cart.prompt(panel.key(4))
@@ -1304,6 +1378,9 @@ func target_status_text(mark:Node3D)->String:
  var title:=target_display_name(mark)
  if title.is_empty() or story.is_shadow(mark) or not mark.has_meta("hp"):return title
  return "%s · %d HP"%[title,mark.get_meta("hp")]
+
+func animal_opponent_power()->float:
+ return clampf(.43+(float(level)-1.)*.024+(max_hp()-100.)*.0015+(total_attr(0)-2)*.025-(1.-float(hp)/float(max_hp()))*.34,.12,.95)
 
 func encounter_movement_factor(mob:Node3D)->float:
  return minf(ranged_weapon.movement_factor(mob),water.movement_factor(mob))
