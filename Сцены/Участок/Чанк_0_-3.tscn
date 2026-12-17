@@ -758,3 +758,70 @@ scale = Vector3(0.9,0.9,0.9)
 position = Vector3(53.62,0,-227.4)
 rotation = Vector3(0,1.4000,0)
 scale = Vector3(0.9,0.9,0.9)
+
+[node name="EastGardenBed0" type="MeshInstance3D" parent="."]
+position = Vector3(70.7,0.044,-210.7)
+mesh = SubResource("SouthBed")
+[node name="EastGardenCrop00" parent="." instance=ExtResource("new_bush")]
+position = Vector3(69.19,0,-210.75)
+rotation = Vector3(0,0.000,0)
+scale = Vector3(0.800,0.800,0.800)
+[node name="EastGardenCrop01" parent="." instance=ExtResource("new_bush")]
+position = Vector3(70.21,0,-210.65)
+rotation = Vector3(0,0.720,0)
+scale = Vector3(0.878,0.878,0.878)
+[node name="EastGardenCrop02" parent="." instance=ExtResource("new_bush")]
+position = Vector3(71.24,0,-210.73)
+rotation = Vector3(0,1.440,0)
+scale = Vector3(0.956,0.956,0.956)
+[node name="EastGardenCrop03" parent="." instance=ExtResource("new_bush")]
+position = Vector3(72.23,0,-210.66)
+rotation = Vector3(0,2.160,0)
+scale = Vector3(0.852,0.852,0.852)
+[node name="EastGardenBed1" type="MeshInstance3D" parent="."]
+position = Vector3(70.7,0.044,-209.18)
+mesh = SubResource("SouthBed")
+[node name="EastGardenCrop10" parent="." instance=ExtResource("new_bush")]
+position = Vector3(69.19,0,-209.13)
+rotation = Vector3(0,0.430,0)
+scale = Vector3(0.852,0.852,0.852)
+[node name="EastGardenCrop11" parent="." instance=ExtResource("new_bush")]
+position = Vector3(70.21,0,-209.21)
+rotation = Vector3(0,1.150,0)
+scale = Vector3(0.930,0.930,0.930)
+[node name="EastGardenCrop12" parent="." instance=ExtResource("new_bush")]
+position = Vector3(71.24,0,-209.14)
+rotation = Vector3(0,1.870,0)
+scale = Vector3(0.826,0.826,0.826)
+[node name="EastGardenCrop13" parent="." instance=ExtResource("new_bush")]
+position = Vector3(72.23,0,-209.23)
+rotation = Vector3(0,2.590,0)
+scale = Vector3(0.904,0.904,0.904)
+[node name="EastGardenBed2" type="MeshInstance3D" parent="."]
+position = Vector3(70.7,0.044,-207.66)
+mesh = SubResource("SouthBed")
+[node name="EastGardenCrop20" parent="." instance=ExtResource("new_bush")]
+position = Vector3(69.19,0,-207.69)
+rotation = Vector3(0,0.860,0)
+scale = Vector3(0.904,0.904,0.904)
+[node name="EastGardenCrop21" parent="." instance=ExtResource("new_bush")]
+position = Vector3(70.21,0,-207.62)
+rotation = Vector3(0,1.580,0)
+scale = Vector3(0.800,0.800,0.800)
+[node name="EastGardenCrop22" parent="." instance=ExtResource("new_bush")]
+position = Vector3(71.24,0,-207.71)
+rotation = Vector3(0,2.300,0)
+scale = Vector3(0.878,0.878,0.878)
+[node name="EastGardenCrop23" parent="." instance=ExtResource("new_bush")]
+position = Vector3(72.23,0,-207.61)
+rotation = Vector3(0,3.020,0)
+scale = Vector3(0.956,0.956,0.956)
+[node name="EastGardenCrate" parent="." instance=ExtResource("box")]
+position = Vector3(73.77,0,-211.8)
+rotation = Vector3(0,-0.15,0)
+scale = Vector3(0.94,0.94,0.94)
+metadata/foot = Vector2(0.64,0.64)
+[node name="EastGardenBucket" parent="." instance=ExtResource("bucket")]
+position = Vector3(74.04,0,-210.91)
+scale = Vector3(0.90,0.90,0.90)
+metadata/foot = Vector2(0.40,0.40)
