@@ -60,17 +60,19 @@ func apply_attributes(delta:Array)->bool:
  points-=spent
  save_session()
  return true
+func craft_cost(id:String)->Dictionary:
+ if Profiles.WEAPON_RECIPES.has(id):return Profiles.WEAPON_RECIPES[id]
+ var i:=Wardrobe.IDS.find(id)
+ return Wardrobe.COST[i] if i>=0 else {}
 func can_craft(id:String)->bool:
- var i=Wardrobe.IDS.find(id)
- if i<0:return false
- for resource in Wardrobe.COST[i]:
-  if bag.get(resource,0)<Wardrobe.COST[i][resource]:return false
- return true
+ var cost:=craft_cost(id)
+ return not cost.is_empty() and cost.keys().all(func(resource):return bag.get(resource,0)>=cost[resource])
 func craft_item(id:String)->bool:
  if not can_craft(id):return false
- for resource in Wardrobe.COST[Wardrobe.IDS.find(id)]:
-  bag[resource]-=Wardrobe.COST[Wardrobe.IDS.find(id)][resource]
+ var cost:=craft_cost(id)
+ for resource in cost:bag[resource]-=cost[resource]
  bag[id]=bag.get(id,0)+1
+ if Profiles.WEAPON_RECIPES.has(id):save_session()
  return true
 func equip_item(id:String)->bool:
  var i=Wardrobe.IDS.find(id)
@@ -208,6 +210,7 @@ func learn_skill(id:int,with_book:=false)->bool:
  return true
 func skill_damage(id:int,extra:Array=[])->float:
  if id not in [0,1]:return 0.
+ if id==0 and ranged_weapon.active():return Battle.strike(attack_stats(id,extra),{"hp":100000.},{"physical":ranged_weapon.KINDS[weapon_id].base},{"sure":true},0.,1.)
  return Battle.strike(attack_stats(id,extra),{"hp":100000.},Battle.skills[id],{"sure":true},0.,1.)
 func attack_stats(id:int,extra:Array=[])->Dictionary:
  var item:Dictionary=Profiles.WEAPONS.get(weapon_id,{})
@@ -343,6 +346,7 @@ var gate
 var gate_body
 var gate_rect
 var weapon:Node3D
+var ranged_weapon=preload("res://Код/ДальнееОружие.gd").new()
 var grip:BoneAttachment3D
 var weapon_id=""
 var panel
@@ -397,8 +401,14 @@ func populate(node,zone):
   if not crypt and (id in ["ROCK01","ROCK02","ROCK03"] or (id.begins_with("PLANT") and str(id.substr(5)).to_int() in range(5,13))):
    harvesting=true
    o.set_meta("resource_id","ore" if id.begins_with("ROCK") else "fiber")
+  if not crypt and id in ["WorkshopWood","StreetWood"]:
+   harvesting=true
+   o.set_meta("resource_id","wood")
+   o.set_meta("resource_count",2)
+   o.set_meta("keep_after_harvest",true)
   if harvesting:
-   if id in get_tree().get_meta("harvest",[]):o.hide()
+   if id in get_tree().get_meta("harvest",[]):
+    if not o.get_meta("keep_after_harvest",false):o.hide()
    else:loot.append(o)
   if id.begins_with("Огонь") or id.begins_with("P08"):
    var light=OmniLight3D.new()
@@ -447,6 +457,7 @@ func dress(body,k):
  grip=BoneAttachment3D.new()
  sk.add_child(grip)
  grip.bone_name="hand_r"
+ ranged_weapon.prepare(self,sk)
  weapon=Node3D.new()
  grip.add_child(weapon)
  var p=model.find_children("*","AnimationPlayer",true,false)[0]
@@ -462,9 +473,10 @@ func set_weapon(id:String)->bool:
  weapon.visible=not id.is_empty()
  if weapon.visible:
   var data:Dictionary=Profiles.WEAPONS[id]
+  grip.bone_name=data.get("hand","hand_r")
   var model=load("res://Ресурсы игры/"+data.path).instantiate()
   weapon.add_child(model)
-  model.rotation.x=-PI/2
+  model.rotation=data.get("angles",Vector3(-PI/2,0,0))
   model.scale=Vector3.ONE*data.scale
   # The atlas excludes the held item, just as it excludes the avatar.
   for mesh in model.find_children("*","MeshInstance3D",true,false):mesh.layers=2
@@ -665,6 +677,9 @@ func cast_skill(id:int,basic:bool=false):
   for candidate in enemies:
    if not candidate.visible:continue
    if not target or hero.position.distance_to(candidate.position)<hero.position.distance_to(target.position):target=candidate
+ if id==0 and ranged_weapon.active():
+  if basic:ranged_weapon.start(target)
+  return
  if not target or not target.visible or hero.position.distance_to(target.position)>skill_range(id):return
  attack_time=.52
  hero.rotation.y=atan2(target.position.x-hero.position.x,target.position.z-hero.position.z)
@@ -687,25 +702,34 @@ func cast_skill(id:int,basic:bool=false):
     counter_ready=0.
     shield_sword_cd=9.
  else:Battle.strike(attack_stats(id),victim,Battle.skills[id])
- target.set_meta("hp",victim.hp)
- if target.get_meta("hp")<=0:
-  if story.repulse(target):
+ finish_weapon_contact(target,victim.hp)
+
+func weapon_contact(mark:Node3D,stats:Dictionary,packet:Dictionary)->float:
+ var victim={"hp":mark.get_meta("hp"),"physical":mark.get_meta("armor",0.),"fire":mark.get_meta("fire_resist",0.)}
+ var dealt:float=Battle.strike(stats,victim,packet)
+ finish_weapon_contact(mark,victim.hp)
+ return dealt
+
+func finish_weapon_contact(mark:Node3D,health:float)->void:
+ mark.set_meta("hp",health)
+ if mark.get_meta("hp")<=0:
+  if story.repulse(mark):
    chase=false
-   target=null
+   if target==mark:target=null
    return
-  var barn=story.resolve_barn_member(target)
-  if barn and not story.barn_member_defeated(target):return
-  var boss=target.name=="Босс"
-  if not barn:earn(160 if boss else (24 if target.name.begins_with("Волк") else 36))
+  var barn=story.resolve_barn_member(mark)
+  if barn and not story.barn_member_defeated(mark):return
+  var boss=mark.name=="Босс"
+  if not barn:earn(160 if boss else (24 if mark.name.begins_with("Волк") else 36))
   if boss and crypt:
    var gained_read=award_book(SKILL_BOOK,"crypt_boss")
    var gained_path=award_book(PATH_BOOK,"crypt_boss_path")
    if gained_read or gained_path:
     if gained_read and gained_path:book_notice="Получены: Книга навыка и Книга пути"
     save_session()
-  enemies.erase(target)
-  target.queue_free()
-  target=null
+  enemies.erase(mark)
+  mark.queue_free()
+  if target==mark:target=null
 
 
 func request_dash(point:Vector3)->bool:
@@ -767,13 +791,17 @@ func collect():
    var list=get_tree().get_meta("harvest",[])
    list.append(str(o.name))
    get_tree().set_meta("harvest",list)
-   o.hide()
+   if not o.get_meta("keep_after_harvest",false):o.hide()
    loot.erase(o)
    var item=o.get_meta("resource_id",{"Кость":"bone","Руда":"ore","Хлеб":"bread","Мясо":"meat","Сундук":"mana"}.get(str(o.name),"herb"))
-   bag[item]=bag.get(item,0)+1
+   bag[item]=bag.get(item,0)+int(o.get_meta("resource_count",1))
+   if item=="wood":save_session()
    if str(o.name)=="Сундук" and award_book(PATH_BOOK,"first_chest"):save_session()
    return true
  return false
+func _process(_dt):
+ if ranged_weapon.world!=null:ranged_weapon.present()
+
 func _physics_process(dt):
  attack_time-=dt
  if not crypt and panel and (panel.mode=="" or panel.mode=="npc"):villagers.update(dt)
@@ -781,6 +809,7 @@ func _physics_process(dt):
   hero.velocity.x=0.
   hero.velocity.z=0.
   return
+ ranged_weapon.tick(dt)
  hunger=minf(100,hunger+dt*.02)
  cd=maxf(0.,cd-dt)
  guard_time=maxf(0.,guard_time-dt)
@@ -798,7 +827,7 @@ func _physics_process(dt):
   command_goal=Vector3.INF
  elif chase and is_instance_valid(target):
   pursuit-=dt
-  if pursuit<=0 and hero.position.distance_to(target.position)>1.9:
+  if pursuit<=0 and hero.position.distance_to(target.position)>ranged_weapon.reach():
    pursuit=.3
    route(target.position)
  while path.size():
@@ -812,9 +841,11 @@ func _physics_process(dt):
  var lim=2499.6
  if abs(hero.position.x+d.normalized().x*.3)>lim:d.x=0
  if abs(hero.position.z+d.normalized().z*.3)>lim:d.z=0
- if chase and target and hero.position.distance_to(target.position)<1.9:
-  d=Vector3.ZERO
-  path.clear()
+ if chase and is_instance_valid(target) and hero.position.distance_to(target.position)<ranged_weapon.reach():
+  if not ranged_weapon.active() or ranged_weapon.allowed(target,ranged_weapon.reach()):
+   d=Vector3.ZERO
+   path.clear()
+   if ranged_weapon.active():cast_skill(0,true)
  var sprint=Input.is_physical_key_pressed(KEY_SHIFT)
  fatigue=clampf(fatigue+dt*(3 if sprint and d.length()>0 else -2),0,100)
  var speed=18. if dash_time>0. and not manual else walking_speed()+(3. if sprint and fatigue<100 else 0.)
@@ -870,6 +901,7 @@ func _physics_process(dt):
    if mob.visible and mob==target and chase and mob.position.distance_to(hero.position)<1.9:cast_skill(0,not learned_skill(0))
    continue
   if mob.has_meta("actor"):
+   var start_pos:Vector3=mob.position
    var moving=mob.name=="Гоблин2" and mob.position.distance_to(hero.position)>2.1
    mob.visible=mob.position.distance_to(hero.position)<32
    if mob.name.begins_with("Волк") and mob.visible:
@@ -879,7 +911,7 @@ func _physics_process(dt):
     moving=mob.position.distance_to(dest)>(1.65 if hunt else .08) and clear_segment(Vector2(mob.position.x,mob.position.z),Vector2(dest.x,dest.z))
     if moving:
      mob.rotation.y=atan2(dest.x-mob.position.x,dest.z-mob.position.z)
-     mob.position=mob.position.move_toward(dest,dt*(3.8 if hunt else 1.3))
+     mob.position=mob.position.move_toward(dest,dt*(3.8 if hunt else 1.3)*ranged_weapon.movement_factor(mob))
      mob.position.y=terrain.ground_y(mob.position.x,mob.position.z)
     play(mob.get_meta("actor"),("gallop" if hunt else "walk") if moving else "idle")
    elif moving:
@@ -890,8 +922,9 @@ func _physics_process(dt):
     if delta.length()<.1:mob.set_meta("step",(step+1)%4)
     else:
      mob.rotation.y=atan2(delta.x,delta.z)
-     mob.position=mob.position.move_toward(patrol[step],1.2*dt)
+     mob.position=mob.position.move_toward(patrol[step],1.2*dt*ranged_weapon.movement_factor(mob))
    if not mob.name.begins_with("Волк"):play(mob.get_meta("actor"),"walk" if moving else "idle")
+   mob.set_meta("ranged_moving",Vector2(mob.position.x-start_pos.x,mob.position.z-start_pos.z).length_squared()>.000001)
   if mob.name=="Босс" and mob.visible and mob.position.distance_to(hero.position)<8:
    if mob.get_meta("timer")<=0:
     mob.set_meta("dash",hero.position)
@@ -909,7 +942,7 @@ func _physics_process(dt):
        take_hit({"physical":19.})
   mob.set_meta("timer",mob.get_meta("timer")-dt)
   if mob.visible and mob.position.distance_to(hero.position)<2.1:
-   if mob==target and chase:
+   if mob==target and chase and not ranged_weapon.active():
     cast_skill(0,not learned_skill(0))
     if not enemies.has(mob):continue
    if is_instance_valid(mob) and mob.get_meta("timer")<=0:
@@ -922,7 +955,8 @@ func _physics_process(dt):
   var safe=hero.position.length()<=45 or hero.position.distance_to(Vector3(43,0,-185))<27
   hud.text=("Защищённая зона" if safe else "За пределами защиты")
  for o in loot:
-  if o.visible and hero.position.distance_to(o.position)<2.4:hud.text="E · Собрать"
+  if o.visible and hero.position.distance_to(o.position)<2.4:
+   hud.text="%s · Взять деревянные заготовки"%panel.key(4) if o.get_meta("resource_id","")=="wood" else "%s · Собрать"%panel.key(4)
  if crypt:
   for key in ["Печать1","Печать2"]:
    if hero.position.distance_to(terrain.get_node("Склеп/"+key).position)<2.5:hud.text="Печать открыта" if seals.has(key) else "E · Активировать печать"

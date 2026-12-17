@@ -16,7 +16,13 @@ const COOLDOWN=[.65,.85,0.,10.,6.,12.]
 const RANGE=[2.3,10.,0.,0.,5.,0.]
 const COST=[1,1,1,1,1,1]
 const START_WEAPONS=["sword","staff","blade"]
+const WEAPON_RECIPES={
+ "bow":{"wood":2,"fiber":1},
+ "spear":{"wood":1,"ore":1}
+}
 const WEAPONS={
+ "bow":{"name":"Охотничий лук","path":"Дальнее оружие/Bow_Wooden.glb","physical":5.,"fire":0.,"crit":.025,"scale":.25,"hand":"hand_l","angles":Vector3(0,0,0)},
+ "spear":{"name":"Дорожное копьё","path":"Дальнее оружие/Spear.glb","physical":7.,"fire":0.,"crit":0.,"scale":.205,"hand":"hand_r","angles":Vector3(-PI/2,0,0)},
  "sword":{"name":"Бронзовый меч","path":"Долина/Sword_Bronze.gltf","physical":6.,"fire":0.,"crit":0.,"scale":1.},
  "staff":{"name":"Дорожный посох","path":"KayKit Оружие/staff.gltf","physical":3.,"fire":4.,"crit":0.,"scale":.58},
  "blade":{"name":"Лёгкий клинок","path":"KayKit Оружие/sword_1handed.gltf","physical":5.,"fire":0.,"crit":.015,"scale":.56},

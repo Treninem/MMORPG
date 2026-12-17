@@ -46,6 +46,7 @@ func _ready():
   items[id]=[weapon_data.name,weapon_data.path]
  items["book_path"]=["Книга пути",""]
  items["book_skill"]=["Книга навыка",""]
+ items["wood"]=["Деревянные заготовки","nature/log_stack.glb"]
  items["fiber"]=["Растительное волокно","Долина/Flower_3_Group.gltf"]
  var sex=get_tree().get_meta("model","Male")
  for i in Wardrobe.IDS.size():
@@ -445,7 +446,7 @@ func inventory_preview(p,id,x,y,w,h):
  var svg='<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg"><path d="M12 12 49 9 54 15 53 53 18 58 11 52Z" fill="#c4a26a" stroke="#382b27" stroke-width="3"/><path d="M13 13 48 10 51 46 16 52Z" fill="'+color+'" stroke="#b48e5a" stroke-width="3"/><path d="M27 27 33 19 39 27 33 39Z" fill="#e1bf7b"/><path d="M18 53 51 49" stroke="#f4e3b6" stroke-width="3"/></svg>'
  if img.load_svg_from_string(svg)==OK:icon.texture=ImageTexture.create_from_image(img)
 func inventory_kind(id):
- return 1 if id in Profiles.WEAPONS or id in Wardrobe.IDS else 3 if id in ["ore","herb","bone","fiber","book_path","book_skill"] else 2
+ return 1 if id in Profiles.WEAPONS or id in Wardrobe.IDS else 3 if id in ["ore","herb","bone","fiber","wood","book_path","book_skill"] else 2
 func move_bag_page(step:int):
  bag_page+=step
  inventory()
@@ -525,24 +526,34 @@ func inspect_item(id):
  bag_label(info,detail,86,42,420,26,17)
  if not comparison.is_empty():bag_label(info,comparison,86,67,420,24,16).add_theme_color_override("font_color",Color("cfbd98"))
  bag_btn(info,"×",667,6,30,30,info.queue_free,17)
- if id not in ["ore","bone","fiber"]:
+ if id not in ["ore","bone","fiber","wood"]:
   var equipped=id==world.weapon_id or id in world.equipment.values()
   bag_btn(info,("Снять" if equipped else "Надеть") if id in Profiles.WEAPONS or id in Wardrobe.IDS else "Дерево навыков" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
 
 var craft_recipe_index:=0
+func craft_catalog()->Array:
+ return Wardrobe.IDS+Profiles.WEAPON_RECIPES.keys()
 func crafting():
  open_page("I","",310,155,1300,770)
  window.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("586582"),0))
  bag_head(bag_label(window,"Создание предметов",42,20,1050,54,38))
  bag_label(window,"Снаряжение",44,75,520,36,22)
- craft_recipe_index=clampi(craft_recipe_index,0,Wardrobe.IDS.size()-1)
+ var catalog:=craft_catalog()
+ craft_recipe_index=clampi(craft_recipe_index,0,catalog.size()-1)
+ var weapon_group:=craft_recipe_index>=Wardrobe.IDS.size()
+ var start:=Wardrobe.IDS.size() if weapon_group else 0
+ var end:=catalog.size() if weapon_group else Wardrobe.IDS.size()
+ for i in 2:
+  var tab=bag_btn(window,["Доспехи","Оружие"][i],715+i*230,76,210,39,select_craft_recipe.bind(Wardrobe.IDS.size() if i else 0),19)
+  tab.toggle_mode=true
+  tab.set_pressed_no_signal(i==int(weapon_group))
  var left=panel_at(window,43,123,500,532)
  left.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("596480"),0))
  bag_head(bag_label(left,"Рецепты",18,11,460,43,30))
- for i in Wardrobe.IDS.size():
-  var id:String=Wardrobe.IDS[i]
+ for i in range(start,end):
+  var id:String=catalog[i]
   var available:bool=world.can_craft(id)
-  var row=bag_btn(left,"",16,62+i*91,468,81,select_craft_recipe.bind(i))
+  var row=bag_btn(left,"",16,62+(i-start)*91,468,81,select_craft_recipe.bind(i))
   row.name="Recipe_%d"%i
   row.add_theme_stylebox_override("normal",MenuMetal.button(468,81,"pressed" if i==craft_recipe_index else "normal"))
   row.tooltip_text=items[id][0]
@@ -556,7 +567,7 @@ func crafting():
    marker.color=gold
    marker.mouse_filter=MOUSE_FILTER_IGNORE
  var index:=craft_recipe_index
- var id:String=Wardrobe.IDS[index]
+ var id:String=catalog[index]
  var ready:bool=world.can_craft(id)
  var right=panel_at(window,563,123,694,610)
  right.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("596480"),0))
@@ -565,19 +576,21 @@ func crafting():
  preview_box.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("64543d"),0))
  inventory_preview(preview_box,id,18,13,160,160)
  bag_label(right,"Основной эффект",249,110,396,32,20).add_theme_color_override("font_color",gold)
- bag_head(bag_label(right,"Броня +%.0f"%Wardrobe.ARMOR[index],249,146,396,51,32))
+ var effect:="Физический урон +%.0f"%Profiles.WEAPONS[id].physical if weapon_group else "Броня +%.0f"%Wardrobe.ARMOR[index]
+ bag_head(bag_label(right,effect,249,146,396,51,30))
  bag_head(bag_label(right,"Материалы",24,287,625,46,29))
  bag_center(right,"Есть",440,331,92,28,18).add_theme_color_override("font_color",gold)
  bag_center(right,"Нужно",541,331,115,28,18).add_theme_color_override("font_color",gold)
  var shown:=0
- for resource in ["fiber","ore"]:
-  var need:int=Wardrobe.COST[index].get(resource,0)
+ var cost:Dictionary=world.craft_cost(id)
+ for resource in ["wood","fiber","ore"]:
+  var need:int=cost.get(resource,0)
   if need<=0:continue
   var have:int=world.bag.get(resource,0)
   var material=panel_at(right,24,367+shown*54,645,47)
   material.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("596480"),0))
   inventory_preview(material,resource,9,6,36,36)
-  bag_label(material,"Волокно" if resource=="fiber" else "Руда",60,7,320,31,20)
+  bag_label(material,{"wood":"Заготовки","fiber":"Волокно","ore":"Руда"}[resource],60,7,320,31,20)
   bag_center(material,str(have),416,7,92,31,22).add_theme_color_override("font_color",Color("f5c2ac") if have<need else pale)
   bag_center(material,str(need),517,7,115,31,22)
   shown+=1
