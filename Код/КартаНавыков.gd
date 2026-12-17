@@ -32,6 +32,10 @@ const LIGHT_TINT=Color(1.,.66,.25)
 static var halo_strip: ImageTexture
 static var halo_rim: ImageTexture
 static var halo_spark: ImageTexture
+static var tree_mist: ImageTexture
+var fog_layer: Control
+var fog_dissolve_id: int=-1
+const FOG_TINT=Color("040508")
 var light_layer: Control
 var pulse_light: Control
 var light_edges: Array[PackedVector2Array]=[]
@@ -50,6 +54,12 @@ var draft_labels_loaded: bool=false
 func _ready():
  mouse_filter=MOUSE_FILTER_STOP
  _build_light_textures()
+ _build_tree_mist()
+ fog_layer=Control.new()
+ fog_layer.mouse_filter=MOUSE_FILTER_IGNORE
+ fog_layer.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+ fog_layer.draw.connect(_draw_dispersing_mist)
+ add_child(fog_layer)
  var additive:=CanvasItemMaterial.new()
  additive.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
  light_layer=_light_canvas(additive,_draw_static_light)
@@ -71,6 +81,7 @@ func glow_new_skill(id:int):
  if not is_visible_in_tree() or not Branches.NODE.has(id):return
  if pulse_tween!=null:pulse_tween.kill()
  pulse_id=id
+ fog_dissolve_id=id if Branches.NODE[id][4]>=3 else -1
  pulse_progress=0.
  pulse_edges.clear()
  queue_redraw()
@@ -86,6 +97,8 @@ func _on_glow_visibility():
 
 func _clear_glow():
  pulse_id=-1
+ fog_dissolve_id=-1
+ fog_layer.queue_redraw()
  pulse_edges.clear()
  pulse_layer.queue_redraw()
  pulse_light.queue_redraw()
@@ -93,6 +106,7 @@ func _clear_glow():
 
 func _advance_glow(value:float):
  pulse_progress=value
+ if fog_dissolve_id>=0:fog_layer.queue_redraw()
  pulse_layer.queue_redraw()
  pulse_light.queue_redraw()
 
@@ -134,6 +148,53 @@ func _build_light_textures():
    spark.set_pixel(x,y,Color(1.,1.,1.,value))
  halo_rim=ImageTexture.create_from_image(rim)
  halo_spark=ImageTexture.create_from_image(spark)
+
+func _build_tree_mist():
+ if tree_mist!=null:return
+ var noise:=FastNoiseLite.new()
+ noise.seed=1719
+ noise.frequency=.051
+ var img:=Image.create_empty(96,64,false,Image.FORMAT_RGBA8)
+ for y in 64:
+  for x in 96:
+   var p:=Vector2((x-47.5)/47.5,(y-31.5)/31.5)
+   var shape:=p.length()
+   var fade:=1.-smoothstep(.10,.99,shape)
+   var grain:=.93+noise.get_noise_2d(float(x),float(y))*.53
+   img.set_pixel(x,y,Color(1.,1.,1.,clampf(fade*grain,0.,1.)))
+ tree_mist=ImageTexture.create_from_image(img)
+
+func _tree_fog_strength(id:int,learned:bool)->float:
+ var depth:int=Branches.NODE[id][4]
+ if learned or depth<3:return 0.
+ # Reachable nodes retain a trace, so the final release remains visible on purchase.
+ if available_node(id):return .21
+ return lerpf(.54,.72,clampf(float(depth-3)/7.,0.,1.))
+
+func _fog_paint(canvas:CanvasItem,p:Vector2,r:float,strength:float,phase:float=0.):
+ var reach:=Vector2(r*2.35+15.*zoom,r*1.78+10.*zoom)*(1.+phase*.28)
+ canvas.draw_texture_rect(tree_mist,Rect2(p-reach,reach*2.),false,Color(FOG_TINT,strength))
+
+func _draw_far_mist():
+ # Draw on the stone before graph geometry so connections, locks and names stay legible.
+ for id:int in Branches.NODE:
+  if Branches.NODE[id][4]<3:continue
+  var p:=pos(id)
+  if not is_in_view(p):continue
+  var strength:=_tree_fog_strength(id,world.learned_skill(id))
+  if strength<=0.:continue
+  _fog_paint(self,p,radius(id),strength*(.63 if zoom<=.35 else 1.))
+
+func _draw_dispersing_mist():
+ if fog_dissolve_id<0 or not is_in_view(pos(fog_dissolve_id)):return
+ var progress:=smoothstep(.04,.91,pulse_progress)
+ var center:=pos(fog_dissolve_id)
+ var r:=radius(fog_dissolve_id)
+ var drift:Vector2=Vector2(.94,-.35)*(r+14.*zoom)*progress
+ var opacity:=(1.-progress)*(.55 if zoom<=.35 else 1.)
+ # Part away in two thin wisps. The layer is below the golden light and above the stone.
+ _fog_paint(fog_layer,center-drift,r*.86,.20*opacity,progress)
+ _fog_paint(fog_layer,center+drift,r*.82,.18*opacity,progress)
 
 func _ribbon(canvas:CanvasItem,points:PackedVector2Array,strength:float):
  if points.size()<2:return
@@ -505,6 +566,7 @@ func draw_art_origin(c:Vector2)->bool:
 func _draw():
  if not is_instance_valid(world):return
  frame_art()
+ _draw_far_mist()
  pulse_edges.clear()
  light_edges.clear()
  light_nodes.clear()
@@ -517,6 +579,7 @@ func _draw():
    if drawn.has(edge):continue
    drawn[edge]=true
    line_between(other,id)
+ if fog_dissolve_id>=0:fog_layer.queue_redraw()
  if pulse_id>=0:
   pulse_layer.queue_redraw()
   pulse_light.queue_redraw()
@@ -724,7 +787,11 @@ func node_art(id:int):
  # The overview draws the actual miniature, not a dot of the branch colour.
  # The card and close zoom keep the exact same art at a readable scale.
  var portrait_radius=r*(.83 if big else .88)
- node_portrait(p,portrait_radius,id,1. if learned else .94 if open else .78,theme)
+ var fog:=_tree_fog_strength(id,learned)
+ # Mild silhouette separation only; don't cover art, locks or any card details.
+ var portrait_tone:=1. if learned else .94 if open else .78
+ portrait_tone*=1.-fog*(.31 if id!=hovered and id!=selected else .23)
+ node_portrait(p,portrait_radius,id,portrait_tone,theme)
  if open and zoom>.62:
   draw_arc(p,r+2.6*zoom,-2.16,-.98,12,Color("eed4a7"),1.65*zoom,true)
  if Branches.HYBRIDS.has(id) and zoom>=.80:
