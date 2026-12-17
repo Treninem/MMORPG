@@ -3,6 +3,7 @@ extends RefCounted
 # IDs are old graph nodes, not new coordinates. Mechanics retain the draft promise.
 # [direct prerequisite, minimum hero level, effect key, amount, card title]
 const NODE={
+ 86:[55,8,"water_refund",1.,"Прилив · 01"],
  15:[13,4,"spell_range",.15,"Дальний знак · 01"],
  58:[43,4,"spell_saving",.01,"Экономия чар · 01"],
  87:[58,5,"mana_reserve",3.,"Резерв арканиста · 01"],
@@ -51,6 +52,7 @@ const NODE={
  132:[94,16,"guard_time",.15,"Долгая стойка · 05"]
 }
 const CAPS={
+ "water_refund":5.,
  "spell_range":1.5,"spell_saving":.15,"mana_reserve":30.,
  "armor":12.,"guard_time":1.5,"guard_cooldown":2.,"sword_crit":.08,"sword_damage":10.,
  "self_ward":4.,"self_heal":8.,"bow_damage":10.,
@@ -61,6 +63,7 @@ const CAPS={
  "sword_repeat":8.,"sword_opening":8.,"sword_dash_reach":.8
 }
 const DESCRIPTION={
+ "water_refund":"Попадание водой: +1 мана.\nОткат возврата: 6 с.\nПромах не засчитывается.",
  "spell_range":"+0,15 м к дальности направленного заклинания. Не меняет ближний бой.",
  "spell_saving":"−1% к расходу маны на заклинания. Общий предел 15%; платное умение стоит не меньше 1 маны.",
  "mana_reserve":"+3 к максимальной мане.",

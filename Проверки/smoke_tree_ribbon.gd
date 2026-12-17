@@ -115,7 +115,7 @@ func run():
  # Resume natural live behavior for purchases and show that the limit remains unmodified.
  await buy(55)
  await card(86)
- ok(w.tree_route().has(55) and not w.Branches.is_live(86) and not w.can_learn(86) and w.Branches.LIVE_COUNT==100,"узел 55 законен, 86 закрыт, счётчик прежний")
+ ok(w.tree_route().has(55) and not w.learned_skill(86),"узел 55 законен, Прилив не изучается автоматически")
  await snap("04-86-closed")
  await click(w.panel,"Обзор")
  await process_frame

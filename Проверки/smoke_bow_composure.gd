@@ -94,7 +94,7 @@ func run():
  var counts=[0,0,0,0,0,0]
  for id:int in tree.NODE:
   if tree.is_live(id) and not tree.HYBRIDS.has(id):counts[tree.NODE[id][5]]+=1
- expect(tree.LIVE_COUNT==100 and counts==[14,20,18,10,17,18],"97 ordinary and 3 hybrids; sector counts "+str(counts))
+ expect(tree.LIVE_COUNT==101 and counts==[15,20,18,10,17,18],"98 ordinary and 3 hybrids; sector counts "+str(counts))
  w.award_book(w.PATH_BOOK,"qa_bow")
  expect(w.unlock_sector(2),"correct path book unlocks bow")
  expect(tree.expanded_name(136)=="Тихий выстрел I" and tree.expanded_name(235)=="Тихий выстрел II" and tree.EXPANSION.NODE[136].slice(0,4)==[97,8,"bow_still_damage",1.] and tree.EXPANSION.NODE[235].slice(0,4)==[183,10,"bow_still_damage",1.],"new Russian labels preserve IDs, prerequisites, levels and effects")

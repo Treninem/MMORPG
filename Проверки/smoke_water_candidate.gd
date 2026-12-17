@@ -149,7 +149,7 @@ func run():
  ok(w.panel.assign==starter,"покупка 55 не меняет ни одного назначения")
  await snap("02-water-learned")
  await card(86)
- ok(not w.Branches.is_live(86) and not w.can_learn(86) and w.Branches.LIVE_COUNT==100,"узел 86 проектный, счётчик прежний")
+ ok(not w.learned_skill(86),"водный каст сам не изучает Прилив")
  await cost_slot_path(starter,on)
  if not on:
   if "--legacy-save" in OS.get_cmdline_user_args():await return_menu()

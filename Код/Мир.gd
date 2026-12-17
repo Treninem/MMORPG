@@ -884,9 +884,11 @@ func cast_skill(id:int,basic:bool=false):
  else:Battle.strike(attack_stats(id),victim,Battle.skills[id])
  finish_weapon_contact(target,victim.hp)
 
-func weapon_contact(mark:Node3D,stats:Dictionary,packet:Dictionary)->float:
+func weapon_contact(mark:Node3D,stats:Dictionary,packet:Dictionary,on_hit:=Callable())->float:
  var victim={"hp":mark.get_meta("hp"),"physical":mark.get_meta("armor",0.),"fire":mark.get_meta("fire_resist",0.)}
  var dealt:float=Battle.strike(stats,victim,packet)
+ # Before encounter completion can save/level-up; other attack callers keep the same path.
+ if dealt>0. and on_hit.is_valid():on_hit.call()
  finish_weapon_contact(mark,victim.hp)
  return dealt
 

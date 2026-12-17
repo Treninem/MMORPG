@@ -10,11 +10,13 @@ const BASE_DAMAGE:=9.
 const SLOW:=.2
 const SPAN:=1.5
 const RECOVERY:=2.75
+const REFUND_RECOVERY:=6.
 # Visual only. This node is never serialized or used to resolve damage.
 const IMPACT_SPAN:=.30
 var impact_mesh:TorusMesh
 var clock:=0.
 var ready_at:=0.
+var refund_ready_at:=0.
 func available(w)->bool:
  return w.tree_route().has(WATER_PATH)
 
@@ -37,12 +39,18 @@ func cast(w,mark:Node3D)->bool:
  w.hero.rotation.y=atan2(mark.position.x-w.hero.position.x,mark.position.z-w.hero.position.z)
  w.anim.play("Spell_Simple_Shoot",.1)
  var contact:Vector3=mark.global_position
- var dealt:float=w.weapon_contact(mark,{},{"water":BASE_DAMAGE})
+ var dealt:float=w.weapon_contact(mark,{},{"water":BASE_DAMAGE},refund_on_hit.bind(w))
  if dealt>0.:impact(w,contact)
  if dealt>0. and is_instance_valid(mark) and mark in w.enemies and not w.story.is_shadow(mark):
   if mark.name!="Босс" and not mark.get_meta("boss",false):
    mark.set_meta("water_slow_until",clock+SPAN)
  return true
+
+func refund_on_hit(w)->void:
+ var amount:float=w.branch_bonus("water_refund")
+ if amount<=0. or clock<refund_ready_at:return
+ w.mp=minf(w.max_mp(),w.mp+amount)
+ refund_ready_at=clock+REFUND_RECOVERY
 
 func impact(w:Node3D,point:Vector3)->void:
  if impact_mesh==null:
