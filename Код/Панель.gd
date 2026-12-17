@@ -15,6 +15,15 @@ var view
 var top
 var taking=false
 var previous_cell=Vector2i(9999,9999)
+var survey_pending:Dictionary={}
+var survey_last_queue:=Vector2i(9999,9999)
+var survey_idle_since:=0
+var survey_last_motion_position:=Vector2(INF,INF)
+var survey_not_before:=0
+var survey_post_draw:=Callable()
+const SURVEY_IDLE_MS:=220
+const SURVEY_SPACING_MS:=100
+const SURVEY_PENDING_LIMIT:=32
 var remembered={}
 var iconset=[]
 var window
@@ -265,13 +274,14 @@ func _process(_dt):
  var id:String=world.map_area_key()
  if not seen.has(id):seen[id]={}
  if not seen[id].has(pt):seen[id][pt]=true
- if not taking and previous_cell.distance_to(pt)>(1 if world.crypt else 4):survey(pt)
+ update_survey(pt,stamp)
  if pt!=last_map_cell or stamp>=next_map:
   last_map_cell=pt
   next_map=stamp+180
   mini.queue_redraw()
  if mode=="M" and map:map.queue_redraw()
 func close():
+ restore_world_view()
  if is_instance_valid(window):
   remove_child(window)
   window.queue_free()
@@ -302,6 +312,9 @@ func refresh_keys():
  for i in 6:slots[i].get_node("Key").text=key(i+5)
  for i in 9:counts[i].get_parent().get_node("Key").text=key(i+11)
 func _exit_tree():
+ if survey_post_draw.is_valid() and RenderingServer.frame_post_draw.is_connected(survey_post_draw):
+  RenderingServer.frame_post_draw.disconnect(survey_post_draw)
+ restore_world_view()
  Input.set_custom_mouse_cursor(null)
 func command(code):
  if mode=="options":return
@@ -782,9 +795,19 @@ var skill_counter
 var draft_catalog:Dictionary={}
 var book_counter
 var selected_sector=-1
+var tree_viewport:Viewport
+var tree_previous_disable_3d:=false
+func restore_world_view()->void:
+ if is_instance_valid(tree_viewport):tree_viewport.disable_3d=tree_previous_disable_3d
+ tree_viewport=null
+
 func tree():
  close()
  mode="Tab"
+ # The skill tree has a fully opaque RGB backdrop. Don't submit hidden terrain and shadows.
+ tree_viewport=get_viewport()
+ tree_previous_disable_3d=tree_viewport.disable_3d
+ tree_viewport.disable_3d=true
  window=put(self,Control.new(),0,0,1920,1080)
  skill_board=put(window,preload("res://Код/КартаНавыков.gd").new(),0,0,1920,1080)
  skill_board.world=world
@@ -1186,6 +1209,34 @@ func draw_map(o,small):
   for y in [9.,o.size.y-9.]:
    o.draw_circle(Vector2(x,y),2.2,Color("a79cac"),true,-1.,true)
 
+func update_survey(pt:Vector2i,stamp:int)->void:
+ if world.crypt:
+  if previous_cell.distance_to(pt)>1:survey(pt)
+  return
+ var hero_pos:=Vector2(world.hero.position.x,world.hero.position.z)
+ if not survey_last_motion_position.is_finite() or survey_last_motion_position.distance_squared_to(hero_pos)>.0004:
+  survey_idle_since=stamp
+  survey_last_motion_position=hero_pos
+ if survey_last_queue.distance_to(pt)>4:
+  survey_last_queue=pt
+  var xy:=Vector2i(floori(pt.x/4.)*4,floori(pt.y/4.)*4)
+  # Seen cells are recorded immediately. Photos are lower priority and wait for an idle player.
+  if not atlas.has(xy) or survey_pending.is_empty():
+   survey_pending[xy]=true
+   if survey_pending.size()>SURVEY_PENDING_LIMIT:survey_pending.erase(survey_pending.keys()[0])
+ if taking or stamp<survey_not_before:return
+ if mode!="M" and (mode!="" or stamp-survey_idle_since<SURVEY_IDLE_MS or world.hero.velocity.length_squared()>.08):return
+ var queued:=survey_pending.keys()
+ queued.reverse()
+ for xy in queued:
+  survey_pending.erase(xy)
+  if not world.terrain.active.has(world.terrain.index(Vector3(xy.x,0.,xy.y))):continue
+  # Capturing a newer overlapping square may already have covered older pending cells.
+  if atlas.has(xy) and xy!=queued[0]:continue
+  survey_not_before=stamp+SURVEY_SPACING_MS
+  survey(xy)
+  break
+
 func survey(pt):
  previous_cell=pt
  if world.crypt:
@@ -1193,14 +1244,27 @@ func survey(pt):
    for tile in world.terrain.tiles:
     if world.terrain.sight(Vector3(tile.x,0,tile.y)):remembered[tile]=true
   return
+ if taking:return
  taking=true
  for mob in world.enemies:
   for mesh in mob.find_children("*","MeshInstance3D",true,false):mesh.layers=2
  var base=Vector2i(floori(pt.x/4.)*4,floori(pt.y/4.)*4)
  top.position=Vector3(base.x,45,base.y)
  view.render_target_update_mode=SubViewport.UPDATE_ONCE
- await RenderingServer.frame_post_draw
- var texture=ImageTexture.create_from_image(view.get_texture().get_image())
+ survey_post_draw=finish_survey.bind(base)
+ RenderingServer.frame_post_draw.connect(survey_post_draw,CONNECT_ONE_SHOT)
+
+func finish_survey(base:Vector2i)->void:
+ survey_post_draw=Callable()
+ if mode!="M" and (mode!="" or world.hero.velocity.length_squared()>.08):
+  survey_pending[base]=true
+  taking=false
+  return
+ var photo:Image=view.get_texture().get_image()
+ if photo==null or photo.is_empty():
+  taking=false
+  return
+ var texture:=ImageTexture.create_from_image(photo)
  for x in range(-4,4):
   for y in range(-4,4):
    var d=Vector2i(x*4,y*4)

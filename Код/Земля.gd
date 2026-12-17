@@ -15,6 +15,15 @@ var sea=preload("res://Код/МорскойБерег.gd").new()
 var rivers=preload("res://Код/РечнаяЗона.gd").new()
 var tiles={}
 var last=Vector2i(999,999)
+const STREAM_AHEAD:=22.
+const STREAM_INTERVAL_US:=35000
+var stream_wanted:Dictionary={}
+var stream_pending:Array[Vector2i]=[]
+var stream_requests:Dictionary={}
+var stream_edge:=Vector2i(9,9)
+var stream_build_at:=0
+var height_cache:Dictionary={}
+var use_height_cache:=false
 var terrain_mat=ShaderMaterial.new()
 static var cached_road_svg=""
 static var cached_road_mask:ImageTexture
@@ -127,27 +136,96 @@ func chunk_in_exterior(key:Vector2i)->bool:
  return exterior_bounds().intersects(Rect2(Vector2(key)*chunk,Vector2.ONE*chunk))
 func update(pos):
  if crypt:return
- var center=index(pos)
- if center==last:return
- last=center
- var keep={}
- for i in range(-1,2):
-  for j in range(-1,2):
-   var key=center+Vector2i(i,j)
-   if not chunk_in_exterior(key):continue
-   keep[key]=true
-   if not active.has(key):active[key]=build(key)
- for k in active.keys():
-  if not keep.has(k):
-   get_parent().release(active[k])
-   active[k].queue_free()
-   active.erase(k)
+ var center:Vector2i=index(pos)
+ var local:Vector2=Vector2(pos.x,pos.z)-Vector2(center)*chunk
+ var edge:=Vector2i(-1 if local.x<STREAM_AHEAD else 1 if local.x>chunk-STREAM_AHEAD else 0,
+  -1 if local.y<STREAM_AHEAD else 1 if local.y>chunk-STREAM_AHEAD else 0)
+ var initial:bool=last==Vector2i(999,999)
+ if center!=last or edge!=stream_edge:
+  last=center
+  stream_edge=edge
+  queue_chunks(center,edge,pos,initial)
+ if not active.has(center) and chunk_in_exterior(center):
+  # A load/teleport outside the warmed ring cannot leave the player above an empty world.
+  active[center]=build(center)
+  stream_pending.erase(center)
+ if stream_pending.is_empty():return
+ var stamp:=Time.get_ticks_usec()
+ if stamp<stream_build_at:return
+ for key in stream_pending:
+  var path:=chunk_path(key)
+  var packed:PackedScene
+  if stream_requests.has(path):
+   var status:=ResourceLoader.load_threaded_get_status(path)
+   if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
+   if status==ResourceLoader.THREAD_LOAD_LOADED:packed=ResourceLoader.load_threaded_get(path)
+   stream_requests.erase(path)
+  active[key]=build(key,packed)
+  stream_pending.erase(key)
+  stream_build_at=Time.get_ticks_usec()+STREAM_INTERVAL_US
+  break
+
+func queue_chunks(center:Vector2i,edge:Vector2i,pos:Vector3,initial:bool)->void:
+ var required:Dictionary={}
+ for x in range(-1,2):
+  for z in range(-1,2):
+   var key:=center+Vector2i(x,z)
+   if chunk_in_exterior(key):required[key]=true
+ stream_wanted=required.duplicate()
+ if not initial:
+  for x in range(-1+mini(edge.x,0),2+maxi(edge.x,0)):
+   for z in range(-1+mini(edge.y,0),2+maxi(edge.y,0)):
+    var key:=center+Vector2i(x,z)
+    if chunk_in_exterior(key):stream_wanted[key]=true
+ for key in active.keys():
+  if not stream_wanted.has(key):
+   get_parent().release(active[key])
+   active[key].queue_free()
+   active.erase(key)
+ stream_pending.clear()
+ for key in stream_wanted:
+  if not active.has(key):stream_pending.append(key)
+ stream_pending.sort_custom(func(a:Vector2i,b:Vector2i)->bool:
+  var priority_a:int=0 if required.has(a) else 1
+  var priority_b:int=0 if required.has(b) else 1
+  if priority_a!=priority_b:return priority_a<priority_b
+  var here:=Vector2(pos.x,pos.z)
+  return here.distance_squared_to((Vector2(a)+Vector2.ONE*.5)*chunk)<here.distance_squared_to((Vector2(b)+Vector2.ONE*.5)*chunk))
+ if initial:
+  # First load already occurs inside the loading transition; retain complete initial coverage.
+  for key in stream_pending:active[key]=build(key)
+  stream_edge=Vector2i(9,9)
+  stream_pending.clear()
+  return
+ var paths:Dictionary={}
+ for key in stream_pending:
+  var path:=chunk_path(key)
+  paths[path]=true
+  if not stream_requests.has(path) and ResourceLoader.exists(path) and not ResourceLoader.has_cached(path):
+   if ResourceLoader.load_threaded_request(path,"PackedScene",false)==OK:stream_requests[path]=true
+ # Dispose finished requests that the player's route no longer needs, without ever blocking.
+ for path in stream_requests.keys():
+  if paths.has(path):continue
+  var status:=ResourceLoader.load_threaded_get_status(path)
+  if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
+  if status==ResourceLoader.THREAD_LOAD_LOADED:ResourceLoader.load_threaded_get(path)
+  stream_requests.erase(path)
+
+func chunk_path(key:Vector2i)->String:
+ return "res://Сцены/Участок/Чанк_%d_%d.tscn"%[key.x,key.y]
+
+func ground_vertex_y(x:float,z:float)->float:
+ if not use_height_cache:return height(x,z)
+ var key:=Vector2i(int(x),int(z))
+ if not height_cache.has(key):height_cache[key]=height(x,z)
+ return height_cache[key]
+
 func quad(st,x,z,step):
  for q in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
   var a=x+q.x*step
   var b=z+q.y*step
   st.set_uv(Vector2(a,b))
-  st.add_vertex(Vector3(a,height(a,b),b))
+  st.add_vertex(Vector3(a,ground_vertex_y(a,b),b))
 func surface(st,node,mat,floor_mesh):
  st.generate_normals()
  st.index()
@@ -160,20 +238,25 @@ func surface(st,node,mat,floor_mesh):
   if crypt and mine==null and mesh.get_child_count()>0:
    var floor_body:StaticBody3D=mesh.get_child(0)
    floor_body.set_meta(&"story_crypt_walk_floor",true)
-func build(key:Vector2i):
+func build(key:Vector2i,packed:PackedScene=null):
  var node=Node3D.new()
  add_child(node)
  var st=SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var bounds:=exterior_bounds()
+ use_height_cache=true
+ height_cache.clear()
  for i in 20:
   for j in 20:
    var x:=key.x*100+i*5
    var z:=key.y*100+j*5
    if bounds.has_point(Vector2(x+2.5,z+2.5)):quad(st,x,z,5)
+ use_height_cache=false
+ height_cache.clear()
  surface(st,node,terrain_mat,true)
- var path="res://Сцены/Участок/Чанк_%d_%d.tscn"%[key.x,key.y]
- if ResourceLoader.exists(path):get_parent().populate(node,load(path).instantiate())
+ var path:=chunk_path(key)
+ if packed==null and ResourceLoader.exists(path):packed=load(path)
+ if packed!=null:get_parent().populate(node,packed.instantiate())
  if rivers_enabled:rivers.add_chunk(key,node,self)
  if sea_enabled:sea.add_chunk(key,node,self)
  return node

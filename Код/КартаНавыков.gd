@@ -25,7 +25,11 @@ var zoom=1.
 var grab=false
 var travel=0.
 var drag_button=0
-var stars=PackedVector2Array()
+var frame_layer:Control
+static var graph_edges:Array[Vector2i]=[]
+var draw_route:Dictionary={}
+var draw_ready:Dictionary={}
+var draw_ranks:Array[int]=[-1,-1,-1,-1,-1,-1]
 const THREAD_GOLD=Color("eab665")
 const THREAD_HOT=Color("ffe1a0")
 const LIGHT_TINT=Color(1.,.66,.25)
@@ -55,6 +59,12 @@ func _ready():
  mouse_filter=MOUSE_FILTER_STOP
  _build_light_textures()
  _build_tree_mist()
+ frame_layer=Control.new()
+ frame_layer.mouse_filter=MOUSE_FILTER_IGNORE
+ frame_layer.show_behind_parent=true
+ frame_layer.draw.connect(frame_art)
+ add_child(frame_layer)
+ resized.connect(frame_layer.queue_redraw)
  fog_layer=Control.new()
  fog_layer.mouse_filter=MOUSE_FILTER_IGNORE
  fog_layer.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -73,9 +83,7 @@ func _ready():
  hover_layer.draw.connect(_draw_hover)
  add_child(hover_layer)
  visibility_changed.connect(_on_glow_visibility)
- var rng=RandomNumberGenerator.new()
- rng.seed=1950
- for i in 550:stars.append(Vector2(rng.randf_range(24,1896),rng.randf_range(15,1065)))
+ _build_graph_edges()
  mouse_exited.connect(_clear_tree_hover)
 func glow_new_skill(id:int):
  if not is_visible_in_tree() or not Branches.NODE.has(id):return
@@ -289,6 +297,7 @@ func _draw_pulse():
   pulse_layer.draw_arc(p,r+1.4*zoom,0.,TAU,32,Color(1.,.88,.59,.65*arrival),maxf(.8,2.25*zoom),true)
 
 func _clear_tree_hover():
+ if hovered<0 and over_sector<0 and hover_name.is_empty():return
  hovered=-1
  over_sector=-1
  hover_name=""
@@ -408,12 +417,14 @@ func _gui_input(e):
      else:pick.emit(hit(e.position))
    accept_event()
  elif e is InputEventMouseMotion:
+  var moved:=false
   if grab and e.button_mask:
    travel+=e.relative.length()
    if travel>=6.:
     if hovered>=0 or over_sector>=0:_clear_tree_hover()
-    shift+=e.relative
-    shift=shift.clamp(Vector2(-7300,-4600),Vector2(7300,4600))
+    var next_shift:Vector2=(shift+e.relative).clamp(Vector2(-7300,-4600),Vector2(7300,4600))
+    moved=shift!=next_shift
+    shift=next_shift
   elif not e.button_mask:grab=false
   var next=hit(e.position)
   var sec=sector_at(e.position)
@@ -421,26 +432,27 @@ func _gui_input(e):
    hovered=next
    over_sector=sec
    _change_tree_hover()
-  queue_redraw()
+   moved=true
+  if moved:queue_redraw()
 func title_at(p:Vector2,s:String,sz:int,col:Color):
  var w=Serif.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
  draw_string(Serif,p-Vector2(w*.5,0),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,col)
 func frame_art():
- draw_texture_rect(SLATE,Rect2(Vector2.ZERO,size),false)
+ frame_layer.draw_texture_rect(SLATE,Rect2(Vector2.ZERO,size),false)
  var origin=Vector2(960,540)
  for r in [459.,469.,487.]:
-  draw_arc(origin,r,0.,TAU,160,Color(.61,.39,.22,.11 if r!=469. else .22),1.,true)
+  frame_layer.draw_arc(origin,r,0.,TAU,160,Color(.61,.39,.22,.11 if r!=469. else .22),1.,true)
  for i in 144:
   var direction=Vector2.from_angle(i*TAU/144.)
   var mark=13. if i%12==0 else 6. if i%3==0 else 3.
-  draw_line(origin+direction*(487.-mark),origin+direction*487.,Color(.72,.49,.28,.25 if i%12==0 else .13),1.,true)
+  frame_layer.draw_line(origin+direction*(487.-mark),origin+direction*487.,Color(.72,.49,.28,.25 if i%12==0 else .13),1.,true)
  for pad in [12.,20.]:
-  draw_rect(Rect2(Vector2(pad,pad),size-Vector2.ONE*pad*2.),Color("735936") if pad==12. else Color("332e2b"),false,1.)
+  frame_layer.draw_rect(Rect2(Vector2(pad,pad),size-Vector2.ONE*pad*2.),Color("735936") if pad==12. else Color("332e2b"),false,1.)
  for x in [-1,1]:
   for y in [-1,1]:
    var c=Vector2(960+x*926,540+y*506)
-   draw_polyline(PackedVector2Array([c-Vector2(x*155,0),c-Vector2(x*53,0),c,c-Vector2(0,y*53),c-Vector2(0,y*123)]),BRASS,1.6,true)
- draw_line(Vector2(420,968),Vector2(1500,968),Color("5a4831"),1.,true)
+   frame_layer.draw_polyline(PackedVector2Array([c-Vector2(x*155,0),c-Vector2(x*53,0),c,c-Vector2(0,y*53),c-Vector2(0,y*123)]),BRASS,1.6,true)
+ frame_layer.draw_line(Vector2(420,968),Vector2(1500,968),Color("5a4831"),1.,true)
 func is_in_view(p:Vector2)->bool:
  return Rect2(Vector2(-85,-85),size+Vector2(170,170)).has_point(p)
 func engraving(r:float,a:float)->Vector2:
@@ -563,22 +575,28 @@ func draw_art_origin(c:Vector2)->bool:
   var a=-PI*.5+over_sector*TAU/6.
   draw_arc(c,67.8*zoom,a-PI/6.+.05,a+PI/6.-.05,22,Color("d9b677"),1.15*zoom,true)
  return true
-func _draw():
- if not is_instance_valid(world):return
- frame_art()
- _draw_far_mist()
- pulse_edges.clear()
- light_edges.clear()
- light_nodes.clear()
+func _build_graph_edges():
+ if not graph_edges.is_empty():return
  var drawn:Dictionary={}
  for id in Branches.NODE:
   var prior:Array=Branches.NODE[id][1]
-  if prior.is_empty():line_between(-1,id)
+  if prior.is_empty():graph_edges.append(Vector2i(-1,id))
   for other in prior:
    var edge=Vector2i(mini(id,other),maxi(id,other))
    if drawn.has(edge):continue
    drawn[edge]=true
-   line_between(other,id)
+   graph_edges.append(Vector2i(other,id))
+
+func _draw():
+ if not is_instance_valid(world):return
+ draw_route=world.tree_route()
+ draw_ready.clear()
+ draw_ranks.fill(-1)
+ _draw_far_mist()
+ pulse_edges.clear()
+ light_edges.clear()
+ light_nodes.clear()
+ for edge in graph_edges:line_between(edge.x,edge.y)
  if fog_dissolve_id>=0:fog_layer.queue_redraw()
  if pulse_id>=0:
   pulse_layer.queue_redraw()
@@ -664,13 +682,16 @@ func _draw():
 func sector_mark(id:int)->int:
  return [1,3,11,5,12,0][Branches.NODE[id][5]]
 func available_node(id:int)->bool:
- return Branches.is_live(id) and (world.can_learn(id) or world.can_read_skill(id))
+ if not Branches.is_live(id):return false
+ if not draw_ready.has(id):
+  draw_ready[id]=world.can_learn(id) or world.can_read_skill(id)
+ return draw_ready[id]
 
 func line_between(a:int,b:int):
  var aa=pos(a)
  var bb=pos(b)
  if not is_in_view(aa) and not is_in_view(bb):return
- var route:Dictionary=world.tree_route()
+ var route:=draw_route
  var acquired=(a<0 or route.has(a) or (Branches.HYBRIDS.has(a) and world.learned_skill(a))) and (route.has(b) or (Branches.HYBRIDS.has(b) and world.learned_skill(b)))
  var next=(a<0 or route.has(a)) and available_node(b) or (a>=0 and route.has(b) and available_node(a))
  var future=(not Branches.is_live(b) and not world.learned_skill(b)) or (a>=0 and not Branches.is_live(a) and not world.learned_skill(a))
@@ -687,7 +708,9 @@ func line_between(a:int,b:int):
    var sec:int=entry.sectors[k]
    var ranks:Array=entry.get("ranks",[])
    var needed:int=ranks[k] if k<ranks.size() else entry.get("count",1)
-   lit_part=route.has(part) and world.branch_rank(sec)>=needed
+   if route.has(part):
+    if draw_ranks[sec]<0:draw_ranks[sec]=world.branch_rank(sec)
+    lit_part=draw_ranks[sec]>=needed
   else:lit_part=world.learned_skill(part)
   if lit_part and (tracked or not future):c=Color("94be87")
   elif tracked:c=Color("c8a980")
