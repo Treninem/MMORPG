@@ -4,6 +4,10 @@ const SAVE_KEY=&"act_two_story"
 const VERSION=1
 const CLUE=&"bridge_cargo_inspected"
 const TRACK_CLUE=&"river_boot_tracks_seen"
+const TORVEN_REPORTED="river_torven_reported"
+const TORVEN_CARGO=1
+const TORVEN_TRACKS=2
+const TORVEN_WAGONER=4
 const TRACK_POINT=Vector2(174.42,-131.98)
 const TRACK_MARK=preload("res://Код/ОтпечатокСапога.gdshader")
 const CART=Vector2(192.,-126.)
@@ -211,3 +215,38 @@ func record_fact(target:StringName)->bool:
   return false
  world.get_tree().set_meta(SAVE_KEY,next.duplicate(true))
  return true
+
+
+func torven_pending()->int:
+ if world.crypt or world.story.stage()!="ACT_I_DONE" or int(state.get("version",0))>VERSION:return 0
+ if "--test-ui" in OS.get_cmdline_user_args() and "--act-two-torven-baseline" in OS.get_cmdline_user_args():return 0
+ var known=0
+ if bool(state.get(String(CLUE),false)):known|=TORVEN_CARGO
+ if bool(state.get(String(TRACK_CLUE),false)):known|=TORVEN_TRACKS
+ if bool(state.get("river_wagoner_heard",false)):known|=TORVEN_WAGONER
+ var reported=int(state.get(TORVEN_REPORTED,0))&7
+ return known&(~reported)
+
+func report_torven_river(line:Label,button:Button)->void:
+ if world.villagers.speaking!="N02" or world.panel.mode!="npc":return
+ var facts=torven_pending()
+ if facts==0:return
+ var old=state
+ var next=state.duplicate(true)
+ next["version"]=VERSION
+ next[TORVEN_REPORTED]=(int(state.get(TORVEN_REPORTED,0))&7)|facts
+ state=next
+ if not world.save_session():
+  state=old
+  line.text="Не удалось сохранить доклад. Попробуй ещё раз."
+  return
+ world.get_tree().set_meta(SAVE_KEY,next.duplicate(true))
+ var lines:Array[String]=[]
+ if facts&TORVEN_CARGO:lines.append("Груз на месте.")
+ if facts&TORVEN_TRACKS:lines.append("Следы идут к реке.")
+ if facts&TORVEN_WAGONER:lines.append("Возчик жив.")
+ var answer="К реке… Ладно. Не станем гадать, чьи они."
+ if facts&TORVEN_CARGO:answer="Железо цело. Уже легче."
+ if facts&TORVEN_WAGONER:answer="Жив? Хорошо. Про железо потом поговорим."
+ line.text="Ты: %s\nТорвен: %s"%[" ".join(lines),answer]
+ button.hide()

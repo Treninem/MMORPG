@@ -166,8 +166,10 @@ func talk(selected:String) -> bool:
     dialog_weapons.append(child)
     child.hide()
  const W=792
- const H=222
- var cross:Button=ui.open_page("npc","",564,678,W,H)
+ var river_report:bool=selected=="N02" and world.east_cart.torven_pending()!=0
+ var H=252 if river_report else 222
+ var controls_y=183 if river_report else 153
+ var cross:Button=ui.open_page("npc","",564,900-H,W,H)
  var sheet:Panel=ui.window
  sheet.add_theme_stylebox_override("panel",DialogTheme.slot(W,H,Color("8582a5"),0))
  # The shared page supplies its own square close control.
@@ -177,13 +179,17 @@ func talk(selected:String) -> bool:
  var text="Если с дороги, садись спиной к печи. Так быстрее оттаешь." if selected=="N01" else "Молот трогай. Только сперва возьми, а потом махай."
  if selected=="N02":text=world.story.torven_line()
  if selected=="N03" and world.story.stage()=="M04":text="Волокно сначала скрути, потом тяни. Иначе на первом ветру распустится."
- var line:Label=ui.bag_label(sheet,text,36,79,714,64,25)
+ var line:Label=ui.bag_label(sheet,text,36,79,714,92 if river_report else 64,25)
  line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- if selected=="N02" and world.story.can_report_barn():
-  var report:Button=ui.bag_btn(sheet,"Доложить о волках",36,153,300,48,func():pass,22)
+ var barn_report:bool=selected=="N02" and world.story.can_report_barn()
+ if barn_report:
+  var report:Button=ui.bag_btn(sheet,"Доложить о волках",36,controls_y,234 if river_report else 300,48,func():pass,22)
   report.pressed.connect(world.story.report_barn.bind(line,report))
+ if river_report:
+  var river:Button=ui.bag_btn(sheet,"Находки за мостом",284 if barn_report else 36,controls_y,234 if barn_report else 300,48,func():pass,22)
+  river.pressed.connect(world.east_cart.report_torven_river.bind(line,river))
  if selected=="N03" and world.story.stage()=="M04":
   ui.bag_btn(sheet,"Посмотреть образец",36,153,300,48,world.story.show_starter_recipe,22)
- ui.bag_btn(sheet,"До встречи",532,153,222,48,ui.close,22)
+ ui.bag_btn(sheet,"До встречи",532,controls_y,222,48,ui.close,22)
  sheet.tree_exiting.connect(end_dialog,CONNECT_ONE_SHOT)
  return true
