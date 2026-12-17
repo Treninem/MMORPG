@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Bush_Common.gltf" id="source"]
+[ext_resource type="Texture2D" path="res://Ресурсы игры/Долина/Leaves_TwistedTree_C.png" id="leaves"]
+
+[sub_resource type="Shader" id="Foliage"]
+code = "shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D leaves : source_color, filter_linear_mipmap;
+void fragment(){
+ vec4 leaf=texture(leaves,UV);
+ float grain=smoothstep(.02,.70,leaf.r);
+ ALBEDO=mix(vec3(.085,.12,.038),vec3(.29,.335,.106),grain);
+ ALPHA=leaf.a;
+ ALPHA_SCISSOR_THRESHOLD=.20;
+ ROUGHNESS=.96;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="LeafTint"]
+shader = SubResource("Foliage")
+shader_parameter/leaves = ExtResource("leaves")
+
+[node name="ОпушкаКустПриродный" instance=ExtResource("source")]
+
+[node name="Bush_Common" parent="." index="0"]
+surface_material_override/0 = SubResource("LeafTint")
