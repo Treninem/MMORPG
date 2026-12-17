@@ -1,0 +1,17 @@
+ID	Имя оригинального файла	Роль
+ui_settings	settings	Настройки
+ui_close	x	Закрыть
+ui_back	arrow-left	Назад
+ui_forward	arrow-right	Дальше
+ui_add	plus	Добавить
+ui_remove	minus	Уменьшить
+ui_confirm	check	Подтвердить
+ui_restore	rotate-ccw	Сбросить
+ui_prev	chevron-left	Предыдущая
+ui_next	chevron-right	Следующая
+ui_lock	lock-keyhole	Закрыто
+ui_open	lock-keyhole-open	Разблокировано
+ui_warning	triangle-alert	Предупреждение
+tab_map	map	Карта
+tab_journal	book-open-text	Журнал
+map_mark	map-pin	Метка карты
