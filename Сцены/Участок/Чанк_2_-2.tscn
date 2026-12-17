@@ -1,0 +1,170 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Сцены/H08.tscn" id="house_a"]
+[ext_resource type="PackedScene" path="res://Сцены/H06.tscn" id="house_b"]
+[ext_resource type="PackedScene" path="res://Сцены/H09.tscn" id="house_c"]
+[ext_resource type="PackedScene" path="res://Сцены/Изгородь5.tscn" id="yard_fence"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Crate_Wooden.gltf" id="crate"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/log_stack.glb" id="logs"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_1.gltf" id="tree"]
+[ext_resource type="PackedScene" path="res://Сцены/Участок/ОпушкаНизкийПодрост.tscn" id="groundcover"]
+
+[ext_resource type="Texture2D" path="res://Ресурсы игры/dirt_floor_diff_1k.jpg" id="soil"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/plant_bushLarge.glb" id="crop"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Bucket_Wooden_1.gltf" id="bucket"]
+
+[sub_resource type="StandardMaterial3D" id="YardSoil"]
+albedo_texture = ExtResource("soil")
+albedo_color = Color(0.52, 0.42, 0.32, 1)
+uv1_scale = Vector3(3, 1, 1)
+
+[sub_resource type="PlaneMesh" id="YardBed"]
+size = Vector2(3.55, 0.84)
+material = SubResource("YardSoil")
+
+[node name="Чанк_2_-2" type="Node3D"]
+
+[node name="H11" parent="." instance=ExtResource("house_a")]
+position = Vector3(222.8, 0, -120.9)
+scale = Vector3(0.9, 0.96, 0.88)
+metadata/foot = Vector2(5.4, 5.28)
+
+[node name="H12" parent="." instance=ExtResource("house_b")]
+position = Vector3(231.1, 0, -121.2)
+scale = Vector3(0.92, 0.98, 0.9)
+metadata/foot = Vector2(5.52, 5.4)
+
+[node name="H13" parent="." instance=ExtResource("house_c")]
+position = Vector3(231.7, 0, -108.9)
+rotation = Vector3(0, 3.14159265, 0)
+scale = Vector3(0.85, 0.95, 0.83)
+metadata/foot = Vector2(5.1, 4.98)
+
+[node name="Двор1_изгородь" parent="." instance=ExtResource("yard_fence")]
+position = Vector3(218.8, 0, -120.9)
+rotation = Vector3(0, 1.57079633, 0)
+metadata/foot = Vector2(0.26, 5.0)
+
+[node name="Двор2_изгородь" parent="." instance=ExtResource("yard_fence")]
+position = Vector3(235.4, 0, -120.6)
+rotation = Vector3(0, 1.57079633, 0)
+metadata/foot = Vector2(0.26, 5.0)
+
+[node name="Двор3_изгородь" parent="." instance=ExtResource("yard_fence")]
+position = Vector3(218.9, 0, -109.3)
+rotation = Vector3(0, 1.57079633, 0)
+metadata/foot = Vector2(0.26, 5.0)
+
+[node name="Двор1_ящик" parent="." instance=ExtResource("crate")]
+position = Vector3(225.8, 0, -121.3)
+rotation = Vector3(0, 0.23, 0)
+scale = Vector3(0.87, 0.87, 0.87)
+metadata/foot = Vector2(0.65, 0.65)
+
+[node name="Двор2_дрова" parent="." instance=ExtResource("logs")]
+position = Vector3(234.55, 0, -122.3)
+rotation = Vector3(0, 1.57079633, 0)
+scale = Vector3(0.79, 0.79, 0.79)
+metadata/foot = Vector2(1.0, 1.18)
+
+[node name="Двор3_дерево" parent="." instance=ExtResource("tree")]
+position = Vector3(236.2, 0, -108.1)
+rotation = Vector3(0, 0.69, 0)
+scale = Vector3(0.79, 0.79, 0.79)
+metadata/foot = Vector2(0.62, 0.62)
+
+[node name="Двор1_подрост" parent="." instance=ExtResource("groundcover")]
+position = Vector3(217.2, 0, -121.8)
+scale = Vector3(0.78, 0.73, 0.7)
+
+[node name="Двор3_подрост" parent="." instance=ExtResource("groundcover")]
+position = Vector3(236.7, 0, -107.6)
+rotation = Vector3(0, 1.2, 0)
+scale = Vector3(0.76, 0.7, 0.68)
+
+[node name="Огород_грядка0" type="MeshInstance3D" parent="."]
+position = Vector3(221.35, 0.12, -110.25)
+rotation = Vector3(0, -0.07, 0.022)
+mesh = SubResource("YardBed")
+
+[node name="Огород_росток00" parent="." instance=ExtResource("crop")]
+position = Vector3(220.03, 0.035, -110.315)
+rotation = Vector3(0, 0.000, 0)
+scale = Vector3(0.68, 0.68, 0.68)
+
+[node name="Огород_росток01" parent="." instance=ExtResource("crop")]
+position = Vector3(220.91, 0.035, -110.250)
+rotation = Vector3(0, 0.770, 0)
+scale = Vector3(0.75, 0.75, 0.75)
+
+[node name="Огород_росток02" parent="." instance=ExtResource("crop")]
+position = Vector3(221.82, 0.035, -110.185)
+rotation = Vector3(0, 1.540, 0)
+scale = Vector3(0.82, 0.82, 0.82)
+
+[node name="Огород_росток03" parent="." instance=ExtResource("crop")]
+position = Vector3(222.67, 0.035, -110.315)
+rotation = Vector3(0, 2.310, 0)
+scale = Vector3(0.89, 0.89, 0.89)
+
+[node name="Огород_грядка1" type="MeshInstance3D" parent="."]
+position = Vector3(221.35, 0.12, -108.92)
+rotation = Vector3(0, -0.07, 0.022)
+mesh = SubResource("YardBed")
+
+[node name="Огород_росток10" parent="." instance=ExtResource("crop")]
+position = Vector3(220.03, 0.035, -108.920)
+rotation = Vector3(0, 0.520, 0)
+scale = Vector3(0.82, 0.82, 0.82)
+
+[node name="Огород_росток11" parent="." instance=ExtResource("crop")]
+position = Vector3(220.91, 0.035, -108.855)
+rotation = Vector3(0, 1.290, 0)
+scale = Vector3(0.89, 0.89, 0.89)
+
+[node name="Огород_росток12" parent="." instance=ExtResource("crop")]
+position = Vector3(221.82, 0.035, -108.985)
+rotation = Vector3(0, 2.060, 0)
+scale = Vector3(0.68, 0.68, 0.68)
+
+[node name="Огород_росток13" parent="." instance=ExtResource("crop")]
+position = Vector3(222.67, 0.035, -108.920)
+rotation = Vector3(0, 2.830, 0)
+scale = Vector3(0.75, 0.75, 0.75)
+
+[node name="Огород_грядка2" type="MeshInstance3D" parent="."]
+position = Vector3(221.35, 0.12, -107.56)
+rotation = Vector3(0, -0.07, 0.022)
+mesh = SubResource("YardBed")
+
+[node name="Огород_росток20" parent="." instance=ExtResource("crop")]
+position = Vector3(220.03, 0.035, -107.495)
+rotation = Vector3(0, 1.040, 0)
+scale = Vector3(0.68, 0.68, 0.68)
+
+[node name="Огород_росток21" parent="." instance=ExtResource("crop")]
+position = Vector3(220.91, 0.035, -107.625)
+rotation = Vector3(0, 1.810, 0)
+scale = Vector3(0.75, 0.75, 0.75)
+
+[node name="Огород_росток22" parent="." instance=ExtResource("crop")]
+position = Vector3(221.82, 0.035, -107.560)
+rotation = Vector3(0, 2.580, 0)
+scale = Vector3(0.82, 0.82, 0.82)
+
+[node name="Огород_росток23" parent="." instance=ExtResource("crop")]
+position = Vector3(222.67, 0.035, -107.495)
+rotation = Vector3(0, 3.350, 0)
+scale = Vector3(0.89, 0.89, 0.89)
+
+
+[node name="Огород_ведро" parent="." instance=ExtResource("bucket")]
+position = Vector3(223.4, 0, -110.2)
+scale = Vector3(0.85, 0.85, 0.85)
+metadata/foot = Vector2(0.45, 0.45)
+
+[node name="Двор1_полено" parent="." instance=ExtResource("logs")]
+position = Vector3(217.65, 0, -118.55)
+rotation = Vector3(0, -0.19, 0)
+scale = Vector3(0.62, 0.62, 0.62)
+metadata/foot = Vector2(0.95, 0.62)
