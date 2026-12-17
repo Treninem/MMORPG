@@ -37,10 +37,14 @@ func digest(value)->String:
  h.update(var_to_bytes(value))
  return h.finish().hex_encode()
 
-func _init(rig:Skeleton3D,mesh:ArrayMesh,worn:Array):
+func _init(rig:Skeleton3D,mesh:ArrayMesh,worn:Array,prepared:Array=[]):
+ original=mesh.surface_get_material(0)
+ if prepared.size()==worn.size() and not prepared.is_empty():
+  for i in worn.size():
+   shells.append([worn[i][0],prepared[i][0],prepared[i][1]])
+  return
  source=mesh.surface_get_arrays(0)
  ids=source[Mesh.ARRAY_INDEX]
- original=mesh.surface_get_material(0)
  for i in rig.get_bone_count():
   inverse.append(rig.get_bone_global_rest(i).affine_inverse())
  for piece in worn:

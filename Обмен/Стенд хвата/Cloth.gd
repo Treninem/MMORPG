@@ -115,8 +115,11 @@ static func build(rig:Skeleton3D,covered:bool)->ArrayMesh:
  a[Mesh.ARRAY_WEIGHTS]=weights
  var mesh=ArrayMesh.new()
  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+ mesh.surface_set_material(0,fabric_material())
+ return mesh
+
+static func fabric_material()->StandardMaterial3D:
  var mat=StandardMaterial3D.new()
  mat.albedo_texture=FABRIC
  mat.cull_mode=BaseMaterial3D.CULL_DISABLED
- mesh.surface_set_material(0,mat)
- return mesh
+ return mat

@@ -13,7 +13,14 @@ var manikin:Node3D
 var gear:Node3D
 var right:BoneAttachment3D
 var left:BoneAttachment3D
+const DISPLAY_DATA="res://fixtures/display.bin"
+var prepared={}
+var weapons={}
+var clip_cache={}
+
 func _ready():
+ if not cpu_cut and FileAccess.file_exists(DISPLAY_DATA):
+  prepared=FileAccess.open(DISPLAY_DATA,FileAccess.READ).get_var()
  table=JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/rigs.json"))
  manikin=Node3D.new()
  add_child(manikin)
@@ -67,7 +74,7 @@ func rebuild():
  fit_armor()
  layer_fit=null
  if armor_on and cloth_on:
-  layer_fit=preload("res://LayerFit.gd").new(rig,cloth.mesh,worn)
+  layer_fit=preload("res://LayerFit.gd").new(rig,cloth.mesh,worn,[] if cpu_cut else prepared.get(model_index,[]))
   if cpu_cut:
    cloth.skeleton=NodePath("")
   else:
@@ -217,8 +224,9 @@ func orientation(id:String)->Basis:
 
 func mount(id:String,joint:BoneAttachment3D,anchor:Vector3,rotation_basis:Basis):
  var data=PROFILES[id]
- var source="res://assets/"+id
- var model=load(source+(".gltf" if id in FILES.slice(0,6) else ".glb")).instantiate()
+ if not weapons.has(id):
+  weapons[id]=load("res://assets/"+id+(".gltf" if id in FILES.slice(0,6) else ".glb"))
+ var model=weapons[id].instantiate()
  model.name="Weapon_"+id
  joint.add_child(model)
  var world_basis=rotation_basis.scaled(Vector3.ONE*data[0])
@@ -251,6 +259,11 @@ var cloth:MeshInstance3D
 func dress_lab():
  if not cloth_on:return
  var key=model_index*2+int(armor_on)
+ if not cloth_cache.has(key) and not cpu_cut and prepared.has("cloth%d"%key):
+  var mesh=ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,prepared["cloth%d"%key])
+  mesh.surface_set_material(0,preload("res://Cloth.gd").fabric_material())
+  cloth_cache[key]=mesh
  if not cloth_cache.has(key):cloth_cache[key]=preload("res://Cloth.gd").build(rig,armor_on)
  cloth=MeshInstance3D.new()
  rig.add_child(cloth)
@@ -345,7 +358,14 @@ var grip_basis:Basis
 var segments=[]
 
 func prepare_clip():
- tracks.clear()
+ var key=model_index*3+pose_index
+ if clip_cache.has(key):
+  tracks=clip_cache[key][0]
+  duration=clip_cache[key][1]
+  clock_time=0.
+  apply_clip(0.)
+  return
+ tracks=[]
  duration=0.
  clock_time=0.
  for data in clips[REPORT_POSES[pose_index]]:
@@ -363,6 +383,7 @@ func prepare_clip():
     keys.append((target*rest_q.inverse()*q).normalized())
    else:keys.append(rig.get_bone_rest(i).origin+scalar(k,0)-scalar(data[1],0))
   tracks.append([i,times,keys])
+ clip_cache[key]=[tracks,duration]
  apply_clip(0.)
 
 func update_layers():
