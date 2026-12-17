@@ -438,7 +438,9 @@ func populate(node,zone):
   if not crypt:villagers.register(o)
   if id=="V01":
    portal=o.position
-   if not crypt:story.bind_crypt(o)
+   if not crypt:
+    story.bind_crypt(o)
+    dress_crypt_entrance(o)
   if id.begins_with("PLANT") and id.replace("PLANT","F") in get_tree().get_meta("harvest",[]):
    o.hide()
    continue
@@ -540,6 +542,44 @@ func play(p,s):
     p.get_animation(k).loop_mode=Animation.LOOP_LINEAR
     p.play(k,.12)
    break
+# Visual shell at the story portal: retain V01, its collider and interaction coordinates.
+func dress_crypt_entrance(entrance:Node3D):
+ for mesh in entrance.find_children("*","MeshInstance3D",true,false):mesh.hide()
+ var stone=StandardMaterial3D.new()
+ stone.albedo_texture=preload("res://Ресурсы игры/cobblestone_floor_01_diff_1k.jpg")
+ stone.uv1_triplanar=true
+ stone.uv1_world_triplanar=true
+ stone.uv1_scale=Vector3.ONE*.65
+ stone.albedo_color=Color(.78,.76,.71)
+ stone.roughness=1.
+ var shadow=StandardMaterial3D.new()
+ shadow.albedo_color=Color(.125,.101,.078)
+ shadow.roughness=1.
+ # Door recess and hillside-facing buttresses.
+ crypt_arch_block(entrance,stone,Vector3(0,.146,-.021),Vector3(.58,.292,.67))
+ crypt_arch_block(entrance,stone,Vector3(0,.324,-.047),Vector3(.49,.118,.63))
+ crypt_arch_block(entrance,shadow,Vector3(0,.209,.318),Vector3(.304,.376,.015))
+ for sign_x in [-1,1]:
+  crypt_arch_block(entrance,stone,Vector3(sign_x*.228,.135,.356),Vector3(.124,.27,.25))
+  crypt_arch_block(entrance,stone,Vector3(sign_x*.177,.131,.472),Vector3(.093,.262,.074))
+  crypt_arch_block(entrance,stone,Vector3(sign_x*.209,.024,.401),Vector3(.14,.048,.213))
+ for i in range(7):
+  var angle:=PI*float(i)/6.
+  crypt_arch_block(entrance,stone,Vector3(cos(angle)*.173,.249+sin(angle)*.166,.471),Vector3(.112,.067,.088),angle)
+ # Two entry treads, kept behind the player's interaction spot.
+ crypt_arch_block(entrance,stone,Vector3(0,.012,.535),Vector3(.42,.024,.127))
+ crypt_arch_block(entrance,stone,Vector3(0,.021,.486),Vector3(.373,.042,.08))
+
+func crypt_arch_block(entrance:Node3D, mat:Material, at:Vector3, dimensions:Vector3, roll:=0.):
+ var part:=MeshInstance3D.new()
+ var block:=BoxMesh.new()
+ block.size=dimensions
+ part.mesh=block
+ part.material_override=mat
+ part.position=at
+ part.rotation.z=roll
+ entrance.add_child(part)
+
 func solid(o,w,depth,node):
  var b=StaticBody3D.new()
  node.add_child(b)
