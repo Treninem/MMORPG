@@ -33,6 +33,17 @@ const HAIR_COLORS=[Color.WHITE,Color("3c3030"),Color("82533d"),Color("e1b273"),C
 const EYE_COLORS=[Color.WHITE,Color("a08462"),Color("85baf0"),Color("8dc985")]
 const SKIN_COLORS=[Color.WHITE,Color("f1d7bc"),Color("bd9477"),Color("98684e")]
 
+static func mount_weapon(model:Node3D,id:String,female:bool)->void:
+ var data:Dictionary=WEAPONS[id]
+ model.rotation=data.get("angles",Vector3(-PI/2,0,0))
+ model.scale=Vector3.ONE*data.scale
+ if id!="sword":return
+ # Bronze mesh pivot is near the guard; its grip spans local Y≈−0.16…+0.06.
+ # hand_r is the wrist, below the curled fingers. Place the handle in the palm
+ # window and point the blade past the index/thumb rather than the little finger.
+ model.rotation.x=deg_to_rad(75.)
+ model.position=Vector3(-.025,.072,.002) if female else Vector3(-.028,.101,.005)
+
 static func index(id:String)->int:
  return maxi(0,IDS.find(id))
 

@@ -635,8 +635,7 @@ func set_weapon(id:String)->bool:
   grip.bone_name=data.get("hand","hand_r")
   var model=load("res://Ресурсы игры/"+data.path).instantiate()
   weapon.add_child(model)
-  model.rotation=data.get("angles",Vector3(-PI/2,0,0))
-  model.scale=Vector3.ONE*data.scale
+  Profiles.mount_weapon(model,id,get_tree().get_meta("model","Male")=="Female")
   # The atlas excludes the held item, just as it excludes the avatar.
   for mesh in model.find_children("*","MeshInstance3D",true,false):mesh.layers=2
  return true

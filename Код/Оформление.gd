@@ -160,8 +160,7 @@ func preview(parent,path,x,y,w,h,character=false,look:Dictionary={},weapon_previ
    grip.bone_name=equip.get("hand","hand_r")
    var weapon=load("res://Ресурсы игры/"+equip.path).instantiate()
    grip.add_child(weapon)
-   weapon.rotation=equip.get("angles",Vector3(-PI/2,0,0))
-   weapon.scale=Vector3.ONE*equip.scale
+   Profiles.mount_weapon(weapon,id,"Female" in path)
   var pl=model.find_children("*","AnimationPlayer",true,false)[0]
   pl.get_animation("Idle").loop_mode=Animation.LOOP_LINEAR
   pl.play("Idle")
