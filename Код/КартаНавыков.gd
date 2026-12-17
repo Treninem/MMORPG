@@ -28,8 +28,14 @@ var drag_button=0
 var stars=PackedVector2Array()
 const THREAD_GOLD=Color("eab665")
 const THREAD_HOT=Color("ffe1a0")
-const THREAD_AURAS=[Color(.94,.48,.12,.08),Color(.96,.54,.15,.13),Color(1.,.66,.25,.19),Color(1.,.74,.35,.27)]
-const THREAD_WIDTHS=[16.,11.,7.,4.4]
+const LIGHT_TINT=Color(1.,.66,.25)
+static var halo_strip: ImageTexture
+static var halo_rim: ImageTexture
+static var halo_spark: ImageTexture
+var light_layer: Control
+var pulse_light: Control
+var light_edges: Array[PackedVector2Array]=[]
+var light_nodes: Array[int]=[]
 var pulse_layer: Control
 var pulse_tween: Tween
 var pulse_id: int=-1
@@ -43,6 +49,11 @@ var draft_labels: Dictionary={}
 var draft_labels_loaded: bool=false
 func _ready():
  mouse_filter=MOUSE_FILTER_STOP
+ _build_light_textures()
+ var additive:=CanvasItemMaterial.new()
+ additive.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
+ light_layer=_light_canvas(additive,_draw_static_light)
+ pulse_light=_light_canvas(additive,_draw_moving_light)
  pulse_layer=Control.new()
  pulse_layer.mouse_filter=MOUSE_FILTER_IGNORE
  pulse_layer.draw.connect(_draw_pulse)
@@ -77,59 +88,140 @@ func _clear_glow():
  pulse_id=-1
  pulse_edges.clear()
  pulse_layer.queue_redraw()
+ pulse_light.queue_redraw()
  queue_redraw()
 
 func _advance_glow(value:float):
  pulse_progress=value
  pulse_layer.queue_redraw()
+ pulse_light.queue_redraw()
 
 func _offset_thread(points:PackedVector2Array,delta:Vector2)->PackedVector2Array:
  var result:=PackedVector2Array()
  for point in points:result.append(point+delta)
  return result
 
+func _light_canvas(material_value:CanvasItemMaterial,paint:Callable)->Control:
+ var layer:=Control.new()
+ layer.mouse_filter=MOUSE_FILTER_IGNORE
+ layer.material=material_value
+ layer.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+ layer.draw.connect(paint)
+ add_child(layer)
+ return layer
+
+func _build_light_textures():
+ if halo_strip!=null:return
+ # Local Gaussian falloff; no screen copy, HDR or fullscreen blur in Compatibility.
+ var strip:=Image.create_empty(2,128,false,Image.FORMAT_RGBA8)
+ for y in 128:
+  var x:=absf(float(y)/127.*2.-1.)
+  var value:=exp(-5.3*x*x)*(1.-smoothstep(.72,1.,x))
+  for col in 2:strip.set_pixel(col,y,Color(1.,1.,1.,value))
+ halo_strip=ImageTexture.create_from_image(strip)
+ var rim:=Image.create_empty(96,96,false,Image.FORMAT_RGBA8)
+ var spark:=Image.create_empty(48,48,false,Image.FORMAT_RGBA8)
+ for y in 96:
+  for x in 96:
+   var d:=Vector2(x-47.5,y-47.5).length()/47.5
+   var delta:=(d-.62)/.19
+   var value:=exp(-delta*delta)*(1.-smoothstep(.83,1.,d))*smoothstep(.42,.59,d)
+   rim.set_pixel(x,y,Color(1.,1.,1.,value))
+ for y in 48:
+  for x in 48:
+   var d:=Vector2(x-23.5,y-23.5).length()/23.5
+   var value:=exp(-4.3*d*d)*(1.-smoothstep(.74,1.,d))
+   spark.set_pixel(x,y,Color(1.,1.,1.,value))
+ halo_rim=ImageTexture.create_from_image(rim)
+ halo_spark=ImageTexture.create_from_image(spark)
+
+func _ribbon(canvas:CanvasItem,points:PackedVector2Array,strength:float):
+ if points.size()<2:return
+ var half_width:=clampf(35.*zoom,6.,50.)
+ var colors:=PackedColorArray([Color(LIGHT_TINT,strength)])
+ var uv:=PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)])
+ var previous:=Vector2.ZERO
+ # Round the illuminated ends too: a square-cut bloom reads as a painted bar.
+ var start_uv:=PackedVector2Array([Vector2(0,0),Vector2(.5,0),Vector2(.5,1),Vector2(0,1)])
+ var end_uv:=PackedVector2Array([Vector2(.5,0),Vector2(1,0),Vector2(1,1),Vector2(.5,1)])
+ for i in range(1,points.size()):
+  var normal:=(points[i]-points[i-1]).normalized().orthogonal()
+  if normal==Vector2.ZERO:continue
+  var tangent:=-normal.orthogonal()
+  if i==1:
+   previous=normal*half_width
+   var start:=points[0]
+   var cap:=start-tangent*half_width*.42
+   canvas.draw_polygon(PackedVector2Array([cap+previous,start+previous,start-previous,cap-previous]),colors,start_uv,halo_spark)
+  var next:=normal*half_width
+  if i+1<points.size():
+   var following:=(points[i+1]-points[i]).normalized().orthogonal()
+   var bisector:=(normal+following).normalized()
+   if bisector!=Vector2.ZERO:next=bisector*half_width/maxf(.75,bisector.dot(normal))
+  canvas.draw_polygon(PackedVector2Array([points[i-1]+previous,points[i]+next,points[i]-next,points[i-1]-previous]),colors,uv,halo_strip)
+  if i==points.size()-1:
+   var tip:=points[i]
+   var cap:=tip+tangent*half_width*.42
+   canvas.draw_polygon(PackedVector2Array([tip+next,cap+next,cap-next,tip-next]),colors,end_uv,halo_spark)
+  previous=next
+
+func _light_stamp(canvas:CanvasItem,texture:Texture2D,center:Vector2,r:float,strength:float):
+ canvas.draw_texture_rect(texture,Rect2(center-Vector2.ONE*r,Vector2.ONE*(2.*r)),false,Color(LIGHT_TINT,strength))
+
+func _draw_static_light():
+ for points in light_edges:_ribbon(light_layer,points,.55)
+ for id in light_nodes:
+  var r:=radius(id)
+  # Transparent center: the glow catches the metal, not the skill illustration.
+  _light_stamp(light_layer,halo_rim,pos(id),(r+2.*zoom)/.62,.49)
+
 func _gold_thread(canvas:CanvasItem,points:PackedVector2Array,strength:float):
  if points.size()<2:return
- # Four translucent bands approximate a radial falloff without full-board blur.
- var bands:=4 if zoom>.55 else 2
- for i in bands:
-  var color:Color=THREAD_AURAS[i if bands==4 else i*2]
-  color.a*=strength
-  canvas.draw_polyline(points,color,maxf(.85,THREAD_WIDTHS[i if bands==4 else i*2]*zoom),true)
  canvas.draw_polyline(points,Color(THREAD_GOLD,strength),maxf(.85,2.2*zoom),true)
  if zoom>.55:
   canvas.draw_polyline(_offset_thread(points,Vector2(0,-.32*zoom)),Color(THREAD_HOT,.69*strength),maxf(.75,.85*zoom),true)
+
+func _light_prefix(points:PackedVector2Array,amount:float)->PackedVector2Array:
+ var length:=0.
+ for i in range(1,points.size()):length+=points[i-1].distance_to(points[i])
+ var stop:=length*amount
+ var lit:=PackedVector2Array([points[0]])
+ for i in range(1,points.size()):
+  var d:=points[i-1].distance_to(points[i])
+  if d>=stop:
+   lit.append(points[i-1].lerp(points[i],clampf(stop/maxf(d,.001),0.,1.)))
+   break
+  lit.append(points[i])
+  stop-=d
+ return lit
+
+func _draw_moving_light():
+ if pulse_id<0 or pulse_edges.is_empty():return
+ var travel:=smoothstep(0.,.78,pulse_progress)
+ var head:=sin(PI*smoothstep(0.,.85,pulse_progress))
+ for points in pulse_edges:
+  var lit:=_light_prefix(points,travel)
+  _ribbon(pulse_light,lit,.55)
+  if head>0.:
+   _light_stamp(pulse_light,halo_spark,lit[-1],clampf(26.*zoom,5.,43.),.85*head)
+ var arrival:=sin(PI*smoothstep(.57,1.,pulse_progress))
+ if arrival>0.:
+  _light_stamp(pulse_light,halo_rim,pos(pulse_id),(radius(pulse_id)+2.*zoom)/.62,.68*arrival)
 
 func _draw_pulse():
  if pulse_id<0 or pulse_edges.is_empty():return
  var travel:=smoothstep(0.,.78,pulse_progress)
  for points in pulse_edges:
-  var length:=0.
-  for i in range(1,points.size()):length+=points[i-1].distance_to(points[i])
-  var from:=points[0]
-  var to:=points[-1]
-  var used:=0.
-  var stop:=length*travel
-  var lit:=PackedVector2Array([from])
-  for i in range(1,points.size()):
-   var d:=points[i-1].distance_to(points[i])
-   if used+d>=stop:
-    to=points[i-1].lerp(points[i],clampf((stop-used)/maxf(d,.001),0.,1.))
-    lit.append(to)
-    break
-   lit.append(points[i])
-   used+=d
-  if stop>.1:_gold_thread(pulse_layer,lit,1.)
-  if pulse_progress<.85 and stop>.1:
+  var lit:=_light_prefix(points,travel)
+  if travel>.005:_gold_thread(pulse_layer,lit,1.)
+  if pulse_progress<.85 and travel>.005:
    var head:float=sin(PI*smoothstep(0.,.85,pulse_progress))
-   pulse_layer.draw_circle(to,maxf(1.8,5.8*zoom),Color(1.,.64,.25,.19*head),true,-1.,true)
-   pulse_layer.draw_circle(to,maxf(.95,1.8*zoom),Color(1.,.91,.66,.85*head),true,-1.,true)
+   pulse_layer.draw_circle(lit[-1],maxf(.95,1.8*zoom),Color(1.,.91,.66,.85*head),true,-1.,true)
  var arrival:=sin(PI*smoothstep(.57,1.,pulse_progress))
  if arrival>0.:
   var p:=pos(pulse_id)
   var r:=radius(pulse_id)
   pulse_layer.draw_arc(p,r+1.4*zoom,0.,TAU,32,Color(1.,.88,.59,.65*arrival),maxf(.8,2.25*zoom),true)
-  pulse_layer.draw_arc(p,r+3.1*zoom,0.,TAU,32,Color(1.,.65,.24,.25*arrival),maxf(.8,3.8*zoom),true)
 
 func _clear_tree_hover():
  hovered=-1
@@ -414,6 +506,8 @@ func _draw():
  if not is_instance_valid(world):return
  frame_art()
  pulse_edges.clear()
+ light_edges.clear()
+ light_nodes.clear()
  var drawn:Dictionary={}
  for id in Branches.NODE:
   var prior:Array=Branches.NODE[id][1]
@@ -423,7 +517,10 @@ func _draw():
    if drawn.has(edge):continue
    drawn[edge]=true
    line_between(other,id)
- if pulse_id>=0:pulse_layer.queue_redraw()
+ if pulse_id>=0:
+  pulse_layer.queue_redraw()
+  pulse_light.queue_redraw()
+ light_layer.queue_redraw()
  hover_layer.queue_redraw()
  var preview: Array=Branches.TERMINAL_WAYS.get(selected,[])
  for j in range(1,preview.size()):
@@ -550,24 +647,32 @@ func line_between(a:int,b:int):
   draw_polyline(under,Color(.012,.008,.01,.58),maxf(2.4,8.2*zoom),true)
   draw_polyline(under,Color(.025,.016,.018,.90),maxf(2.,4.4*zoom),true)
  if acquired:
+  var incoming:=pts.duplicate()
+  var reversed:=a>=0 and a==pulse_id
+  if reversed:incoming.reverse()
+  var start_id:=b if reversed else a
+  var finish_id:=a if reversed else b
+  if start_id>=0:_trim_light_start(incoming,radius(start_id)*.96)
+  incoming.reverse()
+  _trim_light_start(incoming,radius(finish_id)*.96)
+  incoming.reverse()
   if pulse_id>=0 and pulse_id in [a,b]:
-   var incoming:=pts.duplicate()
-   if a==pulse_id:incoming.reverse()
-   # End the light at the rim rather than dragging white over the artwork.
-   var last:=incoming.size()-1
-   while last>1 and incoming[last-1].distance_to(incoming[last])<radius(pulse_id):
-    incoming.remove_at(last-1)
-    last-=1
-   var towards:=incoming[last-1]-incoming[last]
-   incoming[last]+=towards.normalized()*minf(radius(pulse_id),towards.length()*.94)
    pulse_edges.append(incoming)
    draw_polyline(pts,Color("946c3e"),maxf(.8,1.4*zoom),true)
-  else:_gold_thread(self,pts,1.)
+  else:
+   light_edges.append(incoming)
+   _gold_thread(self,pts,1.)
   return
  var width=maxf(.72,(1.62 if next else 1.22 if tracked else .95)*zoom)
  if not next and tracked and future and zoom>.65 and pts.size()==2:
   draw_dashed_line(pts[0],pts[1],c,width,5.*zoom,true,true)
  else:draw_polyline(pts,c,width,true)
+
+func _trim_light_start(points:PackedVector2Array,distance:float):
+ var origin:=points[0]
+ while points.size()>2 and points[1].distance_to(origin)<distance:points.remove_at(1)
+ var next:=points[1]-origin
+ points[0]+=next.normalized()*minf(distance,next.length()*.8)
 
 func draw_requirement_marker(id:int):
  var at=pos(id)
@@ -600,11 +705,8 @@ func node_art(id:int):
   theme=theme.darkened(.44)
  if future:theme=theme.darkened(.22)
  var big=id<6 or (Branches.NODE[id][6] and Branches.NODE[id][4]>2) or id in Branches.ELEMENTS or Branches.HYBRIDS.has(id)
- if learned or id==selected:
-  for i in [2,1,0]:
-   var tint:Color=THREAD_AURAS[i]
-   tint.a*=.51 if learned else .3
-   draw_circle(p,r+(3.+i*3.)*zoom,tint,true,-1.,true)
+ if learned and id!=pulse_id:light_nodes.append(id)
+ if id==selected:draw_circle(p,r+3.*zoom,Color(.96,.62,.20,.10),true,-1.,true)
  draw_circle(p,r+1.5*zoom,Color(.035,.025,.026,.87),true,-1.,true)
  draw_circle(p,r,Color("151922").lerp(theme,.44 if learned or open else .22),true,-1.,true)
  if zoom>.65:
