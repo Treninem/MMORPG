@@ -22,7 +22,7 @@ rotation = Vector3(0,2.4,0)
 scale = Vector3(0.88,0.88,0.88)
 metadata/foot = Vector2(0.65,0.65)
 [node name="T-M04" parent="." instance=ExtResource("r3")]
-position = Vector3(-3,0,-100)
+position = Vector3(-4.3,0,-100.8)
 rotation = Vector3(0,7.199999999999999,0)
 scale = Vector3(0.88,0.88,0.88)
 metadata/foot = Vector2(0.65,0.65)

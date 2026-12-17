@@ -108,7 +108,7 @@ position = Vector3(-12,0,-146)
 rotation = Vector3(0,26.4,0)
 scale = Vector3(0.67,0.67,0.67)
 [node name="BUSH13" parent="." instance=ExtResource("r2")]
-position = Vector3(-29,0,-153)
+position = Vector3(-29.5,0,-151.6)
 rotation = Vector3(0,28.799999999999997,0)
 scale = Vector3(0.67,0.67,0.67)
 [node name="BUSH14" parent="." instance=ExtResource("r2")]
@@ -294,7 +294,7 @@ rotation = Vector3(0,2.31452,0)
 scale = Vector3(1.0,1.0,1.0)
 metadata/foot = Vector2(0.84,0.84)
 [node name="CrossingTree31" parent="." instance=ExtResource("edge_tree2")]
-position = Vector3(-44,0,-157)
+position = Vector3(-45.2,0,-155.4)
 rotation = Vector3(0,4.70452,0)
 scale = Vector3(1.09,1.09,1.09)
 metadata/foot = Vector2(0.84,0.84)
