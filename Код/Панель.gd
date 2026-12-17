@@ -557,48 +557,49 @@ func stats_view():
  close()
  mode="K"
  window=panel_at(self,365,86,1190,907)
- window.add_theme_stylebox_override("panel",skin(Color("181619"),Color("8582a5")))
- var leather=put(window,Control.new(),2,2,1186,903)
- leather.mouse_filter=MOUSE_FILTER_IGNORE
- leather.draw.connect(func():
-  leather.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,leather.size),false)
-  leather.draw_rect(Rect2(Vector2(8,8),leather.size-Vector2(16,16)),Color("57536c"),false,1.))
- var h=label(window,"Характеристики",43,29,505,54,38)
+ window.add_theme_stylebox_override("panel",InvTheme.slot(1190,907,Color("8582a5"),0))
+ var stone=put(window,Control.new(),2,2,1186,903)
+ stone.mouse_filter=MOUSE_FILTER_IGNORE
+ stone.draw.connect(func():
+  stone.draw_texture_rect(preload("res://Ресурсы игры/Интерфейс/Камень_дерева.webp"),Rect2(Vector2.ZERO,stone.size),false)
+  stone.draw_rect(Rect2(Vector2(8,8),stone.size-Vector2(16,16)),Color("57536c"),false,1.))
+ var h=bag_label(window,"Характеристики",43,29,505,54,38)
  h.add_theme_font_override("font",INV_SERIF)
  h.add_theme_color_override("font_color",pale)
- label(window,"Уровень %d   ·   Каждый новый уровень даёт 3 очка"%world.level,46,87,640,31,20)
+ bag_label(window,"Уровень %d   ·   Каждый новый уровень даёт 3 очка"%world.level,46,87,640,31,20)
  var available:int=world.points-stats_used()
  var points_card=panel_at(window,805,83,337,48)
  points_card.add_theme_stylebox_override("panel",skin(Color("211a14"),Color("8b6d44")))
- label(points_card,"ОЧКИ: %d ИЗ %d СВОБОДНО"%[available,world.points],14,1,307,27,20).add_theme_color_override("font_color",gold)
- label(points_card,"Распределено: %d"%stats_used(),14,23,307,23,15).add_theme_color_override("font_color",Color("bedd9d") if stats_used()>0 else pale)
- btn(window,"×",1093,34,48,44,close,25)
- label(window,"ПАРАМЕТР",119,138,354,31,17).add_theme_color_override("font_color",gold)
- inv_center(window,"СЕЙЧАС",680,138,117,31,17).add_theme_color_override("font_color",gold)
- inv_center(window,"ПОСЛЕ",802,138,107,31,17).add_theme_color_override("font_color",gold)
+ bag_label(points_card,"ОЧКИ: %d ИЗ %d СВОБОДНО"%[available,world.points],14,1,307,27,20).add_theme_color_override("font_color",gold)
+ bag_label(points_card,"Распределено: %d"%stats_used(),14,23,307,23,15).add_theme_color_override("font_color",Color("bedd9d") if stats_used()>0 else pale)
+ bag_btn(window,"×",1093,34,48,44,close,25)
+ bag_label(window,"ПАРАМЕТР",119,138,354,31,17).add_theme_color_override("font_color",gold)
+ bag_center(window,"СЕЙЧАС",680,138,117,31,17).add_theme_color_override("font_color",gold)
+ bag_center(window,"ПОСЛЕ",802,138,107,31,17).add_theme_color_override("font_color",gold)
  for k in ATTR_ORDER.size():
   var i:int=ATTR_ORDER[k]
   var y:=178+k*82
   var tone:=Color(ATTR_TONES[i])
   var row=panel_at(window,43,y,1102,74)
   row.mouse_filter=MOUSE_FILTER_IGNORE
-  row.add_theme_stylebox_override("panel",skin(Color("151519").lerp(tone,.095 if k%2==0 else .058),Color("675440")))
-  inv_emblem(row,["strength","agility","intellect","endurance","speed","luck"][i],21,16,42,tone)
-  label(row,ATTR_NAMES[i],76,4,244,36,24).add_theme_color_override("font_color",pale)
-  label(row,ATTR_HINTS[i],76,39,556,28,18).add_theme_color_override("font_color",tone.lightened(.20))
-  inv_center(row,str(world.total_attr(i)),637,9,117,54,25)
-  inv_center(row,"→",747,9,22,54,20).add_theme_color_override("font_color",gold)
-  inv_center(row,str(world.total_attr(i)+draft[i]),759,9,107,54,25).add_theme_color_override("font_color",Color("bedd9d") if draft[i]>0 else pale)
+  row.add_theme_stylebox_override("panel",InvTheme.slot(1102,74,tone,0))
+  inv_emblem(row,["k_strength","k_agility","k_intellect","k_endurance","k_speed","k_luck"][i],16,9,56,tone)
+  var stat_heading=bag_label(row,ATTR_NAMES[i],82,4,244,36,26)
+  bag_head(stat_heading)
+  stat_heading.add_theme_color_override("font_color",pale)
+  bag_label(row,ATTR_HINTS[i],82,39,556,28,18).add_theme_color_override("font_color",tone.lightened(.20))
+  bag_center(row,str(world.total_attr(i)),637,9,117,54,25)
+  bag_center(row,"→",747,9,22,54,20).add_theme_color_override("font_color",gold)
+  bag_center(row,str(world.total_attr(i)+draft[i]),759,9,107,54,25).add_theme_color_override("font_color",Color("bedd9d") if draft[i]>0 else pale)
   if draft[i]>0:
    var delta=panel_at(row,869,22,44,28)
    delta.mouse_filter=MOUSE_FILTER_IGNORE
    delta.add_theme_stylebox_override("panel",skin(Color("263021"),Color("758451")))
-   inv_center(delta,"+"+str(draft[i]),0,0,44,28,17).add_theme_color_override("font_color",Color("cbe4ae"))
-  btn(row,"−",917,13,57,48,inc.bind(i,-1),26).disabled=draft[i]<=0
-  btn(row,"+",986,13,57,48,inc.bind(i,1),26).disabled=available<=0
+   bag_center(delta,"+"+str(draft[i]),0,0,44,28,17).add_theme_color_override("font_color",Color("cbe4ae"))
+  bag_btn(row,"+",961,13,82,48,inc.bind(i,1),28).disabled=available<=0
  var summary=panel_at(window,43,683,1102,124)
  summary.add_theme_stylebox_override("panel",skin(Color("151417"),Color("8b6d44")))
- label(summary,"ИТОГ ПОСЛЕ РАСПРЕДЕЛЕНИЯ",20,5,490,30,17).add_theme_color_override("font_color",gold)
+ bag_label(summary,"ИТОГ ПОСЛЕ РАСПРЕДЕЛЕНИЯ",20,5,490,30,17).add_theme_color_override("font_color",gold)
  var cards=[
   ["Здоровье",world.max_hp(),world.max_hp(draft[3]),"%d"],
   ["Мана",world.max_mp(),world.max_mp(draft[2]),"%d"],
@@ -613,17 +614,17 @@ func stats_view():
    var line=put(summary,ColorRect.new(),x,41,1,67)
    line.color=Color("574734")
    line.mouse_filter=MOUSE_FILTER_IGNORE
-  inv_center(summary,card[0],x,40,181,29,17).add_theme_color_override("font_color",gold)
+  bag_center(summary,card[0],x,40,181,29,17).add_theme_color_override("font_color",gold)
   var before:String=card[3]%card[1]
   var after:String=card[3]%card[2]
-  inv_center(summary,before+" → "+after if after!=before else before,x,71,181,35,20).add_theme_color_override("font_color",Color("bedd9d") if after!=before else pale)
+  bag_center(summary,before+" → "+after if after!=before else before,x,71,181,35,20).add_theme_color_override("font_color",Color("bedd9d") if after!=before else pale)
  var allocated:=stats_used()
  var note:="Очки не потрачены. Изменения можно сбросить." if allocated>0 else "Выбери характеристики кнопками +."
  if world.points==0:note="Нет свободных очков. Получи новый уровень."
- label(window,note,46,837,495,38,17)
- btn(window,"Сбросить",552,831,168,53,reset_stats_draft,21).disabled=allocated==0
- btn(window,"Отмена",735,831,175,53,close,21)
- btn(window,"Применить",925,831,220,53,commit,22).disabled=allocated==0
+ bag_label(window,note,46,837,495,38,17)
+ bag_btn(window,"Сбросить",552,831,168,53,reset_stats_draft,21).disabled=allocated==0
+ bag_btn(window,"Отмена",735,831,175,53,close,21)
+ bag_btn(window,"Применить",925,831,220,53,commit,22).disabled=allocated==0
 func reset_stats_draft():
  if mode!="K" or stats_used()==0:return
  draft=[0,0,0,0,0,0]
@@ -648,15 +649,20 @@ func icon_at(p,x,y,w):
  icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  icon.mouse_filter=MOUSE_FILTER_IGNORE
  return put(p,icon,x,y,w,w)
+func tree_panel(p,x,y,w,h):
+ var o=panel_at(p,x,y,w,h)
+ o.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("8582a5"),0))
+ return o
+
 func add_tree_skillbar(p):
- var rail=panel_at(p,755,970,410,84)
+ var rail=tree_panel(p,755,970,410,84)
  rail.mouse_filter=MOUSE_FILTER_IGNORE
  for i in 6:
-  var tile=panel_at(rail,13+64*i,13,58,58)
+  var tile=tree_panel(rail,13+64*i,13,58,58)
   tile.mouse_filter=MOUSE_FILTER_IGNORE
   var icon=icon_at(tile,6,6,46)
   icon.texture=preload("res://Код/Руны.gd").get_icon(assign[i])
-  label(tile,key(i+5),4,0,50,16,14)
+  bag_label(tile,key(i+5),4,0,50,16,14)
  add_vital_pair(p)
 
 var skill_board
@@ -673,28 +679,31 @@ func tree():
  skill_board.world=world
  skill_board.pick.connect(choose_skill)
  skill_board.pick_sector.connect(choose_sector)
- var banner=panel_at(window,639,20,642,113)
- banner.add_theme_stylebox_override("panel",skin(Color("0c1019e8"),Color("665432")))
+ var banner=tree_panel(window,639,20,642,113)
  banner.mouse_filter=MOUSE_FILTER_IGNORE
- var title=label(window,"ДРЕВО НАВЫКОВ",0,29,1920,60,46)
+ var title=bag_label(window,"ДРЕВО НАВЫКОВ",0,29,1920,60,46)
  title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  title.add_theme_font_override("font",BAG_TITLE)
- var sub=label(window,Profiles.NAMES[Profiles.index(world.class_id)]+"  ·  УРОВЕНЬ "+str(world.level)+"  ·  1 000 УЗЛОВ / "+str(preload("res://Код/Ветви.gd").LIVE_COUNT)+" РАБОЧИХ",0,100,1920,30,18)
+ var sub=bag_label(window,Profiles.NAMES[Profiles.index(world.class_id)]+"  ·  УРОВЕНЬ "+str(world.level)+"  ·  1 000 УЗЛОВ / "+str(preload("res://Код/Ветви.gd").LIVE_COUNT)+" РАБОЧИХ",0,100,1920,30,18)
  sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- btn(window,"Закрыть  ×",1720,43,161,46,close)
- skill_counter=label(window,"",1513,103,350,34,22)
+ bag_btn(window,"Закрыть  ×",1720,43,161,46,close)
+ skill_counter=bag_label(window,"",1513,103,350,34,22)
  skill_counter.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
  skill_counter.add_theme_color_override("font_color",Color("e9be72"))
- book_counter=label(window,"",1418,141,445,29,17)
+ book_counter=bag_label(window,"",1418,141,445,29,17)
  book_counter.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
- var legend=panel_at(window,36,47,247,185)
- label(legend,"ОБОЗНАЧЕНИЯ",20,10,210,32,18)
- label(legend,"●  Пассивный навык\n◉  Активное умение\n◆  Перекрёсток\n━  Изученный маршрут\n⊣  Конец ветки",20,45,220,130,16)
- btn(window,"Обзор",1635,927,94,40,overview_tree,17)
- btn(window,"−",1739,927,43,40,skill_board.center_zoom.bind(.86))
- btn(window,"+",1789,927,43,40,skill_board.center_zoom.bind(1.16))
- btn(window,"⌂",1839,927,43,40,skill_board.reset)
- var hint=label(window,"ЛКМ · выбрать   /   Перетяни · осмотреть   /   Колесо · приблизить   /   "+key(0)+" · закрыть",30,1020,560,36,14)
+ var legend=tree_panel(window,36,47,247,143)
+ bag_head(bag_label(legend,"ОБОЗНАЧЕНИЯ",20,10,210,29,18))
+ for i in 3:
+  var swatch=put(legend,Control.new(),18,41+29*i,29,27)
+  swatch.mouse_filter=MOUSE_FILTER_IGNORE
+  swatch.draw.connect(skill_board.legend_badge.bind(swatch,i))
+  bag_label(legend,["Пассивный навык","Активное умение","Стык направлений"][i],55,39+29*i,175,29,18)
+ bag_btn(window,"Обзор",1635,927,94,40,overview_tree,17)
+ bag_btn(window,"−",1739,927,43,40,skill_board.center_zoom.bind(.86))
+ bag_btn(window,"+",1789,927,43,40,skill_board.center_zoom.bind(1.16))
+ bag_btn(window,"⌂",1839,927,43,40,skill_board.reset)
+ var hint=bag_label(window,"ЛКМ · выбрать   /   Перетяни · осмотреть   /   Колесо · приблизить   /   "+key(0)+" · закрыть",30,1020,560,36,14)
  hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
  add_tree_skillbar(window)
  selected=-1
@@ -732,14 +741,15 @@ func update_tree_card():
   if not previous.is_queued_for_deletion():previous.queue_free()
  var branches=preload("res://Код/Ветви.gd")
  if selected_sector>=0:
-  var card=panel_at(window,1539,280,343,424)
+  var card=tree_panel(window,1539,280,343,424)
   skill_card=card
   var opened:bool=selected_sector in world.sectors
-  label(card,"НАПРАВЛЕНИЕ ИСТОКА",20,10,307,31,16).add_theme_color_override("font_color",gold)
-  label(card,branches.SECTORS[selected_sector],20,47,307,39,30)
+  bag_label(card,"НАПРАВЛЕНИЕ ИСТОКА",20,10,307,31,16).add_theme_color_override("font_color",gold)
+  var card_title=bag_label(card,branches.SECTORS[selected_sector],20,47,307,39,30)
+  bag_head(card_title)
   var msg="Открыто. Можно изучать связанные узлы." if opened else "Закрыто. Книга пути открывает это направление. Очки навыков не тратятся."
-  label(card,msg,20,110,298,114,19).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-  if not opened:btn(card,"Открыть книгой",20,349,303,49,open_selected_sector).disabled=not world.can_open_sector(selected_sector)
+  bag_label(card,msg,20,110,298,114,19).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+  if not opened:bag_btn(card,"Открыть книгой",20,349,303,49,open_selected_sector).disabled=not world.can_open_sector(selected_sector)
   return
  if selected<0:return
  var node_data=branches.NODE[selected]
@@ -752,14 +762,16 @@ func update_tree_card():
   return
  var name=Profiles.SKILL[selected] if selected<6 else ("Закрытый узел" if future else node_data[3])
  var passive=selected>=6 or selected==2
- skill_card=panel_at(window,1539,280,343,424)
+ skill_card=tree_panel(window,1539,280,343,424)
  var card=skill_card
- label(card,("БУДУЩЕЕ РАСШИРЕНИЕ" if future else "ПАССИВНЫЙ НАВЫК" if passive else "АКТИВНОЕ УМЕНИЕ"),20,10,307,31,16).add_theme_color_override("font_color",gold)
- label(card,name,20,47,234,39,25).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ bag_label(card,("БУДУЩЕЕ РАСШИРЕНИЕ" if future else "ПАССИВНЫЙ НАВЫК" if passive else "АКТИВНОЕ УМЕНИЕ"),20,10,307,31,16).add_theme_color_override("font_color",gold)
+ var card_title=bag_label(card,name,20,47,234,39,25)
+ card_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ bag_head(card_title)
  add_catalog_badge(card,selected,274,42)
- label(card,branches.SECTORS[node_data[5]]+" · "+branches.ring_name(node_data[4]),20,82,307,27,15).add_theme_color_override("font_color",Color("ac987d"))
+ bag_label(card,branches.SECTORS[node_data[5]]+" · "+branches.ring_name(node_data[4]),20,82,307,27,15).add_theme_color_override("font_color",Color("ac987d"))
  var description="Ветка видна на карте, но сюда пока нельзя вложить очки." if future else Profiles.DESCRIPTION[selected] if selected<6 else "+%d%s · %s"%[branches.bonus(selected),"%" if node_data[2]==8 else "",branches.STATS[node_data[2]]]
- var intro=label(card,description,20,118,301,100,19)
+ var intro=bag_label(card,description,20,118,301,100,19)
  intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  if future:return
  var details="Изучено" if world.learned_skill(selected) else (
@@ -769,13 +781,13 @@ func update_tree_card():
   details+="\nУрон до защиты: %.1f\nМана: %d    Откат: %.2f с"%[world.skill_damage(selected),Profiles.MANA[selected],Profiles.COOLDOWN[selected]]
  elif selected==2 and not world.learned_skill(0):details+="\nСначала изучи «Удар»."
  elif not passive:details+="\nМана: %d    Откат: %.0f с"%[Profiles.MANA[selected],Profiles.COOLDOWN[selected]]
- label(card,details,20,205,306,95,17)
+ bag_label(card,details,20,205,306,95,17)
  if not world.learned_skill(selected):
-  btn(card,"За очко",20,349,142,49,learn).disabled=not world.can_learn(selected)
-  btn(card,"Книгой",177,349,146,49,learn.bind(true)).disabled=not world.can_read_skill(selected)
+  bag_btn(card,"За очко",20,349,142,49,learn).disabled=not world.can_learn(selected)
+  bag_btn(card,"Книгой",177,349,146,49,learn.bind(true)).disabled=not world.can_read_skill(selected)
  elif not passive:
-  label(card,"Назначить на клавишу",20,305,300,32,16)
-  for i in 6:btn(card,key(i+5),20+i*51,355,47,42,bind_slot.bind(i))
+  bag_label(card,"Назначить на клавишу",20,305,300,32,16)
+  for i in 6:bag_btn(card,key(i+5),20+i*51,355,47,42,bind_slot.bind(i))
 
 func add_catalog_badge(card,id:int,x:float,y:float):
  var icon=put(card,Control.new(),x,y,54,54)
@@ -787,35 +799,39 @@ func render_draft_node(data,branches):
   var parsed=JSON.parse_string(FileAccess.get_file_as_string("res://Код/ПроектУзлов.json"))
   if parsed is Dictionary:draft_catalog=parsed
  var row:Dictionary=draft_catalog.get(str(selected),{})
- var card=panel_at(window,1461,215,421,535)
+ var card=tree_panel(window,1461,215,421,535)
  skill_card=card
- label(card,"ПРОЕКТ · ЕЩЁ НЕЛЬЗЯ ИЗУЧИТЬ",18,10,394,30,16).add_theme_color_override("font_color",gold)
- label(card,row.get("title",data[3]),18,46,322,44,25).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ bag_label(card,"ПРОЕКТ · ЕЩЁ НЕЛЬЗЯ ИЗУЧИТЬ",18,10,394,30,16).add_theme_color_override("font_color",gold)
+ var card_title=bag_label(card,row.get("title",data[3]),18,46,322,44,25)
+ card_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ bag_head(card_title)
  add_catalog_badge(card,selected,350,44)
- label(card,branches.SECTORS[data[5]]+" · "+branches.ring_name(data[4]),18,93,387,34,17)
- label(card,row.get("effect","Эффект уточняется."),18,137,383,82,20).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- label(card,row.get("condition",""),18,226,383,96,18).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- label(card,row.get("cap",""),18,329,383,73,17).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- if row.has("level"):label(card,"Планируемый уровень: "+str(int(row.level)),18,430,383,45,17)
+ bag_label(card,branches.SECTORS[data[5]]+" · "+branches.ring_name(data[4]),18,93,387,34,17)
+ bag_label(card,row.get("effect","Эффект уточняется."),18,137,383,82,20).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ bag_label(card,row.get("condition",""),18,226,383,96,18).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ bag_label(card,row.get("cap",""),18,329,383,73,17).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ if row.has("level"):bag_label(card,"Планируемый уровень: "+str(int(row.level)),18,430,383,45,17)
  if branches.TERMINAL_WAYS.has(selected):
   var line:Array=branches.TERMINAL_WAYS[selected]
-  label(card,"Конец ветки · %d узлов от развилки"%(line.size()-1),18,481,383,40,17).add_theme_color_override("font_color",Color("96cbe1"))
+  bag_label(card,"Конец ветки · %d узлов от развилки"%(line.size()-1),18,481,383,40,17).add_theme_color_override("font_color",Color("96cbe1"))
 func render_hybrid(data,branches):
- var card=panel_at(window,1461,188,421,681)
+ var card=tree_panel(window,1461,188,421,681)
  skill_card=card
  var planned=not branches.is_live(selected)
  var n:int=data.sectors.size()
  var caption="СТЫК "+["","","ДВУХ","ТРЁХ","ЧЕТЫРЁХ"][n]+" НАПРАВЛЕНИЙ"
- label(card,caption,19,12,296,28,16).add_theme_color_override("font_color",gold)
- var back=btn(card,"К стыку",316,9,86,30,skill_board.focus_node.bind(selected,false),14)
+ bag_label(card,caption,19,12,296,28,16).add_theme_color_override("font_color",gold)
+ var back=bag_btn(card,"К стыку",316,9,86,30,skill_board.focus_node.bind(selected,false),14)
  back.tooltip_text="Показать выбранный стык на дереве"
- label(card,data.name,19,44,327,39,26).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ var card_title=bag_label(card,data.name,19,44,327,39,26)
+ card_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ bag_head(card_title)
  add_catalog_badge(card,selected,351,40)
- var intro=label(card,data.effect,19,87,387,154,17)
+ var intro=bag_label(card,data.effect,19,87,387,154,17)
  intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  var status_a="Уровень героя: %d / %d"%[world.level,data.level]
  if planned:status_a="Запланировано · "+status_a
- label(card,status_a,19,247,387,34,16).add_theme_color_override("font_color",gold)
+ bag_label(card,status_a,19,247,387,34,16).add_theme_color_override("font_color",gold)
  var ranks:Array=data.get("ranks",[])
  for i in n:
   var c:int=data.sectors[i]
@@ -826,26 +842,26 @@ func render_hybrid(data,branches):
   var name=Profiles.SKILL[anchor] if anchor<6 else branches.NODE[anchor][3]
   var met:bool=world.tree_route().has(anchor) and actual>=required and c in world.sectors
   var state="✓" if met else "○"
-  var heading=label(card,state+"  "+branches.SECTORS[c]+" · "+rank,19,292+60*i,387,25,17)
+  var heading=bag_label(card,state+"  "+branches.SECTORS[c]+" · "+rank,19,292+60*i,387,25,17)
   heading.add_theme_color_override("font_color",Color("a4c391") if met else Color("d3b88a"))
-  var prereq=label(card,"Нужен узел: "+name,41,317+60*i,270,25,15)
+  var prereq=bag_label(card,"Нужен узел: "+name,41,317+60*i,270,25,15)
   prereq.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-  var jump=btn(card,"К узлу",320,314+60*i,82,30,skill_board.focus_node.bind(anchor),13)
+  var jump=bag_btn(card,"К узлу",320,314+60*i,82,30,skill_board.focus_node.bind(anchor),13)
   jump.tooltip_text="Показать узел «"+name+"» на дереве"
  var y=293+60*n
  for id in data.get("requires",[]):
   var present:bool=world.learned_skill(id)
   var prereq_name:String=branches.HYBRIDS[id].name
-  label(card,("✓  " if present else "○  ")+"Стык: "+prereq_name,19,y,292,24,16).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-  var jump=btn(card,"К узлу",320,y-1,82,24,skill_board.focus_node.bind(id),13)
+  bag_label(card,("✓  " if present else "○  ")+"Стык: "+prereq_name,19,y,292,24,16).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+  var jump=bag_btn(card,"К узлу",320,y-1,82,24,skill_board.focus_node.bind(id),13)
   jump.tooltip_text="Показать стык «"+prereq_name+"» на дереве"
   y+=25
  if planned:return
  if world.learned_skill(selected):
-  label(card,"Изучено",19,596,387,40,22)
+  bag_label(card,"Изучено",19,596,387,40,22)
   return
- btn(card,"Очки: "+str(world.skill_cost(selected)),19,609,183,45,learn).disabled=not world.can_learn(selected)
- btn(card,"Книгой",221,609,181,45,learn.bind(true)).disabled=not world.can_read_skill(selected)
+ bag_btn(card,"Очки: "+str(world.skill_cost(selected)),19,609,183,45,learn).disabled=not world.can_learn(selected)
+ bag_btn(card,"Книгой",221,609,181,45,learn.bind(true)).disabled=not world.can_read_skill(selected)
 
 func bind_slot(i):
  if selected==2 or not world.learned_skill(selected):return
@@ -859,12 +875,47 @@ func canvas(p,x,y,w,h,small):
  var o=put(p,Control.new(),x,y,w,h)
  o.clip_contents=true
  o.draw.connect(draw_map.bind(o,small))
- o.gui_input.connect(map_input.bind(o,small))
+ o.gui_input.connect(map_input.bind(small))
  return o
+const MAP_FOG=Color("131620")
+const MAP_HERO=Color("eae8fa")
+const MAP_PIN=Color("ffc66d")
 func big_map():
- open_page("M","Карта подземелья · Склеп Пустых Ниш" if world.crypt else "Карта мира · Кромная долина",180,94,1560,892)
+ open_page("M","",180,94,1560,892)
+ window.add_theme_stylebox_override("panel",InvTheme.slot(144,144,Color("586582"),0))
+ bag_head(bag_label(window,"Карта подземелья · Склеп Пустых Ниш" if world.crypt else "Карта мира · Кромная долина",35,14,1105,47,34))
  map=canvas(window,32,70,1160,748,false)
- label(window,"Разведано\n\nКолесо · масштаб\nПКМ · сдвиг\nЛКМ · метка",1212,90,302,240)
+ var legend=panel_at(window,1212,70,309,748)
+ legend.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("596480"),0))
+ legend.mouse_filter=MOUSE_FILTER_IGNORE
+ bag_head(bag_label(legend,"Условные знаки",23,14,266,48,25))
+ var symbols=put(legend,Control.new(),24,74,40,180)
+ symbols.mouse_filter=MOUSE_FILTER_IGNORE
+ symbols.draw.connect(func():
+  map_symbol(symbols,Vector2(12,14),0)
+  map_symbol(symbols,Vector2(12,56),1)
+  symbols.draw_rect(Rect2(3,89,18,18),Color("8a8961"))
+  symbols.draw_rect(Rect2(3,131,18,18),MAP_FOG)
+  symbols.draw_rect(Rect2(3,131,18,18),Color("595f73"),false,1.))
+ for row in [["Вы здесь",73],["Ваша метка",115],["Разведано",157],["Не исследовано",199]]:
+  bag_label(legend,row[0],59,row[1],226,32,21)
+ bag_head(bag_label(legend,"Управление",23,296,260,43,25))
+ for row in [["Колесо: масштаб",350],["ПКМ: сдвиг карты",388],["ЛКМ: поставить метку",426]]:
+  bag_label(legend,row[0],23,row[1],269,33,19)
+ bag_label(window,"Разведанная местность остаётся на карте",38,828,1100,31,18)
+
+func map_symbol(o,at:Vector2,kind:int,rotation:=0.):
+ if kind==0:
+  var corners=PackedVector2Array([Vector2(0,10),Vector2(-7,-6),Vector2(0,-3),Vector2(7,-6),Vector2(0,10)])
+  for i in corners.size():corners[i]=at+corners[i].rotated(rotation)
+  o.draw_colored_polygon(corners,MAP_HERO)
+  o.draw_polyline(corners,Color("171121"),2.5,true)
+ else:
+  var diamond=PackedVector2Array([at+Vector2(0,-8),at+Vector2(7,0),at+Vector2(0,8),at+Vector2(-7,0),at+Vector2(0,-8)])
+  o.draw_colored_polygon(diamond,MAP_PIN)
+  o.draw_polyline(diamond,Color("321f11"),2.,true)
+  o.draw_circle(at,2.,Color("3e2914"),true,-1.,true)
+
 func map_input(e,small):
  if e is InputEventMouseMotion and not small and e.button_mask&2:pan+=e.relative
  if not e is InputEventMouseButton or not e.pressed:return
@@ -885,7 +936,10 @@ func draw_map(o,small):
  var pos=Vector2(world.hero.position.x,world.hero.position.z)
  var center=o.size*.5+(Vector2.ZERO if small else pan)
  var angle=world.hero.rotation.y+PI if turn and small else 0.
- o.draw_rect(Rect2(Vector2.ZERO,o.size),ink)
+ o.draw_rect(Rect2(Vector2.ZERO,o.size),MAP_FOG)
+ if not small:
+  for x in range(32,int(o.size.x),48):o.draw_line(Vector2(x,0),Vector2(x,o.size.y),Color("1c2231"))
+  for y in range(32,int(o.size.y),48):o.draw_line(Vector2(0,y),Vector2(o.size.x,y),Color("1c2231"))
  o.draw_set_transform(center,angle,Vector2.ONE*zoom)
  if world.crypt:
   for k in remembered:
@@ -897,14 +951,23 @@ func draw_map(o,small):
    if small and Vector2(k).distance_squared_to(pos)>15000:continue
    var t=atlas[k]
    o.draw_texture_rect_region(t[0],Rect2(Vector2(k)-pos,Vector2.ONE*4.05),Rect2(t[1],Vector2.ONE*16))
- if mark!=null:
-  var direction=mark-pos
-  if small:direction=direction.limit_length(90./zoom)
-  o.draw_circle(direction,3.,gold)
- o.draw_set_transform(center,angle-world.hero.rotation.y)
- o.draw_colored_polygon(PackedVector2Array([Vector2(0,9),Vector2(-6,-6),Vector2(6,-6)]),pale)
- o.draw_set_transform(o.size*.5+Vector2(0,-o.size.y*.42).rotated(angle))
- o.draw_string(ThemeDB.fallback_font,Vector2.ZERO,"С",0,-1,16,gold)
+ o.draw_set_transform(Vector2.ZERO)
+ if mark!=null and known(mark):
+  var direction=Vector2(mark)-pos
+  if small:direction=direction.limit_length(77./zoom)
+  map_symbol(o,center+direction.rotated(angle)*zoom,1)
+ map_symbol(o,center,0,angle-world.hero.rotation.y)
+ var north=o.size*.5+Vector2(0,-o.size.y*(.36 if small else .43)).rotated(angle)
+ o.draw_circle(north,11.,Color("191b29"),true,-1.,true)
+ o.draw_arc(north,11.,0,TAU,24,Color("8b8298"),1.1,true)
+ o.draw_string(BAG_EMPHASIS,north+Vector2(-4,5),"С",HORIZONTAL_ALIGNMENT_LEFT,-1,15,MAP_HERO)
+ var rim=Rect2(Vector2(4,4),o.size-Vector2(8,8))
+ o.draw_rect(rim,Color("272939"),false,7.)
+ o.draw_rect(rim,Color("8f879f"),false,1.5)
+ o.draw_rect(rim.grow(-5.),Color("484753"),false,1.)
+ for x in [9.,o.size.x-9.]:
+  for y in [9.,o.size.y-9.]:
+   o.draw_circle(Vector2(x,y),2.2,Color("a79cac"),true,-1.,true)
 
 func survey(pt):
  previous_cell=pt

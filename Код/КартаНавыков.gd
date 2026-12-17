@@ -3,7 +3,8 @@ signal pick(id:int)
 signal pick_sector(id:int)
 const Branches=preload("res://Код/Ветви.gd")
 const Profiles=preload("res://Код/Профили.gd")
-const Serif=preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf")
+const Serif=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
+const SymbolSerif=preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf")
 const SLATE=preload("res://Ресурсы игры/Интерфейс/Камень_дерева.webp")
 const INACTIVE=Color("4e4537")
 const BRASS=Color("ac844b")
@@ -200,7 +201,24 @@ func card_badge(c:Control,id:int):
   artwork[key]=load(source) if ResourceLoader.exists(source) else null
  var tex:Texture2D=artwork.get(key,null)
  if tex:c.draw_texture_rect(tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*2.*r),false)
- else:c.draw_string(Serif,p+Vector2(-6,7),{"dash":"›","spear":"╱","bow":"↗","heart":"♥","target":"◎","bolt":"ϟ","axe":"⚒","banner":"⚑"}.get(key,"◇"),HORIZONTAL_ALIGNMENT_LEFT,-1,22,LIT)
+ else:c.draw_string(SymbolSerif,p+Vector2(-6,7),{"dash":"›","spear":"╱","bow":"↗","heart":"♥","target":"◎","bolt":"ϟ","axe":"⚒","banner":"⚑"}.get(key,"◇"),HORIZONTAL_ALIGNMENT_LEFT,-1,22,LIT)
+func draw_hybrid_frame(canvas:Control,p:Vector2,r:float,col:Color,width:float):
+ var frame=PackedVector2Array([p+Vector2(0,-r),p+Vector2(r,0),p+Vector2(0,r),p+Vector2(-r,0),p+Vector2(0,-r)])
+ canvas.draw_polyline(frame,col,width,true)
+func legend_badge(c:Control,kind:int):
+ var p=c.size*.5
+ var r=6.5 if kind==0 else 8.5
+ var theme=ZONES[2]
+ c.draw_circle(p,r,Color("151922").lerp(theme,.24),true,-1.,true)
+ c.draw_arc(p,r,0.,TAU,24,BRASS,1.5,true)
+ if kind==0:
+  c.draw_circle(p,2.1,theme.lightened(.25),true,-1.,true)
+ elif kind==1:
+  c.draw_arc(p,r*.65,0.,TAU,20,theme,1.,true)
+  for i in 4:
+   var d=Vector2.from_angle(PI/4.+i*PI/2.)
+   c.draw_line(p+d*(r-2.),p+d*(r+3.),BRASS,1.4,true)
+ else:draw_hybrid_frame(c,p,13.,BRASS,1.4)
 func metal_rim(c:Vector2,r:float,gold:bool):
  var edge=Color("f1c782") if gold else Color("c2b9ab")
  var metal=Color("a6723f") if gold else Color("827970")
@@ -429,8 +447,7 @@ func node_art(id:int):
    draw_circle(q,6.8*zoom,Color("171a21"),true,-1.,true)
    draw_badge(q,5.3*zoom,sigils[i],.92 if learned or open else .68,theme)
  if Branches.HYBRIDS.has(id):
-  var frame=PackedVector2Array([p+Vector2(0,-r-6.*zoom),p+Vector2(r+6.*zoom,0),p+Vector2(0,r+6.*zoom),p+Vector2(-r-6.*zoom,0),p+Vector2(0,-r-6.*zoom)])
-  draw_polyline(frame,col,1.4*zoom,true)
+  draw_hybrid_frame(self,p,r+6.*zoom,col,1.4*zoom)
   if id==hovered and selected!=id and zoom>.63:title_at(p+Vector2(0,r+32.*zoom),Branches.NODE[id][3],maxi(15,int(19*zoom)),BONE)
  if future and big and zoom>.74:
   var pad=p+Vector2(r*.71,r*.63)
