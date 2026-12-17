@@ -43,7 +43,7 @@ func start(mark:Node3D)->bool:
  world.attack_time=.54
  world.cooldowns[0]=data.cooldown
  var bonus={}
- for key in ["bow_crit","bow_slow","bow_armor_cut"] if kind=="bow" else ["spear_far_crit","spear_damage","spear_outer_armor"]:
+ for key in ["bow_crit","bow_slow","bow_armor_cut","bow_damage"] if kind=="bow" else ["spear_far_crit","spear_damage","spear_outer_armor"]:
   bonus[key]=world.branch_bonus(key)
  swing={"id":kind,"mark":weakref(mark),"remaining":data.windup,"stats":world.attack_stats(0),"bonuses":bonus,"reach":weapon_reach(kind)}
  pose_time=.52
@@ -141,6 +141,7 @@ func hit_packet(shot:Dictionary,mark:Node3D)->Dictionary:
  var power:float=KINDS[kind].base
  var armor_cut:=0.
  if kind=="bow":
+  power+=b.get("bow_damage",0.)
   stats.crit=minf(.6,stats.get("crit",.05)+b.get("bow_crit",0.))
   if distance>=8.:armor_cut=b.get("bow_armor_cut",0.)
  else:

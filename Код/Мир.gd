@@ -87,6 +87,9 @@ var cooldowns=[0.,0.,0.,0.,0.,0.]
 var startup=[]
 var dash_time=0.
 var guard_time=0.
+var self_ward_hp:=0.
+var self_ward_time:=0.
+var self_ward_cd:=0.
 var level=1
 var xp=0
 func next_xp():return 75+level*25+level*level*8
@@ -210,7 +213,7 @@ func learn_skill(id:int,with_book:=false)->bool:
  return true
 func skill_damage(id:int,extra:Array=[])->float:
  if id not in [0,1]:return 0.
- if id==0 and ranged_weapon.active():return Battle.strike(attack_stats(id,extra),{"hp":100000.},{"physical":ranged_weapon.KINDS[weapon_id].base},{"sure":true},0.,1.)
+ if id==0 and ranged_weapon.active():return Battle.strike(attack_stats(id,extra),{"hp":100000.},{"physical":ranged_weapon.KINDS[weapon_id].base+branch_bonus("bow_damage" if weapon_id=="bow" else "spear_damage")},{"sure":true},0.,1.)
  return Battle.strike(attack_stats(id,extra),{"hp":100000.},Battle.skills[id],{"sure":true},0.,1.)
 func attack_stats(id:int,extra:Array=[])->Dictionary:
  var item:Dictionary=Profiles.WEAPONS.get(weapon_id,{})
@@ -219,12 +222,13 @@ func attack_stats(id:int,extra:Array=[])->Dictionary:
  var crit:=(branch_bonus("sword_crit") if sword else 0.)+0.05+(total_attr(1)+int(added[1]))*.005+(total_attr(5)+int(added[5]))*.0025+float(item.get("crit",0.))+.01*talent_bonus(8)
  return {"crit":clampf(crit,0.,.6),"mastery":1.1 if mastery and id==0 else 1.,"weapon":{"physical":item.get("physical",0.)+total_attr(0)+added[0]+(total_attr(1)+added[1])*.5+talent_bonus(10)+(branch_bonus("sword_damage") if sword else 0.),"fire":item.get("fire",0.)+(total_attr(2)+added[2])*2.+talent_bonus(9)}}
 func take_hit(damage:Dictionary):
- var patient={"hp":hp,"physical":armor_value()}
+ var patient={"hp":hp,"physical":armor_value(),"absorb":self_ward_hp}
  if guard_time>0. and damage.size()==1 and damage.has("physical"):
   patient.reduction=.45
  var before=hp
  Battle.strike({},patient,damage)
  hp=patient.hp
+ self_ward_hp=patient.absorb
  if hp<before and guard_time>0. and damage.has("physical") and learned_skill(SHIELD_SWORD) and shield_sword_cd<=0.:
   counter_ready=3.
 var hunger=10.
@@ -664,7 +668,12 @@ func cast_skill(id:int,basic:bool=false):
  if id not in [0,1,3,5] or (not learned_skill(id) and not (basic and id==0)) or cooldowns[id]>0. or mp<skill_mana_cost(id):return
  if id==5:
   if hp>=max_hp():return
-  hp=minf(max_hp(),hp+24.)
+  hp=minf(max_hp(),hp+24.+branch_bonus("self_heal"))
+  var ward:=branch_bonus("self_ward")
+  if ward>0. and self_ward_cd<=0.:
+   self_ward_hp=ward
+   self_ward_time=3.
+   self_ward_cd=8.
   mp-=skill_mana_cost(id)
   cooldowns[id]=skill_cooldown(id)
   return
@@ -813,6 +822,10 @@ func _physics_process(dt):
  hunger=minf(100,hunger+dt*.02)
  cd=maxf(0.,cd-dt)
  guard_time=maxf(0.,guard_time-dt)
+ self_ward_cd=maxf(0.,self_ward_cd-dt)
+ if self_ward_time>0.:
+  self_ward_time=maxf(0.,self_ward_time-dt)
+  if self_ward_time==0.:self_ward_hp=0.
  rune_cd=maxf(0.,rune_cd-dt)
  shield_sword_cd=maxf(0.,shield_sword_cd-dt)
  counter_ready=maxf(0.,counter_ready-dt)
