@@ -156,10 +156,15 @@ func marker(parent:Node3D,p:Vector3,dest:int,surface:bool,caption:String):
   for x in [-1,0,1]:
    var rock:=CRAG.instantiate()
    display.add_child(rock)
-   rock.position=Vector3(x*1.52,-.13,-1.05 if x==0 else -.42)
+   # Keep the middle boulder as the rear crown; do not make a plug in the entrance.
+   rock.position=Vector3(x*1.59,-.20 if x==0 else -.17,-1.92 if x==0 else -.59)
    rock.rotation.y=.27*float(x)
-   rock.scale=Vector3(3.35,8.5 if x==0 else 6.7,3.55)
-   texture_model(rock,STONE,Color("585149") if x!=0 else Color("313137"))
+   rock.scale=Vector3(3.45,6.45 if x==0 else 6.7,3.48)
+   texture_model(rock,STONE,Color("6b665b") if x!=0 else Color("4a4b49"))
+  material_set()
+  # Low timber sills inside the marked footprint; visual only, the original trigger stays put.
+  for z:float in [-.24,.14,.53]:
+   piece(display,Vector3(0,.046,z),Vector3(1.34,.09,.18),wood_beam)
   world.solid(display,5.2,2.4,parent)
  var lamp:=LANTERN.instantiate() if surface else TORCH.instantiate()
  display.add_child(lamp)

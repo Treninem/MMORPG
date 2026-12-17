@@ -76,7 +76,7 @@ rotation = Vector3(0,24.0,0)
 scale = Vector3(0.62,0.62,0.62)
 metadata/foot = Vector2(0.55,0.55)
 [node name="BUSH19" parent="." instance=ExtResource("r4")]
-position = Vector3(-146,0,-239)
+position = Vector3(-149.1,0,-240.1)
 rotation = Vector3(0,43.199999999999996,0)
 scale = Vector3(0.67,0.67,0.67)
 [node name="BUSH20" parent="." instance=ExtResource("r4")]
