@@ -114,7 +114,7 @@ func _ready():
   hotkey.name="Key"
   var count=bag_center(b,"",20,19,17,16,14)
   for text in [hotkey,count]:
-   text.add_theme_font_override("font",BAG_EMPHASIS)
+   text.add_theme_font_override("font",MENU_ACTION)
    text.add_theme_color_override("font_outline_color",Color("0c0a08"))
    text.add_theme_constant_override("outline_size",4)
   counts.append(count)
@@ -239,7 +239,7 @@ func open_page(id,title,x,y,w,h):
  mode=id
  window=panel_at(self,x,y,w,h)
  label(window,title,32,18,w-100,48,32)
- btn(window,"×",w-54,18,34,34,close)
+ menu_button(window,"×",w-60,18,42,42,close,25)
 func open_pause_page(id,title,x,y,w,h):
  close()
  mode=id
@@ -283,34 +283,20 @@ func confirm():
  open_pause_page("confirm","Вернуться в меню?",680,390,560,270)
  menu_button(window,"Да",40,140,200,50,world.action.bind(4))
  menu_button(window,"Отмена",300,140,200,50,close)
-const InvTheme=preload("res://Код/СумкаТема.gd")
-const INV_SERIF=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
 var bag_page=0
 func inv_center(p,s,x,y,w,h,sz=18):
  var o=label(p,s,x,y,w,h,sz)
  o.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  return o
-const BAG_TITLE=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
-const BAG_BODY=preload("res://Ресурсы игры/Интерфейс/Jost_400Regular.ttf")
-const BAG_EMPHASIS=preload("res://Ресурсы игры/Интерфейс/Jost_700Bold.ttf")
 func bag_btn(p,s,x,y,w,h,action,sz=18):
- var o=btn(p,s,x,y,w,h,action,sz)
- for state in ["normal","hover","pressed","disabled","focus"]:
-  o.add_theme_stylebox_override(state,InvTheme.button(w,h,state))
- o.add_theme_font_override("font",BAG_EMPHASIS)
- o.add_theme_color_override("font_color",Color("edddba"))
- o.add_theme_color_override("font_hover_color",Color("fff1cb"))
- o.add_theme_color_override("font_pressed_color",Color("ffe7af"))
- return o
+ return menu_button(p,s,x,y,w,h,action,sz)
 func bag_label(p,s,x,y,w,h,sz=18):
- var o=label(p,s,x,y,w,h,sz)
- o.add_theme_font_override("font",BAG_BODY)
- return o
+ return menu_label(p,s,x,y,w,h,sz)
 func bag_center(p,s,x,y,w,h,sz=18):
  var o=bag_label(p,s,x,y,w,h,sz)
  o.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  return o
-func bag_head(o):o.add_theme_font_override("font",BAG_TITLE)
+func bag_head(o):o.add_theme_font_override("font",MENU_SERIF)
 func inventory():
  close()
  mode="I"
@@ -381,7 +367,7 @@ func inventory():
    b.gui_input.connect(right_click.bind(id))
   else:
    var mark=TextureRect.new()
-   mark.texture=InvTheme.gear_icon(i)
+   mark.texture=MenuMetal.gear_icon(i)
    mark.mouse_filter=MOUSE_FILTER_IGNORE
    put(b,mark,25,24,64,64)
   bag_center(window,gear_names[i],x,y+116,114,27,17)
@@ -390,7 +376,7 @@ func inventory():
  var lining=put(bag,Control.new(),2,2,699,697)
  lining.mouse_filter=MOUSE_FILTER_IGNORE
  lining.draw.connect(func():
-  lining.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,lining.size),false,Color(.69,.60,.52,.78))
+  lining.draw_texture_rect(MenuMetal.leather(),Rect2(Vector2.ZERO,lining.size),false,Color(.69,.60,.52,.78))
   lining.draw_rect(Rect2(Vector2(5,5),lining.size-Vector2(10,10)),Color("584933"),false,1.))
  bag_head(bag_label(bag,"Предметы",30,10,594,39,27))
  for i in 4:
@@ -411,7 +397,7 @@ func inventory():
   var idx=bag_page*30+i
   if idx>=list.size():
    var empty=panel_at(bag,x,y,96,96)
-   empty.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("64543d"),2))
+   empty.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("64543d"),2))
    empty.mouse_filter=MOUSE_FILTER_IGNORE
    continue
   var id=list[idx]
@@ -423,7 +409,7 @@ func inventory():
   inventory_preview(b,id,9,7,78,78)
   if amount(id)>1:
    var count=bag_center(b,str(amount(id)),64,67,26,22,18)
-   count.add_theme_font_override("font",BAG_EMPHASIS)
+   count.add_theme_font_override("font",MENU_ACTION)
    count.add_theme_color_override("font_outline_color",Color("0c0a08"))
    count.add_theme_constant_override("outline_size",5)
  bag_label(bag,"Занято ячеек: %d"%list.size(),35,650,272,36,17).add_theme_color_override("font_color",gold)
@@ -468,23 +454,20 @@ func drop_inv_quick(at,id,i):
  inventory.call_deferred()
 func inv_slot(p,x,y,w,h,c,action):
  var node=btn(p,"",x,y,w,h,action)
- node.add_theme_stylebox_override("normal",InvTheme.slot(w,h,c,0))
- node.add_theme_stylebox_override("hover",InvTheme.slot(w,h,c,1))
- node.add_theme_stylebox_override("pressed",InvTheme.slot(w,h,c,1))
- node.add_theme_stylebox_override("disabled",InvTheme.slot(w,h,c,2))
+ node.add_theme_stylebox_override("normal",MenuMetal.slot(w,h,c,0))
+ node.add_theme_stylebox_override("hover",MenuMetal.slot(w,h,c,1))
+ node.add_theme_stylebox_override("pressed",MenuMetal.slot(w,h,c,1))
+ node.add_theme_stylebox_override("disabled",MenuMetal.slot(w,h,c,2))
  return node
-const STAT_ART="res://Ресурсы игры/Интерфейс/Знаки/"
-var stat_art:Dictionary={}
 func inv_emblem(p,key,x,y,w,c):
  var icon=TextureRect.new()
  icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
  icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  icon.mouse_filter=MOUSE_FILTER_IGNORE
- if not stat_art.has(key):stat_art[key]=load(STAT_ART+key+".svg")
- icon.texture=stat_art[key]
+ icon.texture=ui_stat_icon(key)
  put(p,icon,x,y,w,w)
 func draw_inventory_ground(o):
- o.draw_texture_rect(InvTheme.leather(),Rect2(Vector2.ZERO,o.size),false)
+ o.draw_texture_rect(MenuMetal.leather(),Rect2(Vector2.ZERO,o.size),false)
  for i in 38:
   o.draw_circle(Vector2(557,528),525.-i*11.,Color(.27,.29,.26,.044))
  for i in 9:
@@ -493,7 +476,7 @@ func draw_inventory_ground(o):
  for r in [168.,177.,239.]:
   o.draw_arc(Vector2.ZERO,r,0.,TAU,96,Color("655439"),1.8,true)
  o.draw_set_transform(Vector2.ZERO)
- o.draw_texture(InvTheme.dais(),Vector2(335,825))
+ o.draw_texture(MenuMetal.dais(),Vector2(335,825))
  for pad in [12.,20.]:
   o.draw_rect(Rect2(Vector2.ONE*pad,o.size-Vector2.ONE*pad*2.),Color("8582a5") if pad==12. else Color("3b3948"),false,1.)
  for side in [-1,1]:
@@ -518,7 +501,7 @@ func inspect_item(id):
   old.queue_free()
  var info=panel_at(window,1166,850,703,104)
  info.name="Info"
- info.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("596480"),0))
+ info.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("596480"),0))
  inventory_preview(info,id,8,10,64,64)
  var title=bag_label(info,items[id][0],86,7,454,34,20)
  bag_head(title)
@@ -548,7 +531,7 @@ func inspect_item(id):
 
 func crafting():
  open_page("I","",310,155,1300,770)
- window.add_theme_stylebox_override("panel",InvTheme.slot(144,144,Color("586582"),0))
+ window.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("586582"),0))
  bag_head(bag_label(window,"Ремесло",54,19,990,53,36))
  bag_label(window,"Снаряжение следопыта",55,73,650,34,21)
  bag_label(window,"В запасе: волокно %d   ·   руда %d"%[world.bag.get("fiber",0),world.bag.get("ore",0)],55,107,1100,34,20)
@@ -557,7 +540,7 @@ func crafting():
   var y=152+i*95
   var r=Wardrobe.COST[i]
   var row=panel_at(window,51,y,1198,82)
-  row.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("596480"),0))
+  row.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("596480"),0))
   inventory_preview(row,id,15,9,65,65)
   bag_head(bag_label(row,items[id][0]+"  ·  Броня +%.0f"%Wardrobe.ARMOR[i],98,4,820,37,23))
   for j in 2:
@@ -585,19 +568,19 @@ func stats_view():
  close()
  mode="K"
  window=panel_at(self,365,86,1190,907)
- window.add_theme_stylebox_override("panel",InvTheme.slot(1190,907,Color("8582a5"),0))
+ window.add_theme_stylebox_override("panel",MenuMetal.slot(1190,907,Color("8582a5"),0))
  var stone=put(window,Control.new(),2,2,1186,903)
  stone.mouse_filter=MOUSE_FILTER_IGNORE
  stone.draw.connect(func():
   stone.draw_texture_rect(preload("res://Ресурсы игры/Интерфейс/Камень_дерева.webp"),Rect2(Vector2.ZERO,stone.size),false)
   stone.draw_rect(Rect2(Vector2(8,8),stone.size-Vector2(16,16)),Color("57536c"),false,1.))
  var h=bag_label(window,"Характеристики",43,29,505,54,38)
- h.add_theme_font_override("font",INV_SERIF)
+ h.add_theme_font_override("font",MENU_SERIF)
  h.add_theme_color_override("font_color",pale)
  bag_label(window,"Уровень %d   ·   Каждый новый уровень даёт 3 очка"%world.level,46,87,640,31,20)
  var available:int=world.points-stats_used()
  var points_card=panel_at(window,805,83,337,48)
- points_card.add_theme_stylebox_override("panel",skin(Color("211a14"),Color("8b6d44")))
+ points_card.add_theme_stylebox_override("panel",MenuMetal.slot(337,48,Color("8582a5"),0))
  bag_label(points_card,"Свободные очки: %d"%available,14,1,307,27,20).add_theme_color_override("font_color",gold)
  bag_label(points_card,"Распределено: %d"%stats_used(),14,23,307,23,15).add_theme_color_override("font_color",Color("bedd9d") if stats_used()>0 else pale)
  bag_btn(window,"×",1099,31,48,48,close,25)
@@ -610,8 +593,8 @@ func stats_view():
   var tone:=Color(ATTR_TONES[i])
   var row=panel_at(window,43,y,1102,74)
   row.mouse_filter=MOUSE_FILTER_IGNORE
-  row.add_theme_stylebox_override("panel",InvTheme.slot(1102,74,tone,0))
-  inv_emblem(row,["kp_strength","kp_agility","kp_intellect","kp_endurance","kp_speed","kp_luck"][i],16,9,56,tone)
+  row.add_theme_stylebox_override("panel",MenuMetal.slot(1102,74,tone,0))
+  inv_emblem(row,UI_STAT_ICON_ORDER[i],16,9,56,tone)
   var stat_heading=bag_label(row,ATTR_NAMES[i],82,4,244,36,26)
   bag_head(stat_heading)
   stat_heading.add_theme_color_override("font_color",pale)
@@ -626,7 +609,7 @@ func stats_view():
    bag_center(delta,"+"+str(draft[i]),0,0,44,28,17).add_theme_color_override("font_color",Color("cbe4ae"))
   bag_btn(row,"+",961,13,82,48,inc.bind(i,1),28).disabled=available<=0
  var summary=panel_at(window,43,683,1102,124)
- summary.add_theme_stylebox_override("panel",InvTheme.slot(1102,124,Color("8582a5"),0))
+ summary.add_theme_stylebox_override("panel",MenuMetal.slot(1102,124,Color("8582a5"),0))
  bag_label(summary,"ИТОГ ПОСЛЕ РАСПРЕДЕЛЕНИЯ",20,5,490,30,17).add_theme_color_override("font_color",gold)
  var cards=[
   ["Здоровье",world.max_hp(),world.max_hp(draft[3]),"%d"],
@@ -679,7 +662,7 @@ func icon_at(p,x,y,w):
  return put(p,icon,x,y,w,w)
 func tree_panel(p,x,y,w,h):
  var o=panel_at(p,x,y,w,h)
- o.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("8582a5"),0))
+ o.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("8582a5"),0))
  return o
 
 func add_tree_skillbar(p):
@@ -711,7 +694,7 @@ func tree():
  banner.mouse_filter=MOUSE_FILTER_IGNORE
  var title=bag_label(window,"ДРЕВО НАВЫКОВ",0,29,1920,60,46)
  title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- title.add_theme_font_override("font",BAG_TITLE)
+ title.add_theme_font_override("font",MENU_SERIF)
  var sub=bag_label(window,Profiles.NAMES[Profiles.index(world.class_id)]+"  ·  УРОВЕНЬ "+str(world.level)+"  ·  1 000 УЗЛОВ / "+str(preload("res://Код/Ветви.gd").LIVE_COUNT)+" РАБОЧИХ",0,100,1920,30,18)
  sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  bag_btn(window,"Закрыть  ×",1720,43,161,46,close)
@@ -910,11 +893,11 @@ const MAP_HERO=Color("eae8fa")
 const MAP_PIN=Color("ffc66d")
 func big_map():
  open_page("M","",180,94,1560,892)
- window.add_theme_stylebox_override("panel",InvTheme.slot(144,144,Color("586582"),0))
+ window.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("586582"),0))
  bag_head(bag_label(window,"Карта подземелья · Склеп Пустых Ниш" if world.crypt else "Карта мира · Кромная долина",35,14,1105,47,34))
  map=canvas(window,32,70,1160,748,false)
  var legend=panel_at(window,1212,70,309,748)
- legend.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("596480"),0))
+ legend.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("596480"),0))
  legend.mouse_filter=MOUSE_FILTER_IGNORE
  bag_head(bag_label(legend,"Условные знаки",23,14,266,48,25))
  var symbols=put(legend,Control.new(),24,74,40,180)
@@ -988,7 +971,7 @@ func draw_map(o,small):
  var north=o.size*.5+Vector2(0,-o.size.y*(.36 if small else .43)).rotated(angle)
  o.draw_circle(north,11.,Color("191b29"),true,-1.,true)
  o.draw_arc(north,11.,0,TAU,24,Color("8b8298"),1.1,true)
- o.draw_string(BAG_EMPHASIS,north+Vector2(-4,5),"С",HORIZONTAL_ALIGNMENT_LEFT,-1,15,MAP_HERO)
+ o.draw_string(MENU_ACTION,north+Vector2(-4,5),"С",HORIZONTAL_ALIGNMENT_LEFT,-1,15,MAP_HERO)
  var rim=Rect2(Vector2(4,4),o.size-Vector2(8,8))
  o.draw_rect(rim,Color("272939"),false,7.)
  o.draw_rect(rim,Color("8f879f"),false,1.5)

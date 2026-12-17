@@ -3,7 +3,7 @@ signal pick(id:int)
 signal pick_sector(id:int)
 const Branches=preload("res://Код/Ветви.gd")
 const Profiles=preload("res://Код/Профили.gd")
-const Serif=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
+const Serif=preload("res://Код/Оформление.gd").MENU_SERIF
 const SymbolSerif=preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf")
 const SLATE=preload("res://Ресурсы игры/Интерфейс/Камень_дерева.webp")
 const INACTIVE=Color("4e4537")

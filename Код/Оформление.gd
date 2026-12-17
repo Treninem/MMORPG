@@ -46,6 +46,15 @@ const MENU_SERIF=preload("res://Ресурсы игры/Интерфейс/AshVa
 const MENU_BODY=preload("res://Ресурсы игры/Интерфейс/Jost_400Regular.ttf")
 const MENU_ACTION=preload("res://Ресурсы игры/Интерфейс/Jost_700Bold.ttf")
 static var menu_popup_theme:Theme
+# Stable meanings across screens; resolved to the approved, shared artwork.
+const UI_STAT_ICON_ORDER=["strength","agility","intellect","endurance","speed","luck"]
+const UI_STAT_ART="res://Ресурсы игры/Интерфейс/Знаки/"
+static var ui_stat_icons:Dictionary={}
+static func ui_stat_icon(key:String)->Texture2D:
+ if not ui_stat_icons.has(key):
+  var asset=("kp_"+key) if key in UI_STAT_ICON_ORDER else key
+  ui_stat_icons[key]=load(UI_STAT_ART+asset+".svg")
+ return ui_stat_icons[key]
 func menu_panel(p,x,y,w,h):
  var o=panel_at(p,x,y,w,h)
  o.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("8582a5"),0))
