@@ -4,6 +4,7 @@ signal pick_sector(id:int)
 const Branches=preload("res://Код/Ветви.gd")
 const Profiles=preload("res://Код/Профили.gd")
 const Serif=preload("res://Код/Оформление.gd").MENU_SERIF
+const Body=preload("res://Код/Оформление.gd").MENU_BODY
 const SymbolSerif=preload("res://Ресурсы игры/Интерфейс/DejaVuSerif.ttf")
 const SLATE=preload("res://Ресурсы игры/Интерфейс/Камень_дерева.webp")
 const INACTIVE=Color("4e4537")
@@ -60,6 +61,7 @@ var hover_layer: Control
 var hover_tween: Tween
 var hover_strength: float=0.
 var hover_name: String=""
+var hover_description: String=""
 var draft_labels: Dictionary={}
 var draft_labels_loaded: bool=false
 func _ready():
@@ -313,6 +315,7 @@ func _clear_tree_hover():
  hovered=-1
  over_sector=-1
  hover_name=""
+ hover_description=""
  if hover_tween!=null:hover_tween.kill()
  hover_layer.queue_redraw()
  refresh_graph()
@@ -329,9 +332,22 @@ func _hover_title(id:int)->String:
  var row:Dictionary=draft_labels.get(str(id),{})
  return row.get("title",Branches.NODE[id][3])
 
+func _hover_description(id:int)->String:
+ if id<0 or not Branches.NODE.has(id):return ""
+ if Branches.HYBRIDS.has(id):return str(Branches.HYBRIDS[id].effect)
+ if id<6:
+  if id==0 and world.weapon_id=="spear":return "Обычный выпад копьём. Нажми ПКМ по цели."
+  return Profiles.DESCRIPTION[id]
+ var detail:=Branches.expanded_detail(id)
+ if not detail.is_empty():return detail
+ if not Branches.is_live(id):return "Проект · пока нельзя изучить"
+ var stat:int=Branches.NODE[id][2]
+ return "+%d%s · %s"%[Branches.bonus(id),"%" if stat==8 else "",Branches.STATS[stat]]
+
 func _change_tree_hover():
  if hover_tween!=null:hover_tween.kill()
  hover_name=Branches.SECTORS[over_sector] if over_sector>=0 else _hover_title(hovered) if hovered>=0 else ""
+ hover_description=_hover_description(hovered) if over_sector<0 else ""
  hover_strength=0.
  hover_layer.queue_redraw()
  if hover_name.is_empty():return
@@ -357,16 +373,22 @@ func _draw_hover():
  const MAX_WIDTH:=520.
  while Serif.get_string_size(shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE).x>MAX_WIDTH:
   shown=shown.left(shown.length()-2)+"…"
- var w:=Serif.get_string_size(shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE).x+32.
+ const BODY_SIZE:=18
+ var detail:=hover_description.replace("\n"," ")
+ while Body.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,BODY_SIZE).x>MAX_WIDTH:
+  detail=detail.left(detail.length()-2)+"…"
+ var w:=maxf(Serif.get_string_size(shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE).x,Body.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,BODY_SIZE).x)+32.
  var right:=1408. if selected>=0 or sector>=0 else size.x-34.
  var left:=clampf(p.x-w*.5,36.,right-w)
- var y:=p.y-r-49.
+ var h:=36. if detail.is_empty() else 60.
+ var y:=p.y-r-h-13.
  if y<197.:y=p.y+r+16.
- var plate:=Rect2(Vector2(left,clampf(y,197.,878.)),Vector2(w,36.))
+ var plate:=Rect2(Vector2(left,clampf(y,197.,914.-h)),Vector2(w,h))
  hover_layer.draw_rect(Rect2(plate.position+Vector2(2,3),plate.size),Color(.015,.011,.01,.77))
  hover_layer.draw_rect(plate,Color("221c19"))
  hover_layer.draw_rect(plate,Color("9b7347"),false,1.2)
  hover_layer.draw_string(Serif,plate.position+Vector2(16,26),shown,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE,BONE)
+ if not detail.is_empty():hover_layer.draw_string(Body,plate.position+Vector2(16,49),detail,HORIZONTAL_ALIGNMENT_LEFT,-1,BODY_SIZE,Color("c7b698"))
 
 func pos(id:int)->Vector2:
  return ORIGIN+(graph_shift if drawing_graph else shift)+(Vector2.ZERO if id<0 else Branches.NODE[id][0])*zoom
