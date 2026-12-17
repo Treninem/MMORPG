@@ -141,6 +141,8 @@ func _clear_tree_hover():
 
 func _hover_title(id:int)->String:
  if id<6:return Profiles.SKILL[id]
+ var expanded:=Branches.expanded_name(id)
+ if not expanded.is_empty():return expanded
  if Branches.HYBRIDS.has(id) or Branches.is_live(id):return Branches.NODE[id][3]
  if not draft_labels_loaded:
   draft_labels_loaded=true

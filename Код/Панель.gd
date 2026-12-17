@@ -813,6 +813,8 @@ func update_tree_card():
   render_draft_node(node_data,branches)
   return
  var name=Profiles.SKILL[selected] if selected<6 else ("Закрытый узел" if future else node_data[3])
+ var expanded_name:String=branches.expanded_name(selected)
+ if not expanded_name.is_empty():name=expanded_name
  var passive=selected>=6 or selected==2
  skill_card=tree_panel(window,1539,280,343,424)
  var card=skill_card
@@ -823,17 +825,22 @@ func update_tree_card():
  add_catalog_badge(card,selected,274,42)
  bag_label(card,branches.SECTORS[node_data[5]]+" · "+branches.ring_name(node_data[4]),20,82,307,27,15).add_theme_color_override("font_color",Color("ac987d"))
  var description="Ветка видна на карте, но сюда пока нельзя вложить очки." if future else Profiles.DESCRIPTION[selected] if selected<6 else "+%d%s · %s"%[branches.bonus(selected),"%" if node_data[2]==8 else "",branches.STATS[node_data[2]]]
- var intro=bag_label(card,description,20,118,301,100,19)
+ var expanded_description:String=branches.expanded_detail(selected)
+ if not expanded_description.is_empty():description=expanded_description
+ var intro=bag_label(card,description,20,118,301,78,19)
  intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  if future:return
  var details="Изучено" if world.learned_skill(selected) else (
   "Сначала открой направление" if not node_data[5] in world.sectors else
   ("Цена: 1 очко или книга" if world.can_reach_skill(selected) else "Сначала изучи связанный узел"))
+ var requirement:String=branches.expanded_requirement(selected)
+ if not requirement.is_empty():details+="\n"+requirement
  if selected in [0,1]:
-  details+="\nУрон до защиты: %.1f\nМана: %d    Откат: %.2f с"%[world.skill_damage(selected),Profiles.MANA[selected],Profiles.COOLDOWN[selected]]
+  details+="\nУрон до защиты: %.1f\nМана: %.2f    Откат: %.2f с"%[world.skill_damage(selected),world.skill_mana_cost(selected),world.skill_cooldown(selected)]
  elif selected==2 and not world.learned_skill(0):details+="\nСначала изучи «Удар»."
- elif not passive:details+="\nМана: %d    Откат: %.0f с"%[Profiles.MANA[selected],Profiles.COOLDOWN[selected]]
- bag_label(card,details,20,205,306,95,17)
+ elif not passive:details+="\nМана: %.2f    Откат: %.2f с"%[world.skill_mana_cost(selected),world.skill_cooldown(selected)]
+ var details_label=bag_label(card,details,20,205,306,95,17)
+ details_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  if not world.learned_skill(selected):
   bag_btn(card,"За очко",20,349,142,49,learn).disabled=not world.can_learn(selected)
   bag_btn(card,"Книгой",177,349,146,49,learn.bind(true)).disabled=not world.can_read_skill(selected)

@@ -25,6 +25,21 @@ func avatar_look()->Dictionary:
  var look:Dictionary=get_tree().get_meta("look",{}).duplicate()
  look["equipped"]=equipment
  return look
+var expanded_source:Array=[]
+var expanded_cache:Dictionary={}
+func branch_bonus(stat:String)->float:
+ if expanded_source!=learned:
+  expanded_source=learned.duplicate()
+  expanded_cache=Branches.EXPANSION.totals(learned)
+ return expanded_cache.get(stat,0.)
+func skill_mana_cost(id:int)->float:
+ var base:=float(Profiles.MANA[id])
+ return maxf(1.,base*(1.-branch_bonus("spell_saving"))) if id in [1,5] else base
+func skill_cooldown(id:int)->float:
+ return maxf(4.,Profiles.COOLDOWN[id]-branch_bonus("guard_cooldown")) if id==3 else float(Profiles.COOLDOWN[id])
+func skill_range(id:int)->float:
+ return Profiles.RANGE[id]+(branch_bonus("spell_range") if id==1 else 0.)
+
 func talent_bonus(i:int)->int:
  var n:int=0
  for id in learned:
@@ -32,7 +47,7 @@ func talent_bonus(i:int)->int:
  return n
 func total_attr(i:int)->int:
  return attrs[i]+(talent_bonus(i) if i<5 else 0)
-func armor_value(extra:int=0)->float:return (total_attr(3)+extra)*1.5+Wardrobe.protection(equipment)+talent_bonus(7)
+func armor_value(extra:int=0)->float:return (total_attr(3)+extra)*1.5+Wardrobe.protection(equipment)+talent_bonus(7)+branch_bonus("armor")
 func walking_speed(extra:int=0)->float:return 4.+(total_attr(4)+extra)*.2
 func apply_attributes(delta:Array)->bool:
  if delta.size()!=attrs.size():return false
@@ -165,6 +180,9 @@ func can_reach_skill(id:int)->bool:
  if not Branches.is_live(id) or learned_skill(id):return false
  if Branches.HYBRIDS.has(id):return meets_hybrid(id)
  if not Branches.NODE[id][5] in sectors:return false
+ if Branches.EXPANSION.NODE.has(id):
+  var entry:Array=Branches.EXPANSION.NODE[id]
+  return level>=entry[1] and tree_route().has(entry[0])
  if id==2 and not learned_skill(0):return false
  if Branches.NODE[id][4]==0:return true
  var route=tree_route()
@@ -194,8 +212,9 @@ func skill_damage(id:int,extra:Array=[])->float:
 func attack_stats(id:int,extra:Array=[])->Dictionary:
  var item:Dictionary=Profiles.WEAPONS.get(weapon_id,{})
  var added:Array=extra if extra.size()==attrs.size() else [0,0,0,0,0,0]
- var crit:=0.05+(total_attr(1)+int(added[1]))*.005+(total_attr(5)+int(added[5]))*.0025+float(item.get("crit",0.))+.01*talent_bonus(8)
- return {"crit":clampf(crit,0.,.6),"mastery":1.1 if mastery and id==0 else 1.,"weapon":{"physical":item.get("physical",0.)+total_attr(0)+added[0]+(total_attr(1)+added[1])*.5+talent_bonus(10),"fire":item.get("fire",0.)+(total_attr(2)+added[2])*2.+talent_bonus(9)}}
+ var sword:bool=id==0 and weapon_id in ["sword","blade"]
+ var crit:=(branch_bonus("sword_crit") if sword else 0.)+0.05+(total_attr(1)+int(added[1]))*.005+(total_attr(5)+int(added[5]))*.0025+float(item.get("crit",0.))+.01*talent_bonus(8)
+ return {"crit":clampf(crit,0.,.6),"mastery":1.1 if mastery and id==0 else 1.,"weapon":{"physical":item.get("physical",0.)+total_attr(0)+added[0]+(total_attr(1)+added[1])*.5+talent_bonus(10)+(branch_bonus("sword_damage") if sword else 0.),"fire":item.get("fire",0.)+(total_attr(2)+added[2])*2.+talent_bonus(9)}}
 func take_hit(damage:Dictionary):
  var patient={"hp":hp,"physical":armor_value()}
  if guard_time>0. and damage.size()==1 and damage.has("physical"):
@@ -208,7 +227,7 @@ func take_hit(damage:Dictionary):
 var hunger=10.
 var fatigue=0.
 func max_hp(extra:int=0):return 100+(total_attr(3)+extra)*10+talent_bonus(5)
-func max_mp(extra:int=0):return 60+(total_attr(2)+extra)*6+talent_bonus(6)
+func max_mp(extra:int=0):return 60+(total_attr(2)+extra)*6+talent_bonus(6)+int(branch_bonus("mana_reserve"))
 var hp=100.
 var mp=60.
 var cd=0.
@@ -626,28 +645,28 @@ func sword_packet(basic:bool,convert:bool,counter:bool)->Array:
  stats.weapon={}
  return [stats,{"physical":raw*.75,"fire":raw*.25}]
 func cast_skill(id:int,basic:bool=false):
- if id not in [0,1,3,5] or (not learned_skill(id) and not (basic and id==0)) or cooldowns[id]>0. or mp<Profiles.MANA[id]:return
+ if id not in [0,1,3,5] or (not learned_skill(id) and not (basic and id==0)) or cooldowns[id]>0. or mp<skill_mana_cost(id):return
  if id==5:
   if hp>=max_hp():return
   hp=minf(max_hp(),hp+24.)
-  mp-=Profiles.MANA[id]
-  cooldowns[id]=Profiles.COOLDOWN[id]
+  mp-=skill_mana_cost(id)
+  cooldowns[id]=skill_cooldown(id)
   return
  if id==3:
-  guard_time=3.
-  cooldowns[id]=Profiles.COOLDOWN[id]
+  guard_time=3.+branch_bonus("guard_time")
+  cooldowns[id]=skill_cooldown(id)
   return
  if not is_instance_valid(target):
   target=null
   for candidate in enemies:
    if not candidate.visible:continue
    if not target or hero.position.distance_to(candidate.position)<hero.position.distance_to(target.position):target=candidate
- if not target or not target.visible or hero.position.distance_to(target.position)>Profiles.RANGE[id]:return
+ if not target or not target.visible or hero.position.distance_to(target.position)>skill_range(id):return
  attack_time=.52
  hero.rotation.y=atan2(target.position.x-hero.position.x,target.position.z-hero.position.z)
  anim.play("Sword_Attack" if id==0 else "Spell_Simple_Shoot",.1)
- mp-=Profiles.MANA[id]
- cooldowns[id]=Profiles.COOLDOWN[id]
+ mp-=skill_mana_cost(id)
+ cooldowns[id]=skill_cooldown(id)
  var victim={"hp":target.get_meta("hp"),"physical":target.get_meta("armor",0.),"fire":target.get_meta("fire_resist",0.)}
  if id==0:
   var blade:bool=weapon_id in ["sword","blade"]

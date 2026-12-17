@@ -1005,9 +1005,10 @@ const NODE={
 const STATS=["Сила","Ловкость","Магия","Выносливость","Скорость","Макс. здоровье","Макс. мана","Броня","Шанс крит. удара","Огненный урон","Физический урон"]
 const SECTORS=["Магия","Страж","Лук","Поддержка","Копьё","Меч"]
 const ELEMENTS={13:"Огонь",55:"Вода",56:"Земля",43:"Воздух"}
-const LIVE_COUNT=54
+const EXPANSION=preload("res://Код/ДействующиеУлучшения.gd")
+const LIVE_COUNT=69 # 54 existing + 15 explicitly implemented expansions
 static func is_live(id:int)->bool:
- return NODE.has(id) and (NODE[id][4]<=2 or HYBRIDS.get(id,{}).get("live",false))
+ return NODE.has(id) and (NODE[id][4]<=2 or EXPANSION.NODE.has(id) or HYBRIDS.get(id,{}).get("live",false))
 static func ring_name(i:int)->String:
  return ["Внутренний круг","Ближний круг","Второй круг"][i] if i<=2 else "Внешний круг "+str(i-1)
 static var neighbors:Dictionary={}
@@ -1019,8 +1020,16 @@ static func all_links(id:int)->Array:
     if j not in neighbors[i]:neighbors[i].append(j)
     if i not in neighbors[j]:neighbors[j].append(i)
  return neighbors[id]
+static func expanded_name(id:int)->String:
+ return str(EXPANSION.NODE[id][4]) if EXPANSION.NODE.has(id) else ""
+static func expanded_detail(id:int)->String:
+ return str(EXPANSION.DESCRIPTION[EXPANSION.NODE[id][2]]) if EXPANSION.NODE.has(id) else ""
+static func expanded_requirement(id:int)->String:
+ if not EXPANSION.NODE.has(id):return ""
+ var predecessor:int=EXPANSION.NODE[id][0]
+ return "Уровень %d · нужен «%s»"%[EXPANSION.NODE[id][1],expanded_name(predecessor) if EXPANSION.NODE.has(predecessor) else NODE[predecessor][3] if predecessor>=6 else preload("res://Код/Профили.gd").SKILL[predecessor]]
 static func bonus(id:int)->int:
- if HYBRIDS.has(id):return 0
+ if HYBRIDS.has(id) or EXPANSION.NODE.has(id):return 0
  var n:Array=NODE[id]
  if id in [10,16,23]:return 2
  var base:int=5 if n[2] in [5,6] else 1
