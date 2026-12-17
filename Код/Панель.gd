@@ -1033,8 +1033,54 @@ func big_map():
   bag_label(legend,row[0],23,row[1],269,33,19)
  bag_label(window,"Разведанная местность остаётся на карте",38,828,1100,31,18)
 
- if not world.crypt and world.story.stage()=="ACT_I_DONE":
+ var chapter:String=world.story.stage()
+ if chapter=="ACT_I_DONE" and not world.crypt:
   bag_btn(window,"Журнал находок",1214,827,308,46,bridge_facts,24)
+ elif chapter in ["M01","M02","M03","M04","M05","M06"] and world.story.can_record:
+  bag_btn(window,"Журнал находок",1214,827,308,46,first_act_facts,24)
+
+func first_act_facts():
+ var story=world.story
+ var chapter:String=story.stage()
+ if not story.can_record or chapter not in ["M01","M02","M03","M04","M05","M06"]:return
+ var hint: String
+ match chapter:
+  "M01":
+   if story.has_fact(story.SHADOW_REPULSED):hint="Иди по тропе к Глухоброду."
+   elif story.has_fact(story.GATE_SEEN):hint="Вернись к ясеню по той же тропе."
+   else:hint="Спустись по тропе к тени."
+  "M02":hint="Найди алтарь Эйны за входом."
+  "M03":
+   hint="Следы ведут к Волчьей кромке." if story.has_fact(story.BARN_CLUE) else "Осмотри доску у амбара у западного тракта."
+  "M04":hint="Сделай капюшон следопыта из волокна."
+  "M05":
+   hint="Войди через найденный вход в склеп." if story.has_fact(story.CRYPT_SEEN) else "Найди вход в склеп."
+  "M06":
+   if not world.crypt or world.mine.floor_id!=0:hint="Вернись к найденному входу в склеп."
+   elif story.has_fact(story.CRYPT_BOSS):hint="Осмотри плиту."
+   elif story.has_fact(story.CRYPT_GATE):hint="Продолжай путь за открытыми вратами."
+   elif story.stored_seals().size()==1:hint="Активируй вторую печать."
+   else:hint="Активируй обе печати."
+
+ var facts:Array[String]=[]
+ for item in [[story.SHADOW_REPULSED,"Тень у ясеня отогнана."],[story.GATE_SEEN,"Ворота Глухоброда найдены."],
+  [story.SAFE_REST_KNOWN,"Алтарь Эйны найден."],[story.BARN_CLUE,"Доска у амбара осмотрена."],
+  [story.BARN_THREAT,"Угроза у амбара устранена."],[story.BARN_REPORTED,"О волках сообщено Торвену."],
+  [story.FIRST_CRAFT,"Капюшон изготовлен."]]:
+  if story.has_fact(item[0]):facts.append(item[1])
+ if chapter in ["M05","M06"] and story.has_fact(story.CRYPT_SEEN):facts.append("Вход в склеп найден.")
+ if chapter=="M06":
+  if not story.stored_seals().is_empty():facts.append("Печати активированы: %d / 2."%story.stored_seals().size())
+  if story.has_fact(story.CRYPT_GATE):facts.append("Врата открыты.")
+  if story.has_fact(story.CRYPT_BOSS):facts.append("Ратник побеждён.")
+ open_pause_page("act_one_facts","Журнал находок",590,340,740,400)
+ menu_label(window,"Сейчас",38,71,650,32,21).add_theme_color_override("font_color",gold)
+ menu_label(window,hint,38,103,660,43,29)
+ if not facts.is_empty():
+  menu_label(window,"Что уже известно",38,171,650,31,21).add_theme_color_override("font_color",gold)
+  for i in mini(3,facts.size()):
+   menu_label(window,facts[facts.size()-1-i],38,207+i*34,650,32,24)
+ menu_button(window,"К карте",38,319,222,50,big_map,24)
 
 func bridge_facts():
  if world.crypt or world.story.stage()!="ACT_I_DONE":return
