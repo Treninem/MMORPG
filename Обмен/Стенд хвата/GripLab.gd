@@ -569,6 +569,7 @@ func apply_clip(time:float):
   hit[0].basis=current.inverse()*rot
   hit[0].position=Vector3.UP*PALM-hit[0].basis*hit[1]
   arm("l",palm+offset,facing)
+ if ranged:plant_feet(time,weight)
  if ranged:
   right.transform=rig.get_bone_global_pose(right.bone_idx)
   shot.guide(self,time)
@@ -653,3 +654,58 @@ func self_test():
      get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://.godot/%s%d_%d.png"%["animated" if armor_on else "base",b,pose]))
  print("GRIP_FIXTURE_OK=",count," FAIL=",fails," max_mm=",worst*1000," frames=",samples)
  get_tree().quit(fails)
+
+# In-place gait: 55% support, then a short swing returning to the same footprint.
+func plant_feet(time:float,weight:float):
+ var targets=[]
+ var drop=0.
+ for side in ["l","r"]:
+  var foot="foot_"+side
+  var hip=bone_p("thigh_"+side)
+  var knee=bone_p("calf_"+side)
+  var ankle=bone_p(foot)
+  var rest=rig.get_bone_global_rest(rig.find_bone(foot))
+  var goal=rest.origin
+  var phase=fposmod(time/1.45+(.5 if side=="r" else 0.),1.)
+  var u=clampf((phase-.50)/.45,0.,1.)
+  var swing=weight*pow(sin(PI*u),2.)
+  goal.y+=swing*.145
+  goal.z+=swing*(ankle.z-goal.z)*.74
+  var a=hip.distance_to(knee)
+  var b=knee.distance_to(ankle)
+  var offset=hip-goal
+  var height=sqrt(maxf(0.,pow(a+b-.003,2.)-offset.x*offset.x-offset.z*offset.z))
+  drop=maxf(drop,offset.y-height)
+  targets.append([side,goal,rest.basis,a,b])
+ if drop>0.:
+  var pelvis=rig.find_bone("pelvis")
+  var parent=rig.get_bone_global_pose(rig.get_bone_parent(pelvis)).basis
+  rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)-parent.inverse()*Vector3.UP*drop)
+  rig.force_update_all_bone_transforms()
+ for entry in targets:
+  var side=entry[0]
+  var goal=entry[1]
+  var a=entry[3]
+  var b=entry[4]
+  var hip=bone_p("thigh_"+side)
+  var axis=hip.direction_to(goal)
+  var d=hip.distance_to(goal)
+  var along=(a*a+d*d-b*b)/(2.*d)
+  var pole=Vector3.BACK.slide(axis).normalized()
+  var knee=hip+axis*along+pole*sqrt(maxf(0.,a*a-along*along))
+  for pair in [["thigh_"+side,"calf_"+side,knee],["calf_"+side,"foot_"+side,goal]]:
+   var start=bone_p(pair[0])
+   var from_dir=start.direction_to(bone_p(pair[1]))
+   var target=start.direction_to(pair[2])
+   var cross=from_dir.cross(target)
+   var delta=Basis.IDENTITY
+   if cross.length_squared()>1e-14:
+    delta=Basis(cross.normalized(),atan2(cross.length(),from_dir.dot(target)))
+   var id=rig.find_bone(pair[0])
+   set_world_rotation(id,delta*rig.get_bone_global_pose(id).basis)
+  set_world_rotation(rig.find_bone("foot_"+side),entry[2])
+
+func set_world_rotation(id:int,world:Basis):
+ var parent=rig.get_bone_global_pose(rig.get_bone_parent(id)).basis
+ rig.set_bone_pose_rotation(id,(parent.inverse()*world).orthonormalized().get_rotation_quaternion())
+ rig.force_update_all_bone_transforms()
