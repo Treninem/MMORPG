@@ -4,6 +4,7 @@ extends RefCounted
 # [direct prerequisite, minimum hero level, effect key, amount, card title]
 const NODE={
  86:[55,8,"water_refund",1.,"Прилив · 01"],
+ 122:[123,12,"water_refund",1.,"Прилив · 02"],
  15:[13,4,"spell_range",.15,"Дальний знак · 01"],
  58:[43,4,"spell_saving",.01,"Экономия чар · 01"],
  87:[58,5,"mana_reserve",3.,"Резерв арканиста · 01"],
@@ -63,7 +64,7 @@ const CAPS={
  "sword_repeat":8.,"sword_opening":8.,"sword_dash_reach":.8
 }
 const DESCRIPTION={
- "water_refund":"Попадание водой: +1 мана.\nОткат возврата: 6 с.\nПромах не засчитывается.",
+ "water_refund":"При попадании Импульсом:\n+1 к возврату маны. Общий\nоткат 6 с; предел 5 маны.",
  "spell_range":"+0,15 м к дальности направленного заклинания. Не меняет ближний бой.",
  "spell_saving":"−1% к расходу маны на заклинания. Общий предел 15%; платное умение стоит не меньше 1 маны.",
  "mana_reserve":"+3 к максимальной мане.",

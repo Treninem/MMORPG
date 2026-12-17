@@ -127,7 +127,7 @@ func run():
  for id in [11,30,42,55]:await buy(id)
  await card(86)
  await snap("01-card-86")
- ok(w.Branches.LIVE_COUNT==(101 if on else 100),"счётчик: ровно один новый узел")
+ ok(w.Branches.is_live(86)==on,"приёмка касается первого ранга 86")
  if not on:
   ok(not w.can_learn(86),"прежняя версия оставляет 86 проектом")
   print("WATER_TIDE_FAIL ",failed)
@@ -166,7 +166,7 @@ func run():
  await snap("02-purchase-mist-86")
  await ticks(50)
  await snap("03-learned-86")
- ok(not w.can_learn(122) and not w.can_learn(272),"соседние ранги не включены")
+ ok(not w.learned_skill(122) and not w.learned_skill(272),"соседние ранги не приобретаются сами")
  key(KEY_TAB)
  await ticks(172)
  await approach(a)

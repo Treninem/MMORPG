@@ -126,7 +126,7 @@ func run():
  var count:=0
  for id:int in w.Branches.NODE:
   if w.Branches.is_live(id) and not w.Branches.HYBRIDS.has(id):count+=1
- ok(count==(98 if expanded else 88) and w.Branches.LIVE_COUNT==count+3,"число обычных "+str(count))
+ ok(count==(99 if expanded else 88) and w.Branches.LIVE_COUNT==count+3,"число обычных "+str(count))
  ok(77 in w.Branches.all_links(111) and 108 in w.Branches.all_links(149) and 111 in w.Branches.all_links(150) and 150 in w.Branches.all_links(194),"четыре старых ребра")
  w.bag["wood"]=2
  w.bag["ore"]=1
