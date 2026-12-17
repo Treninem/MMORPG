@@ -241,10 +241,12 @@ var cd=0.
 var hud=Label.new()
 var portal:Vector3
 var crypt=false
+var mine=preload("res://Код/СтараяШтольня.gd").new()
 var anim
 var settlements={}
 func _ready():
- crypt=get_tree().get_meta("crypt",false)
+ mine.setup(self)
+ crypt=mine.floor_id>0 or get_tree().get_meta("crypt",false)
  equipment=get_tree().get_meta("equipment",{}).duplicate()
  class_id=get_tree().get_meta("class_id","knight")
  attrs=Profiles.stats(class_id)
@@ -265,13 +267,17 @@ func _ready():
  add_child(villagers)
  villagers.setup(self)
  terrain.crypt=crypt
+ if mine.floor_id>0:terrain.mine=mine
  add_child(terrain)
  var start=Vector3(0,0,11) if crypt else (Vector3(-163,0,-243) if get_tree().get_meta("return",false) else Vector3.ZERO)
- if not crypt and get_tree().has_meta("checkpoint"):
+ if mine.floor_id>0:start=mine.LEVELS[mine.floor_id].start
+ if (not crypt or mine.floor_id>0) and get_tree().has_meta("checkpoint"):
   start=get_tree().get_meta("checkpoint")
   get_tree().remove_meta("checkpoint")
  story.setup(self)
+ if mine.floor_id>0 and not terrain.tiles.has(cell(start)):start=mine.LEVELS[mine.floor_id].start
  terrain.update(start)
+ if not crypt:mine.surface(terrain)
  sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-53,-32,0)
  sun.shadow_enabled=get_tree().get_meta("shadows",true)
@@ -289,6 +295,7 @@ func _ready():
   cam.projection=Camera3D.PROJECTION_ORTHOGONAL
   cam.size=25.
  portal=Vector3(0,0,13) if crypt else Vector3(-167,terrain.ground_y(-167,-246),-246)
+ if mine.floor_id>0:portal=Vector3.INF
  if crypt:
   cam.fov=43
   var lamp=OmniLight3D.new()
@@ -343,6 +350,28 @@ func _ready():
   hunger=state[6]
   fatigue=state[7]
  follow()
+ if get_tree().has_meta("mine_transition"):
+  get_tree().remove_meta("mine_transition")
+  save_session()
+
+func location_title()->String:
+ if mine.floor_id>0:return mine.title()
+ return "Склеп Пустых Ниш" if crypt else "Кромная долина"
+
+func map_area_key()->String:
+ if mine.floor_id>0:return mine.key()
+ return "crypt" if crypt else "land"
+
+func retain_transition():
+ var tree:=get_tree()
+ tree.set_meta("progress",[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors])
+ tree.set_meta("bag",bag)
+ tree.set_meta("equipment",equipment)
+ tree.set_meta("bottles",bottles)
+ tree.set_meta("hp",hp)
+ tree.set_meta("mp",mp)
+ if not story.state.is_empty():tree.set_meta(str(story.SAVE_KEY),story.state)
+ tree.set_meta("villager_clock",villagers.minutes)
 var roofs=[]
 var bag={"herb":0,"bread":0,"meat":0,"ore":0,"mana":3}
 var seals=[]
@@ -594,7 +623,7 @@ func save_session()->bool:
  var cfg=ConfigFile.new()
  var file="user://test-ui.cfg" if "--test-ui" in OS.get_cmdline_user_args() else "user://options.cfg"
  if cfg.load(file)!=OK or not cfg.has_section("hero"):return false
- var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt,"checkpoint":Vector3(-163,0,-243) if crypt else story.checkpoint(hero.position),"villager_clock":villagers.minutes}
+ var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt and mine.floor_id==0,"checkpoint":Vector3(-163,0,-243) if crypt and mine.floor_id==0 else story.checkpoint(hero.position),"mine_floor":mine.floor_id,"mine_cleared":mine.cleared,"mine_explored":mine.explored,"villager_clock":villagers.minutes}
  for k in data:cfg.set_value("session",k,data[k])
  if not story.state.is_empty():cfg.set_value("session",str(story.SAVE_KEY),story.state)
  return cfg.save(file)==OK
@@ -606,11 +635,18 @@ func _unhandled_input(e):
   return
  if panel.mode!="":return
  if e is InputEventMouseButton and e.pressed:
+  if e.button_index==MOUSE_BUTTON_LEFT and not panel.aim and mine.click_use(e.position):return
   if panel.aim and e.button_index==2:
    panel.aim=false
    return
   var origin=cam.project_ray_origin(e.position)
-  var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin+cam.project_ray_normal(e.position)*80,1,[hero.get_rid()]))
+  var direction:=cam.project_ray_normal(e.position)
+  var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin,origin+direction*80,1,[hero.get_rid()]))
+  if mine.floor_id>0 and e.button_index==MOUSE_BUTTON_RIGHT:
+   var floor_hit:Variant=Plane(Vector3.UP,0.).intersects_ray(origin,direction)
+   if floor_hit is Vector3 and terrain.tiles.has(cell(floor_hit)) and terrain.sight(floor_hit):
+    # A cutaway wall may be between camera and a visible tile. Keep normal route collisions.
+    hit={"position":floor_hit}
   if not hit:
    if e.button_index==2:
     path.clear()
@@ -726,10 +762,15 @@ func finish_weapon_contact(mark:Node3D,health:float)->void:
    chase=false
    if target==mark:target=null
    return
+  var mine_enemy_id:=int(mark.get_meta("mine_enemy",0))
+  if mine_enemy_id>0 and mine_enemy_id in mine.cleared:return
   var barn=story.resolve_barn_member(mark)
   if barn and not story.barn_member_defeated(mark):return
   var boss=mark.name=="Босс"
   if not barn:earn(160 if boss else (24 if mark.name.begins_with("Волк") else 36))
+  if mine_enemy_id>0:
+   mine.record_fall(mark)
+   save_session()
   if boss and crypt:
    var gained_read=award_book(SKILL_BOOK,"crypt_boss")
    var gained_path=award_book(PATH_BOOK,"crypt_boss_path")
@@ -780,7 +821,7 @@ func conversation_prompt()->String:
  return "%s · Поговорить: %s"%[panel.key(4),villagers.actors[id].def.name]
 
 func collect():
- if crypt:
+ if crypt and mine.floor_id==0:
   for name in ["Печать1","Печать2"]:
    var obj=terrain.get_node("Склеп/"+name)
    if hero.position.distance_to(obj.position)<2.5 and not seals.has(name):
@@ -904,7 +945,8 @@ func _physics_process(dt):
  story.tick(dt)
  if crypt:
   terrain.reveal(hero.position)
-  for part in terrain.get_node("Склеп").get_children():
+  var zone_name:="Штольня" if mine.floor_id>0 else "Склеп"
+  for part in terrain.get_node(zone_name).get_children():
    part.visible=terrain.sight(part.position) and not (part==gate and terrain.gate_open) and not str(part.name) in get_tree().get_meta("harvest",[])
   for light in terrain.get_children():
    if light is OmniLight3D:light.visible=terrain.sight(light.position)
@@ -916,7 +958,7 @@ func _physics_process(dt):
   if mob.has_meta("actor"):
    var start_pos:Vector3=mob.position
    var moving=mob.name=="Гоблин2" and mob.position.distance_to(hero.position)>2.1
-   mob.visible=mob.position.distance_to(hero.position)<32
+   mob.visible=terrain.sight(mob.position) if mine.floor_id>0 else mob.position.distance_to(hero.position)<32
    if mob.name.begins_with("Волк") and mob.visible:
     var home=mob.get_meta("home")
     var hunt=hero.position.distance_to(home)<9
@@ -961,7 +1003,8 @@ func _physics_process(dt):
    if is_instance_valid(mob) and mob.get_meta("timer")<=0:
     take_hit(Battle.skills[2])
     mob.set_meta("timer",1.)
- hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Тень у корней" if story.is_shadow(target) else (("%s  %d"%["Волк Волчьей кромки" if story.barn_member(target) else "Страж",target.get_meta("hp")]) if is_instance_valid(target) else ""))
+ hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Тень у корней" if story.is_shadow(target) else (("%s  %d"%[mine.enemies_name() if mine.floor_id>0 else "Волк Волчьей кромки" if story.barn_member(target) else "Страж",target.get_meta("hp")]) if is_instance_valid(target) else ""))
+ if hud.text=="":hud.text=mine.prompt()
  if not crypt and hud.text=="":hud.text=conversation_prompt()
  if not crypt and hud.text=="":hud.text=story.prompt(panel.key(4))
  if not crypt and hud.text=="":
@@ -970,7 +1013,7 @@ func _physics_process(dt):
  for o in loot:
   if o.visible and hero.position.distance_to(o.position)<2.4:
    hud.text="%s · Взять деревянные заготовки"%panel.key(4) if o.get_meta("resource_id","")=="wood" else "%s · Собрать"%panel.key(4)
- if crypt:
+ if crypt and mine.floor_id==0:
   for key in ["Печать1","Печать2"]:
    if hero.position.distance_to(terrain.get_node("Склеп/"+key).position)<2.5:hud.text="Печать открыта" if seals.has(key) else "E · Активировать печать"
   if hero.position.distance_to(gate.position)<5:hud.text="Врата открыты" if terrain.gate_open else "Печати  %d / 2"%seals.size()

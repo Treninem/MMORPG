@@ -79,7 +79,11 @@ func _ready():
  seen=get_tree().get_meta("seen",{})
  get_tree().set_meta("seen",seen)
  panel_at(self,24,810,232,246)
- label(self,"Склеп Пустых Ниш" if world.crypt else "Кромная долина",40,816,202,22,17)
+ if world.mine.floor_id>0:
+  var key:String=world.map_area_key()
+  if not world.mine.explored.has(key):world.mine.explored[key]={}
+  remembered=world.mine.explored[key]
+ label(self,world.location_title(),40,816,202,22,17)
  mini=canvas(self,38,844,204,204,true)
  status=label(self,"",820,26,280,54,22)
  for r in [[775,925,370,16,"b54137"],[775,946,370,13,"427eb5"],[775,969,181,8,"b78a42"],[964,969,181,8,"9d9181"]]:
@@ -218,9 +222,9 @@ func _process(_dt):
    slots[i].disabled=cd>0.
  progression.text="%s · Уровень %d · Опыт %d/%d"%[Profiles.NAMES[Profiles.index(world.class_id)],world.level,world.xp,world.next_xp()]
  guard_indicator.text="Защитная стойка · %.1f с"%world.guard_time if world.guard_time>0. else ""
- status.text="Страж    %d HP"%world.target.get_meta("hp") if world.target and world.target.visible else ""
+ status.text="%s    %d HP"%[world.mine.enemies_name() if world.mine.floor_id>0 else "Страж",world.target.get_meta("hp")] if world.target and world.target.visible else ""
  var pt=world.cell(world.hero.position)
- var id="crypt" if world.crypt else "land"
+ var id:String=world.map_area_key()
  if not seen.has(id):seen[id]={}
  if not seen[id].has(pt):seen[id][pt]=true
  if not taking and previous_cell.distance_to(pt)>(1 if world.crypt else 4):survey(pt)
@@ -955,7 +959,7 @@ const MAP_PIN=Color("ffc66d")
 func big_map():
  open_page("M","",180,94,1560,892)
  window.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("586582"),0))
- bag_head(bag_label(window,"Карта подземелья · Склеп Пустых Ниш" if world.crypt else "Карта мира · Кромная долина",35,14,1105,47,34))
+ bag_head(bag_label(window,("Карта подземелья · " if world.crypt else "Карта мира · ")+world.location_title(),35,14,1105,47,34))
  map=canvas(window,32,70,1160,748,false)
  var legend=panel_at(window,1212,70,309,748)
  legend.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("596480"),0))
@@ -1001,7 +1005,7 @@ func map_input(e,small):
   if small:zoom=3.4 if e.button_index==4 and zoom>=2.04 else (1.275 if e.button_index==5 and zoom<=2.04 else 2.04)
   else:zoom=clampf(zoom*(1.3 if e.button_index==4 else .77),.6,8.)
 func known(q):
- for pt in seen.get("crypt" if world.crypt else "land",{}):
+ for pt in seen.get(world.map_area_key(),{}):
   if q.distance_squared_to(Vector2(pt))<225:return true
  return false
 func draw_map(o,small):

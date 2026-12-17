@@ -255,14 +255,15 @@ func enter(fresh):
   cfg.set_value("hero","class_id",Profiles.IDS[selected_class])
   cfg.set_value("hero","starter",starter_picks.duplicate())
   if cfg.has_section("session"):cfg.erase_section("session")
- var map=load("res://Сцены/Мир.tscn")
+ var mine_floor:int=0 if fresh else cfg.get_value("session","mine_floor",0)
+ var map=load(preload("res://Код/СтараяШтольня.gd").scene_path(mine_floor))
  if not map:return
  get_tree().set_meta("model",cfg.get_value("hero","model"))
  get_tree().set_meta("look",cfg.get_value("hero","look",{}))
  get_tree().set_meta("class_id",cfg.get_value("hero","class_id","knight"))
  get_tree().set_meta("starter",Profiles.start_ids(cfg.get_value("hero","starter",[])))
  get_tree().set_meta("hero",cfg.get_value("hero","name"))
- for k in ["bottles","crypt","return","hp","mp","harvest","bag","seen","progress","atlas","checkpoint","equipment"]:
+ for k in ["bottles","crypt","return","hp","mp","harvest","bag","seen","progress","atlas","checkpoint","equipment","mine_floor","mine_cleared","mine_explored","mine_transition"]:
   if get_tree().has_meta(k):get_tree().remove_meta(k)
  for meta_key in [&"villager_clock",&"act_one_story",&"act_one_entry_pending"]:
   if get_tree().has_meta(meta_key):get_tree().remove_meta(meta_key)

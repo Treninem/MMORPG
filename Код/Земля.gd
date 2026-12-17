@@ -4,6 +4,7 @@ extends Node3D
 @export var chunk=100
 var active={}
 var crypt=false
+var mine=null
 var relief=preload("res://Ресурсы игры/aerial_grass_rock_disp_1k.jpg").get_image()
 var roads=[]
 var rivers_enabled=true
@@ -83,6 +84,7 @@ func _ready():
  terrain_mat.set_shader_parameter("road_size",cached_road_rect.size)
 
 func height(x,z):
+ if mine!=null:return 0.
  if crypt:return clampf((z-7)/3.,-2,0)+clampf((z+40)*2./9.,-2,0)
  var weight=smoothstep(0.,70.,maxf(maxf(-240-x,x-130),maxf(-340-z,z-70)))
  var i=abs(posmod(roundi(x/2.5)+512,2046)-1023)
@@ -166,6 +168,7 @@ var fog_origin=Vector2(500,500)
 var rays=PackedFloat32Array()
 var walls=[]
 func sight(point):
+ if rays.size()!=360:return false
  var vec=Vector2(point.x,point.z)-fog_origin
  return vec.length()<rays[posmod(roundi(vec.angle()*180/PI),360)]+.45
 func reveal(pos):
@@ -178,7 +181,7 @@ func reveal(pos):
   var dist=.1
   while dist<16:
    var q=here+dir*dist
-   if not cells2.has(Vector2i((q*2).floor())) or (not gate_open and abs(q.y+40)<.3 and abs(q.x)<2):break
+   if not cells2.has(Vector2i((q*2).floor())) or (mine==null and not gate_open and abs(q.y+40)<.3 and abs(q.x)<2):break
    dist+=.25
   rays[n]=dist
  terrain_mat.set_shader_parameter("eye",here)
@@ -188,14 +191,22 @@ func reveal(pos):
 func underground():
  var st=SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- for a in JSON.parse_string(FileAccess.get_file_as_string("res://Код/Залы.json")):
+ var visible_floor:=SurfaceTool.new()
+ if mine!=null:visible_floor.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var rooms:Array=mine.floorspace() if mine!=null else JSON.parse_string(FileAccess.get_file_as_string("res://Код/Залы.json"))
+ for a in rooms:
   for x in range(int(a[0]*2),int((a[0]+a[2])*2)):
    for z in range(int(a[1]*2),int((a[1]+a[3])*2)):
     var k=Vector2i(x,z)
-    if not cells2.has(k):quad(st,x*.5,z*.5,.5)
+    if not cells2.has(k):
+     quad(st,x*.5,z*.5,.5)
+     if mine!=null and not mine.hides_floor_tile(Vector2(x*.5+.25,z*.5+.25)):quad(visible_floor,x*.5,z*.5,.5)
     cells2[k]=a[4]
     if x%2==0 and z%2==0:tiles[Vector2i(x/2,z/2)]=true
  surface(st,self,terrain_mat,true)
+ if mine!=null:
+  get_child(-1).hide()
+  surface(visible_floor,self,terrain_mat,false)
  var mat=StandardMaterial3D.new()
  mat.albedo_texture=preload("res://Ресурсы игры/rocky_terrain_02_diff_1k.jpg")
  mat.uv1_triplanar=true
@@ -218,14 +229,21 @@ func underground():
     seen[mark]=true
     length+=1
    var p=Vector2(k)*.5+Vector2.ONE*.25+Vector2(dir)*.25+Vector2(side)*(length-1)*.25
-   var wall=preload("res://Ресурсы игры/mini/wall.glb").instantiate()
-   add_child(wall)
+   var wall:Node3D
+   var h:float=1. if dir.y>0 else cells2[k]+.24
+   if mine!=null:
+    wall=mine.wall_segment(length*.5,h,dir.y<=0,posmod(k.x*3+k.y*7,9)==0)
+    add_child(wall)
+   else:
+    wall=preload("res://Ресурсы игры/mini/wall.glb").instantiate()
+    add_child(wall)
+    var m=wall.find_children("*","MeshInstance3D",true,false)[0]
+    m.material_override=entry_stone if p.y>=4.5 else mat
+    var size=m.get_aabb().size
+    wall.scale=Vector3((length*.5+.02)/size.x,h/size.y,.7/size.z)
    wall.position=Vector3(p.x,height(p.x,p.y)-.24,p.y)
-   var m=wall.find_children("*","MeshInstance3D",true,false)[0]
-   m.material_override=entry_stone if p.y>=4.5 else mat
-   var size=m.get_aabb().size
-   wall.scale=Vector3((length*.5+.02)/size.x,(1. if dir.y>0 else cells2[k]+.24)/size.y,.7/size.z)
    if dir.x:wall.rotation.y=PI/2
    walls.append(wall)
    get_parent().solid(wall,.7 if dir.x else length*.5,length*.5 if dir.x else .7,self)
- get_parent().populate(self,preload("res://Сцены/Участок/Склеп.tscn").instantiate())
+ if mine!=null:mine.populate_floor(self)
+ else:get_parent().populate(self,preload("res://Сцены/Участок/Склеп.tscn").instantiate())

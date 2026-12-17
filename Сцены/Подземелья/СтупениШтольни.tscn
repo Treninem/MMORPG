@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+; Adapted from Atrium native export, Flights/Flight_2. See Atrium-LICENSE.txt.
+; Decorative mesh only: gameplay keeps the existing walk plane and click transition.
+
+[sub_resource type="BoxMesh" id="BoxMesh_i7g3k"]
+size = Vector3(1.8, 0.13, 0.30367513)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lo310"]
+size = Vector3(1.8, 0.13, 0.30367513)
+
+[sub_resource type="BoxMesh" id="BoxMesh_inx34"]
+size = Vector3(1.8, 0.13, 0.30367513)
+
+[sub_resource type="BoxMesh" id="BoxMesh_c0vep"]
+size = Vector3(1.8, 0.13, 0.30367513)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kgl4j"]
+size = Vector3(1.8, 0.13, 0.30367513)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vcr72"]
+size = Vector3(1.8, 0.13, 0.30367513)
+
+[node name="Ступени" type="Node3D"]
+
+[node name="Tread_00" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.10166667199999999, -0.14433756)
+mesh = SubResource("BoxMesh_i7g3k")
+
+[node name="Tread_01" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.26833334, -0.4330127)
+mesh = SubResource("BoxMesh_lo310")
+
+[node name="Tread_02" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.435, -0.72168785)
+mesh = SubResource("BoxMesh_inx34")
+
+[node name="Tread_03" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.6016666799999999, -1.010363)
+mesh = SubResource("BoxMesh_c0vep")
+
+[node name="Tread_04" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.76833332, -1.299038)
+mesh = SubResource("BoxMesh_kgl4j")
+
+[node name="Tread_05" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.935, -1.5877132)
+mesh = SubResource("BoxMesh_vcr72")
