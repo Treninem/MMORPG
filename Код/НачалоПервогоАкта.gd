@@ -17,6 +17,10 @@ const CRYPT_SEEN=&"crypt_seen"
 const CRYPT_ENTRY=&"m05_entry_resolved"
 const CRYPT_ADMITTED=&"crypt_entered"
 const CRYPT_GATE=&"crypt_gate_open"
+const CRYPT_BOSS=&"boss_defeated"
+const CRYPT_LORE=&"lore_previous_confirmed"
+const TABLET_POINT=Vector3(4.5,-4,-62.25)
+const TABLET_TEXT="Я тоже пришёл из-за края. Не верь долине, когда она спокоится"
 const SEAL_KEYS={"Печать1":"crypt_seal_a","Печать2":"crypt_seal_b"}
 const CRAFT_BOARD=Vector3(44.65,0,-160.9)
 const BARN_THREAT=&"barn_threat_resolved"
@@ -40,6 +44,7 @@ var altar_sign:Label3D
 var recipe_sign:Label3D
 var recipe_board:Node3D
 var story_crypt_portal:Node3D
+var crypt_tablet:Node3D
 var can_record=false
 var notice:=""
 var notice_until:=0
@@ -62,7 +67,8 @@ func stage()->String:
  if not has_fact(SAFE_REST_KNOWN):return "M02"
  if not has_fact(BARN_THREAT):return "M03"
  if not has_fact(FIRST_CRAFT):return "M04"
- return "M06" if has_fact(CRYPT_ENTRY) and has_fact(CRYPT_ADMITTED) else "M05"
+ if not has_fact(CRYPT_ENTRY) or not has_fact(CRYPT_ADMITTED):return "M05"
+ return "ACT_I_DONE" if has_fact(CRYPT_BOSS) and has_fact(CRYPT_LORE) else "M06"
 
 func record(key:StringName)->bool:
  if not can_record or has_fact(key):return false
@@ -137,6 +143,62 @@ func activate_seal(label:String)->bool:
   next[String(CRYPT_GATE)]=true
  return save_facts(next)
 
+func is_story_boss(mark:Node3D)->bool:
+ return world.crypt and world.mine.floor_id==0 and is_instance_valid(mark) and mark==world.terrain.get_node_or_null("Склеп/Босс")
+
+func should_record_boss(mark:Node3D)->bool:
+ return is_story_boss(mark) and mark in world.enemies and not has_fact(CRYPT_BOSS) and int(state.get("version",0))<=VERSION and world.terrain.gate_open and stored_seals().size()==2 and float(mark.get_meta("hp",1.))<=0.
+
+func record_boss(mark:Node3D)->bool:
+ if not should_record_boss(mark):return false
+ var next:=state.duplicate(true)
+ next[String(CRYPT_BOSS)]=true
+ return save_facts(next)
+
+func setup_tablet():
+ if is_instance_valid(crypt_tablet):return
+ var room=world.terrain.get_node_or_null("Склеп")
+ if not is_instance_valid(room):return
+ crypt_tablet=preload("res://Ресурсы игры/graveyard/altar-stone.glb").instantiate()
+ crypt_tablet.name="ПлитаПоследнегоЗала"
+ room.add_child(crypt_tablet)
+ crypt_tablet.position=TABLET_POINT
+ crypt_tablet.rotation.y=-.12
+ crypt_tablet.scale=Vector3(.68,.70,.68)
+
+func at_crypt_tablet()->bool:
+ if not world.crypt or world.mine.floor_id!=0 or not is_instance_valid(crypt_tablet):return false
+ if world.hero.position.distance_to(TABLET_POINT)>2.25 or not world.terrain.sight(TABLET_POINT):return false
+ return world.clear_segment(Vector2(world.hero.position.x,world.hero.position.z),Vector2(TABLET_POINT.x,TABLET_POINT.z))
+
+func crypt_tablet_prompt(key:String)->String:
+ if not at_crypt_tablet():return ""
+ if not (has_fact(CRYPT_BOSS) and has_fact(CRYPT_ADMITTED)):return "Старая плита"
+ return "%s · Перечитать надпись" % key if has_fact(CRYPT_LORE) else "%s · Осмотреть плиту" % key
+
+func read_crypt_tablet()->bool:
+ if not can_record or not has_fact(CRYPT_BOSS) or not has_fact(CRYPT_ADMITTED) or not world.panel.mode.is_empty() or not at_crypt_tablet():return false
+ if not has_fact(CRYPT_LORE):
+  var next:=state.duplicate(true)
+  next[String(CRYPT_LORE)]=true
+  if not save_facts(next):return true
+ world.path.clear()
+ world.command_goal=Vector3.INF
+ world.stop_timer=0.
+ world.chase=false
+ world.target=null
+ world.dash_time=0.
+ world.hero.velocity=Vector3.ZERO
+ var ui=world.panel
+ ui.aim=false
+ ui.open_page("crypt_tablet","След на камне",564,665,792,237)
+ var sheet=ui.window
+ sheet.add_theme_stylebox_override("panel",preload("res://Код/СумкаТема.gd").slot(792,237,Color("8582a5"),0))
+ var line:Label=ui.bag_label(sheet,"«"+TABLET_TEXT+"»",36,72,716,91,26)
+ line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ ui.bag_btn(sheet,"Закрыть",532,173,222,47,ui.close,22)
+ return true
+
 func at_craft_board()->bool:
  if not has_fact(SAFE_REST_KNOWN) or distance_to(CRAFT_BOARD)>2.35:return false
  var point=ground(CRAFT_BOARD)
@@ -189,6 +251,7 @@ func add_sign(title:String,p:Vector3)->Label3D:
 
 func tick(dt:float):
  if world.crypt:
+  if world.mine.floor_id==0:setup_tablet()
   admit_crypt()
   return
  if not can_record:return
@@ -378,7 +441,7 @@ func interact()->bool:
  if can_record and not world.crypt and world.panel.mode.is_empty() and at_craft_board():
   show_starter_recipe()
   return true
- if not can_record or world.crypt or stage() not in ["M02","M03","M04","M05","M06"] or not at_altar():return false
+ if not can_record or world.crypt or stage() not in ["M02","M03","M04","M05","M06","ACT_I_DONE"] or not at_altar():return false
  var saved:=false
  if not has_fact(SAFE_REST_KNOWN):saved=record(SAFE_REST_KNOWN)
  else:saved=world.save_session()
@@ -405,6 +468,7 @@ func prompt(interact_key:String)->String:
   return "Доски с той стороны · Следы ведут к Волчьей кромке" if has_fact(BARN_CLUE) else "Доски с той стороны · Амбар у западного тракта"
  if stage()=="M04":
   return "Вещь из своих рук · Сделай капюшон следопыта из волокна"
+ if stage()=="ACT_I_DONE":return "Первый акт завершён · След на камне прочитан"
  if stage() in ["M05","M06"]:
   return "Под каменной межой · Вход в склеп найден" if has_fact(CRYPT_ENTRY) else "Под каменной межой · Найди Склеп Пустых Ниш"
  return ""

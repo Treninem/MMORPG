@@ -272,13 +272,13 @@ func _ready():
  villagers.setup(self)
  terrain.crypt=crypt
  if mine.floor_id>0:terrain.mine=mine
+ story.setup(self)
  add_child(terrain)
  var start=Vector3(0,0,11) if crypt else (Vector3(-163,0,-243) if get_tree().get_meta("return",false) else Vector3.ZERO)
  if mine.floor_id>0:start=mine.LEVELS[mine.floor_id].start
  if (not crypt or mine.floor_id>0) and get_tree().has_meta("checkpoint"):
   start=get_tree().get_meta("checkpoint")
   get_tree().remove_meta("checkpoint")
- story.setup(self)
  if crypt and mine.floor_id==0:restore_crypt_seals()
  if mine.floor_id>0 and not terrain.tiles.has(cell(start)):start=mine.LEVELS[mine.floor_id].start
  terrain.update(start)
@@ -472,6 +472,10 @@ func populate(node,zone):
     threshold.position=Vector3(0,1.55,5.8)
     threshold.visible=false
     node.add_child(threshold)
+  if id=="Босс" and crypt and mine.floor_id==0 and zone.name=="Склеп" and story.has_fact(story.CRYPT_BOSS):
+   zone.remove_child(o)
+   o.queue_free()
+   continue
   if id in ["Босс","Страж1","Страж2"] or id.begins_with("NPC") or id=="Лиса":
    if id!="Лиса":preload("res://Код/Оформление.gd").hair(o,"Female" in o.scene_file_path)
    var players=o.find_children("*","AnimationPlayer",true,false)
@@ -764,6 +768,7 @@ func weapon_contact(mark:Node3D,stats:Dictionary,packet:Dictionary)->float:
  return dealt
 
 func finish_weapon_contact(mark:Node3D,health:float)->void:
+ if not is_instance_valid(mark) or mark.is_queued_for_deletion():return
  mark.set_meta("hp",health)
  if mark.get_meta("hp")<=0:
   if story.repulse(mark):
@@ -774,17 +779,32 @@ func finish_weapon_contact(mark:Node3D,health:float)->void:
   if mine_enemy_id>0 and mine_enemy_id in mine.cleared:return
   var barn=story.resolve_barn_member(mark)
   if barn and not story.barn_member_defeated(mark):return
-  var boss=mark.name=="Босс"
-  if not barn:earn(160 if boss else (24 if mark.name.begins_with("Волк") else 36))
+  var boss=story.is_story_boss(mark)
+  var persist_boss=boss and story.should_record_boss(mark)
+  var before_boss=[xp,level,points,skill_points,hp,mp,book_notice,book_until] if persist_boss else []
+  var before_rewards=bag.duplicate() if persist_boss else {}
+  if not barn:earn(160 if mark.name=="Босс" else (24 if mark.name.begins_with("Волк") else 36))
   if mine_enemy_id>0:
    mine.record_fall(mark)
    save_session()
   if boss and crypt:
    var gained_read=award_book(SKILL_BOOK,"crypt_boss")
    var gained_path=award_book(PATH_BOOK,"crypt_boss_path")
-   if gained_read or gained_path:
-    if gained_read and gained_path:book_notice="Получены: Книга навыка и Книга пути"
-    save_session()
+   if gained_read and gained_path:book_notice="Получены: Книга навыка и Книга пути"
+   if persist_boss:
+    if not story.record_boss(mark):
+     xp=before_boss[0]
+     level=before_boss[1]
+     points=before_boss[2]
+     skill_points=before_boss[3]
+     hp=before_boss[4]
+     mp=before_boss[5]
+     book_notice=before_boss[6]
+     book_until=before_boss[7]
+     bag=before_rewards
+     mark.set_meta("hp",1.)
+     return
+   elif gained_read or gained_path:save_session()
   enemies.erase(mark)
   mark.queue_free()
   if target==mark:target=null
@@ -845,6 +865,7 @@ func restore_crypt_seals():
 
 func collect():
  if crypt and mine.floor_id==0:
+  if story.read_crypt_tablet():return true
   for name:String in story.SEAL_KEYS:
    var obj:Node3D=terrain.get_node_or_null("Склеп/"+name)
    if not seals.has(name) and crypt_seal_reachable(obj):
@@ -1034,6 +1055,7 @@ func _physics_process(dt):
    if crypt_seal_reachable(terrain.get_node_or_null("Склеп/"+key)):
     hud.text="Печать активирована · %d / 2"%seals.size() if seals.has(key) else "%s · Активировать печать"%panel.key(4)
   if hero.position.distance_to(gate.position)<5:hud.text="Врата открыты" if terrain.gate_open else "Печати  %d / 2"%seals.size()
+ if crypt and mine.floor_id==0 and hud.text.is_empty():hud.text=story.crypt_tablet_prompt(panel.key(4))
  if book_until>Time.get_ticks_msec():hud.text=book_notice
  if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
 
