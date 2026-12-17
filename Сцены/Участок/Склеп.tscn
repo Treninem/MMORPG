@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Male.gltf" id="r10"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Peg_Rack.gltf" id="r11"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Torch_Metal.gltf" id="r12"]
+[ext_resource type="Script" path="res://Сцены/Участок/УгольнаяРуна.gd" id="ember_trap"]
 [sub_resource type="StandardMaterial3D" id="SealStone"]
 albedo_color = Color(0.21, 0.19, 0.15, 1)
 roughness = 0.92
@@ -130,6 +131,9 @@ mesh = SubResource("SealStroke")
 [node name="ЗадняяНасечка1" type="MeshInstance3D" parent="Печать2"]
 position = Vector3(0.057,0.055,-0.345)
 mesh = SubResource("SealStroke")
+[node name="УгольнаяРуна" type="Node3D" parent="."]
+position = Vector3(16.25,-2,-6.05)
+script = ExtResource("ember_trap")
 [node name="Сундук" parent="." instance=ExtResource("r7")]
 position = Vector3(-14,-2,-39)
 rotation = Vector3(0,0,0)

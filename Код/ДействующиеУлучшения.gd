@@ -41,6 +41,8 @@ const NODE={
  148:[108,8,"spear_far_crit",.005,"Держать дистанцию · 02"],
  111:[77,12,"spear_moving_cost",1.,"Выпад на ходу · 01"],
  149:[108,16,"spear_moving_cost",1.,"Выпад на ходу · 02"],
+ 112:[111,12,"spear_recovery",.02,"Быстрый возврат · 01"],
+ 248:[194,24,"spear_moving_cost",1.,"Выпад на ходу · 03"],
  150:[111,16,"spear_reach",.12,"Длинный выпад · 01"],
  194:[150,20,"spear_reach",.12,"Длинный выпад · 02"],
  84:[0,8,"sword_repeat",1.,"Двойной темп · 01"],
@@ -55,7 +57,7 @@ const CAPS={
  "bow_still_damage":6.,
  "bow_crit":.08,"bow_slow":.09,"bow_reach":2.,"bow_armor_cut":10.,
  "spear_far_crit":.08,"spear_damage":10.,"spear_outer_armor":10.,
- "spear_moving_cost":6.,"spear_reach":1.2,
+ "spear_moving_cost":6.,"spear_reach":1.2,"spear_recovery":.18,
  "sword_repeat":8.,"sword_opening":8.,"sword_dash_reach":.8
 }
 const DESCRIPTION={
@@ -79,6 +81,7 @@ const DESCRIPTION={
  "sword_opening":"Мечом по цели с HP >75%:\n+1 физ. урон.\nОткат 8 с на цель.",
  "sword_dash_reach":"После Рывка: +0,08 м\nк одному удару мечом за 2 с.\nОткат 6 с.",
  "spear_moving_cost":"Пройди 2 м с копьём:\nследующий выпад стоит на 1\nменьше выносливости; мин. 1.",
+ "spear_recovery":"Обычный выпад: −0,02 с\nк восстановлению.\nНе ниже 0,40 с.",
  "spear_reach":"+0,12 м к дальности выпада.\nТолько с копьём;\nобщий предел +1,2 м.",
  "spear_far_crit":"+0,5 п.п. к шансу критического попадания копьём с расстояния больше 3 м.",
  "spear_damage":"+1 к физическому урону прямого попадания копьём.",

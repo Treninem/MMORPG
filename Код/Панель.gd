@@ -863,7 +863,7 @@ func update_tree_card():
  var requirement:String=branches.expanded_requirement(selected)
  if not requirement.is_empty():details+="\n"+requirement
  if selected==0 and world.weapon_id=="spear":
-  details+="\nУрон до защиты: %.1f\nДальность: %.2f м · откат: %.2f с\nЗапас: %.1f · цена выпада: %.0f"%[world.skill_damage(0),world.ranged_weapon.reach(),world.ranged_weapon.KINDS.spear.cooldown,100.-world.fatigue,world.ranged_weapon.spear_cost()]
+  details+="\nУрон до защиты: %.1f\nДальность: %.2f м · откат: %.2f с\nЗапас: %.1f · цена выпада: %.0f"%[world.skill_damage(0),world.ranged_weapon.reach(),world.ranged_weapon.weapon_cooldown("spear"),100.-world.fatigue,world.ranged_weapon.spear_cost()]
  elif selected in [0,1]:
   details+="\nУрон до защиты: %.1f\nМана: %.2f    Откат: %.2f с"%[world.skill_damage(selected),world.skill_mana_cost(selected),world.skill_cooldown(selected)]
  elif selected==2 and not world.learned_skill(0):details+="\nСначала изучи «Удар»."

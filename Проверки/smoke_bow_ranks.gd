@@ -124,7 +124,7 @@ func run():
  var count:=0
  for id:int in w.Branches.NODE:
   if w.Branches.is_live(id) and not w.Branches.HYBRIDS.has(id):count+=1
- ok(count==(95 if expanded else 92) and w.Branches.LIVE_COUNT==count+3,"обычных "+str(count))
+ ok(count==(97 if expanded else 92) and w.Branches.LIVE_COUNT==count+3,"обычных "+str(count))
  ok(136 in w.Branches.all_links(179) and 140 in w.Branches.all_links(237) and 235 in w.Branches.all_links(299),"три старых ребра")
  if not expanded:
   ok(not w.Branches.is_live(179),"базовая карточка проектная")

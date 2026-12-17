@@ -34,6 +34,9 @@ func prepare(w:Node3D,rig:Skeleton3D)->void:
 func active()->bool:return KINDS.has(world.weapon_id)
 func weapon_reach(kind:String)->float:
  return float(KINDS[kind].reach)+world.branch_bonus("bow_reach" if kind=="bow" else "spear_reach")
+func weapon_cooldown(kind:String)->float:
+ var base:=float(KINDS[kind].cooldown)
+ return maxf(.4,base-world.branch_bonus("spear_recovery")) if kind=="spear" else base
 func spear_cost()->float:
  return maxf(1.,SPEAR_EFFORT-(world.branch_bonus("spear_moving_cost") if spear_travel>=2. else 0.))
 func spear_step(moved:float)->void:
@@ -61,7 +64,7 @@ func start(mark:Node3D)->bool:
  world.hero.rotation.y=atan2(offset.x,offset.z)
  world.anim.play("Idle",.08)
  world.attack_time=.54
- world.cooldowns[0]=data.cooldown
+ world.cooldowns[0]=weapon_cooldown(kind)
  var bonus={}
  for key in ["bow_crit","bow_slow","bow_armor_cut","bow_damage"] if kind=="bow" else ["spear_far_crit","spear_damage","spear_outer_armor"]:
   bonus[key]=world.branch_bonus(key)
