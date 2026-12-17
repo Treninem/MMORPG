@@ -7,6 +7,7 @@ const START_STATS=[[1,0,0,2,0,0],[0,0,3,0,0,0],[2,1,0,0,0,0]]
 const RECOMMENDED=[[0,3],[1,5],[0,4]]
 const START_KNOWN=[[0,3],[1],[0,2]]
 const START_SLOTS=[[0,3,-1,-1,-1,-1],[1,-1,-1,-1,-1,-1],[0,-1,-1,-1,-1,-1]]
+const Starter=preload("res://Код/СтартовыеПриёмы.gd")
 const ACTIVE=[0,1,3,4,5]
 const SKILL=["Удар","Пламя","Владение мечом","Защитная стойка","Рывок","Восстановление"]
 const ICON=["╱","♨","◆","⬟","➤","+"]
@@ -49,7 +50,7 @@ static func start_ids(value) -> Array:
  var result=[]
  if not value is Array:return result
  for id in value:
-  if id is int and id in ACTIVE and id not in result:result.append(id)
+  if id is int and id in starter_ids() and id not in result:result.append(id)
  return result if result.size()==2 else []
 
 static func first_slots(id:String,picks:Array)->Array:
@@ -57,8 +58,8 @@ static func first_slots(id:String,picks:Array)->Array:
 
 # Starter catalogue is independent of the passive/tree node IDs.
 static func starter_ids()->Array:
- return ACTIVE.duplicate()
+ return ACTIVE+Starter.DEFS.keys()
 
 static func starter_info(id:int)->Dictionary:
- if id not in ACTIVE:return {}
+ if id not in ACTIVE:return Starter.info(id)
  return {"name":SKILL[id],"description":DESCRIPTION[id],"icon":null,"mana":MANA[id],"cooldown":COOLDOWN[id],"range":RANGE[id],"category":{0:"Оружие",1:"Магия",3:"Защита",4:"Движение",5:"Восстановление"}[id]}

@@ -189,6 +189,7 @@ func empty_crypt_skill_at(pixel:Vector2)->bool:
 
 func slot_icon(id:int)->Texture2D:
  var node:int=world.spell_node(id)
+ if Profiles.Starter.DEFS.has(id):return Profiles.Starter.info(id).icon
  return SlotArt.atlas_icon(node) if node>=0 else SlotArt.get_icon(id)
 func decimal_ru(value:float,precision:int)->String:
  var printed:String=("%.*f"%[precision,value]).replace(".",",")
@@ -199,6 +200,7 @@ func decimal_ru(value:float,precision:int)->String:
 func slot_name(id:int)->String:
  if id==Water.ID:return Water.NAME
  if id==Air.ID:return Air.NAME
+ if Profiles.Starter.DEFS.has(id):return Profiles.Starter.DEFS[id].name
  return Profiles.SKILL[id] if id>=0 and id<Profiles.SKILL.size() else "Не назначено"
 func update_slots():
  for i in 6:
@@ -237,6 +239,9 @@ func cast(i):
    aim_id=id
   return
  if world.slotted_cooldown(id)>0.:return
+ if Profiles.Starter.DEFS.has(id):
+  world.starter_actions.cast(world,id)
+  return
  if id in [1,4] and world.mp>=Profiles.MANA[id]:
   aim=true
   aim_id=id

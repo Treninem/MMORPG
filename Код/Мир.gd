@@ -10,6 +10,7 @@ var swimming:=false
 var last_bank:=Vector3.INF
 var water_deaths:=0
 const AnimalBrain=preload("res://Код/ПоведениеЖивотных.gd")
+var starter_actions=Profiles.Starter.new()
 var story=preload("res://Код/НачалоПервогоАкта.gd").new()
 var east_cart=preload("res://Код/СледЗаМостом.gd").new()
 var villagers=preload("res://Код/Жители.gd").new()
@@ -136,11 +137,12 @@ func spell_node(id:int)->int:
 func can_assign_skill(id:int)->bool:
  var spell=targeted_spell(id)
  if spell!=null:return spell.available(self)
- return id in Profiles.ACTIVE and learned_skill(id)
+ return id in Profiles.starter_ids() and learned_skill(id)
 
 func slotted_cooldown(id:int)->float:
  var spell=targeted_spell(id)
  if spell!=null:return maxf(0.,spell.ready_at-spell.clock)
+ if Profiles.Starter.DEFS.has(id):return starter_actions.timers.get(id,0.)
  return cooldowns[id] if id>=0 and id<cooldowns.size() else 0.
 
 const PATH_BOOK="book_path"
@@ -1160,6 +1162,7 @@ func _physics_process(dt):
  sword_dash_window=maxf(0.,sword_dash_window-dt)
  sword_dash_cd=maxf(0.,sword_dash_cd-dt)
  if dash_time<=0.:sword_dash_pending=false
+ starter_actions.tick(dt)
  for i in cooldowns.size():cooldowns[i]=maxf(0.,cooldowns[i]-dt)
  var d=Vector3(float(Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_LEFT)),0,float(Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_UP)))
  var manual=d.length()>0
