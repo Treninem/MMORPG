@@ -239,6 +239,7 @@ func close():
   window.queue_free()
   window=null
  mode=""
+ craft_example=false
 func open_page(id,title,x,y,w,h):
  close()
  mode=id
@@ -537,8 +538,10 @@ func inspect_item(id):
 var craft_recipe_index:=0
 func craft_catalog()->Array:
  return Wardrobe.IDS+Profiles.WEAPON_RECIPES.keys()
-func crafting():
+var craft_example:=false
+func crafting(show_example=false):
  open_page("I","",310,155,1300,770)
+ craft_example=show_example
  window.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("586582"),0))
  bag_head(bag_label(window,"Создание предметов",42,20,1050,54,38))
  bag_label(window,"Снаряжение",44,75,520,36,22)
@@ -582,6 +585,9 @@ func crafting():
  bag_label(right,"Основной эффект",249,110,396,32,20).add_theme_color_override("font_color",gold)
  var effect:="Физический урон +%.0f"%Profiles.WEAPONS[id].physical if weapon_group else "Броня +%.0f"%Wardrobe.ARMOR[index]
  bag_head(bag_label(right,effect,249,146,396,51,30))
+ if craft_example and id==world.story.STARTER_RECIPE:
+  var example=bag_label(right,"На дощечке: два мелких стежка, третий через край. Сначала скрути волокно.",249,194,396,78,20)
+  example.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  bag_head(bag_label(right,"Материалы",24,287,625,46,29))
  bag_center(right,"Есть",440,331,92,28,18).add_theme_color_override("font_color",gold)
  bag_center(right,"Нужно",541,331,115,28,18).add_theme_color_override("font_color",gold)
@@ -606,9 +612,9 @@ func crafting():
 func select_craft_recipe(index:int):
  if index==craft_recipe_index:return
  craft_recipe_index=index
- crafting()
+ crafting(craft_example)
 func craft_selected(id:String):
- if world.craft_item(id):crafting()
+ if world.craft_item(id):crafting(craft_example)
 const ATTR_ORDER=[0,2,1,4,3,5]
 const ATTR_NAMES=["Сила","Ловкость","Интеллект","Выносливость","Скорость","Удача"]
 const ATTR_HINTS=["+1 физического урона","+0,5 физического урона · +0,5 п. п. крита","+2 огненного урона · +6 к запасу маны","+10 к запасу здоровья · +1,5 брони","+0,2 м/с к скорости ходьбы и бега","+0,25 п. п. к шансу критического удара"]

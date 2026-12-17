@@ -176,11 +176,14 @@ func talk(selected:String) -> bool:
  ui.bag_head(title)
  var text="Если с дороги, садись спиной к печи. Так быстрее оттаешь." if selected=="N01" else "Молот трогай. Только сперва возьми, а потом махай."
  if selected=="N02":text=world.story.torven_line()
+ if selected=="N03" and world.story.stage()=="M04":text="Волокно сначала скрути, потом тяни. Иначе на первом ветру распустится."
  var line:Label=ui.bag_label(sheet,text,36,79,714,64,25)
  line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  if selected=="N02" and world.story.can_report_barn():
   var report:Button=ui.bag_btn(sheet,"Доложить о волках",36,153,300,48,func():pass,22)
   report.pressed.connect(world.story.report_barn.bind(line,report))
+ if selected=="N03" and world.story.stage()=="M04":
+  ui.bag_btn(sheet,"Посмотреть образец",36,153,300,48,world.story.show_starter_recipe,22)
  ui.bag_btn(sheet,"До встречи",532,153,222,48,ui.close,22)
  sheet.tree_exiting.connect(end_dialog,CONNECT_ONE_SHOT)
  return true

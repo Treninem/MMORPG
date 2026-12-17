@@ -10,6 +10,12 @@ const SAFE_REST_KNOWN=&"safe_rest_known"
 const BARN_CLUE=&"barn_clue_seen"
 const BARN_REPORTED=&"barn_help_credited"
 const BARN_BOARD=Vector3(-52.75,0,-158.38)
+const STARTER_RECIPE="ranger_hood"
+const STARTER_MADE=&"crafted_ranger_hood"
+const FIRST_CRAFT=&"first_craft_done"
+const CRYPT_SEEN=&"crypt_seen"
+const CRYPT_ENTRY=&"m05_entry_resolved"
+const CRAFT_BOARD=Vector3(44.65,0,-160.9)
 const BARN_THREAT=&"barn_threat_resolved"
 const BARN_PAIR={&"MOB-01-A":"barn_wolf_a_defeated",&"MOB-01-B":"barn_wolf_b_defeated"}
 const SHADOW_ID=&"MOB-P01"
@@ -28,6 +34,9 @@ var telegraph:float=-1.
 var altar:Node3D
 var gate_sign:Label3D
 var altar_sign:Label3D
+var recipe_sign:Label3D
+var recipe_board:Node3D
+var story_crypt_portal:Node3D
 var can_record=false
 var notice:=""
 var notice_until:=0
@@ -48,7 +57,9 @@ func stage()->String:
  if not has_fact(PROLOGUE):return "SC-P01"
  if not has_fact(SHADOW_REPULSED) or not has_fact(GATE_SEEN):return "M01"
  if not has_fact(SAFE_REST_KNOWN):return "M02"
- return "M04" if has_fact(BARN_THREAT) else "M03"
+ if not has_fact(BARN_THREAT):return "M03"
+ if not has_fact(FIRST_CRAFT):return "M04"
+ return "M05"
 
 func record(key:StringName)->bool:
  if not can_record or has_fact(key):return false
@@ -56,13 +67,18 @@ func record(key:StringName)->bool:
  if key!=PROLOGUE and not has_fact(PROLOGUE):return false
  if key==SAFE_REST_KNOWN and stage()!="M02":return false
  if key==BARN_CLUE and (not has_fact(SAFE_REST_KNOWN) or not at_barn_board()):return false
- if key==BARN_REPORTED and (stage()!="M04" or world.villagers.speaking!="N02"):return false
+ if key==BARN_REPORTED and (not has_fact(BARN_THREAT) or not has_fact(SAFE_REST_KNOWN) or world.villagers.speaking!="N02"):return false
  var next:=state.duplicate(true)
  next["version"]=VERSION
  next[String(key)]=true
  return save_facts(next)
 
 func save_facts(next:Dictionary)->bool:
+ # Resolve ordered story conditions from independently witnessed facts only.
+ if bool(next.get(String(SAFE_REST_KNOWN),false)) and bool(next.get(String(BARN_THREAT),false)) and bool(next.get(String(STARTER_MADE),false)):
+  next[String(FIRST_CRAFT)]=true
+ if bool(next.get(String(FIRST_CRAFT),false)) and bool(next.get(String(CRYPT_SEEN),false)):
+  next[String(CRYPT_ENTRY)]=true
  var previous:=state
  state=next
  if not world.save_session():
@@ -70,6 +86,50 @@ func save_facts(next:Dictionary)->bool:
   return false
  world.get_tree().set_meta(SAVE_KEY,next.duplicate(true))
  return true
+
+func track_craft(id:String)->bool:
+ return can_record and has_fact(PROLOGUE) and id==STARTER_RECIPE and not has_fact(STARTER_MADE)
+
+func crafted(id:String)->bool:
+ if not track_craft(id):return true
+ var next:=state.duplicate(true)
+ next["version"]=VERSION
+ next[String(STARTER_MADE)]=true
+ return save_facts(next)
+
+func bind_crypt(node:Node3D)->void:
+ story_crypt_portal=node
+
+func see_story_crypt()->void:
+ if not can_record or world.crypt or world.mine.floor_id!=0 or not has_fact(PROLOGUE) or has_fact(CRYPT_SEEN):return
+ if not is_instance_valid(story_crypt_portal) or story_crypt_portal.is_queued_for_deletion():return
+ if world.hero.position.distance_to(story_crypt_portal.position)>=5.:return
+ var next:=state.duplicate(true)
+ next["version"]=VERSION
+ next[String(CRYPT_SEEN)]=true
+ save_facts(next)
+
+func at_craft_board()->bool:
+ if not has_fact(SAFE_REST_KNOWN) or distance_to(CRAFT_BOARD)>2.35:return false
+ var point=ground(CRAFT_BOARD)
+ var eye:Vector3=world.hero.position+Vector3.UP*1.17
+ return world.visible_from(eye,point)
+
+func show_starter_recipe():
+ var ui=world.panel
+ ui.aim=false
+ world.path.clear()
+ world.command_goal=Vector3.INF
+ world.stop_timer=0.
+ world.chase=false
+ world.target=null
+ world.dash_time=0.
+ world.hero.velocity=Vector3.ZERO
+ ui.craft_recipe_index=starter_recipe_index()
+ ui.crafting(true)
+
+func starter_recipe_index()->int:
+ return preload("res://Код/Гардероб.gd").IDS.find(STARTER_RECIPE)
 
 func ground(p:Vector3)->Vector3:
  return Vector3(p.x,world.terrain.ground_y(p.x,p.z),p.z)
@@ -120,6 +180,16 @@ func tick(dt:float):
  if not has_fact(SHADOW_REPULSED) and distance_to(SHADOW_POINT)<12. and not is_instance_valid(shadow):
   spawn_shadow()
  if is_instance_valid(shadow):advance_shadow(dt)
+ see_story_crypt()
+ if has_fact(SAFE_REST_KNOWN) and distance_to(CRAFT_BOARD)<14. and not is_instance_valid(recipe_sign):
+  recipe_board=preload("res://Ресурсы игры/nature/sign.glb").instantiate()
+  recipe_board.name="ДощечкаКузницы"
+  world.add_child(recipe_board)
+  recipe_board.position=ground(CRAFT_BOARD)
+  recipe_board.rotation.y=1.570796
+  recipe_board.scale=Vector3.ONE*.85
+  recipe_sign=add_sign("Дощечка с образцом",recipe_board.position+Vector3.UP*1.42)
+ if is_instance_valid(recipe_sign):recipe_sign.visible=distance_to(CRAFT_BOARD)<8.
 
 func spawn_shadow():
  shadow=Node3D.new()
@@ -219,7 +289,7 @@ func resolve_barn_member(node:Node3D)->bool:
   notice="Не удалось сохранить результат боя"
   notice_until=Time.get_ticks_msec()+3300
   return true
- if complete and stage()=="M04":
+ if complete and has_fact(SAFE_REST_KNOWN):
   notice="Доски с той стороны · Тропа снова безопасна"
   notice_until=Time.get_ticks_msec()+4000
  return true
@@ -263,7 +333,7 @@ func torven_line()->String:
  return "Цепь на месте. А вот нижнюю доску изнутри вывернуло. Посмотри, куда тянется шерсть."
 
 func can_report_barn()->bool:
- return can_record and stage()=="M04" and not has_fact(BARN_REPORTED)
+ return can_record and has_fact(SAFE_REST_KNOWN) and has_fact(BARN_THREAT) and not has_fact(BARN_REPORTED)
 
 func report_barn(line:Label,report:Button):
  if not can_report_barn() or world.panel.mode!="npc" or world.villagers.speaking!="N02":return
@@ -274,7 +344,10 @@ func report_barn(line:Label,report:Button):
 
 func interact()->bool:
  if can_record and not world.crypt and inspect_barn():return true
- if not can_record or world.crypt or stage() not in ["M02","M03","M04"] or not at_altar():return false
+ if can_record and not world.crypt and world.panel.mode.is_empty() and at_craft_board():
+  show_starter_recipe()
+  return true
+ if not can_record or world.crypt or stage() not in ["M02","M03","M04","M05"] or not at_altar():return false
  var saved:=false
  if not has_fact(SAFE_REST_KNOWN):saved=record(SAFE_REST_KNOWN)
  else:saved=world.save_session()
@@ -285,6 +358,7 @@ func interact()->bool:
 func prompt(interact_key:String)->String:
  if not can_record or world.crypt or not has_fact(PROLOGUE):return ""
  if has_fact(SAFE_REST_KNOWN) and at_barn_board():return "%s · Осмотреть доску у амбара"%interact_key
+ if at_craft_board():return "%s · Посмотреть образец у кузницы"%interact_key
  if notice_until>Time.get_ticks_msec():return notice
  if stage()=="M01":
   if not has_fact(SHADOW_REPULSED):
@@ -299,5 +373,7 @@ func prompt(interact_key:String)->String:
  if stage()=="M03":
   return "Доски с той стороны · Следы ведут к Волчьей кромке" if has_fact(BARN_CLUE) else "Доски с той стороны · Амбар у западного тракта"
  if stage()=="M04":
-  return "Доски с той стороны · Угроза устранена" if has_fact(BARN_REPORTED) else "Доски с той стороны · Угроза устранена. Доклад Торвену необязателен"
+  return "Вещь из своих рук · Сделай капюшон следопыта из волокна"
+ if stage()=="M05":
+  return "Под каменной межой · Вход в склеп найден" if has_fact(CRYPT_ENTRY) else "Под каменной межой · Найди Склеп Пустых Ниш"
  return ""

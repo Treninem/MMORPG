@@ -70,8 +70,12 @@ func can_craft(id:String)->bool:
 func craft_item(id:String)->bool:
  if not can_craft(id):return false
  var cost:=craft_cost(id)
+ var previous_bag:Dictionary=bag.duplicate() if story.track_craft(id) else {}
  for resource in cost:bag[resource]-=cost[resource]
  bag[id]=bag.get(id,0)+1
+ if not story.crafted(id):
+  bag=previous_bag
+  return false
  if Profiles.WEAPON_RECIPES.has(id):save_session()
  return true
 func equip_item(id:String)->bool:
@@ -426,7 +430,9 @@ func populate(node,zone):
    gate_body=node.get_child(-1)
    gate_rect=obstacles.back()
   if not crypt:villagers.register(o)
-  if id=="V01":portal=o.position
+  if id=="V01":
+   portal=o.position
+   if not crypt:story.bind_crypt(o)
   if id.begins_with("PLANT") and id.replace("PLANT","F") in get_tree().get_meta("harvest",[]):
    o.hide()
    continue
@@ -675,6 +681,7 @@ func action(i):
   get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
  elif i==3 and collect():return
  elif i==3 and hero.position.distance_to(portal)<5:
+  story.see_story_crypt()
   get_tree().set_meta("progress",[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors])
   get_tree().set_meta("bag",bag)
   get_tree().set_meta("equipment",equipment)
