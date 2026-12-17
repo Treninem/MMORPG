@@ -20,10 +20,14 @@ def audit(path):
             pts=array(3)
             pieces[name]=(pts,np.arange(len(pts)).reshape(-1,3).tolist())
         writer=csv.writer(report)
-        writer.writerow(['pose','mode','frame',*pieces])
+        writer.writerow(['pose','mode','tick_60hz',*pieces])
         cache={}
+        assert len(pieces)==11
+        expected={(pose, mode, f) for pose, end in enumerate((100,80,92))
+                  for mode in range(15) for f in range(end+1)}
         rows=[]
         while line:=f.readline():
+            expected.remove(tuple(map(int,line.split())))
             mid=struct.unpack('<Q',f.read(8))[0]
             if mid not in meshes:
                 xyz=array(3)
@@ -43,7 +47,7 @@ def audit(path):
                 cache[key]=result
             writer.writerow(line.decode().split()+list(cache[key]))
             rows.append(cache[key])
-        assert len(rows)==585
+        assert not expected, len(expected)
         print(path.name,len(rows),'samples',len(cache),'distinct',list(pieces))
         print('frames with contact',np.count_nonzero(rows,axis=0),'peak pairs',np.max(rows,axis=0))
 

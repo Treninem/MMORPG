@@ -31,11 +31,12 @@ func run():
   var exported={}
   for pose in 3:
    lab.pose_index=pose
-   for mode in lab.FILES.size():
+   for mode in [0,2,3,4,5,6,7,8,9,14,1,10,11,12,13]:
     lab.mode_index=mode
     lab.rebuild()
-    for f in 13:
-     lab.apply_clip(lab.duration*f/12.)
+    # Even ticks are displayed poses, odd ticks sample the midpoint.
+    for f in roundi(lab.duration*60)+1:
+     lab.apply_clip(minf(f/60.,lab.duration))
      stream.store_line("%d %d %d"%[pose,mode,f])
      # Read the actual CPU-fitted mesh that is passed to the renderer.
      var shown=lab.cloth.mesh
@@ -49,5 +50,6 @@ func run():
      for piece in lab.worn:matrix(piece[0].global_transform)
     await process_frame
   stream.close()
- print("SURFACE_EXPORT_OK")
+ var fit=load("res://LayerFit.gd")
+ print("SURFACE_EXPORT_OK replay=",fit.hits," live=",fit.misses)
  quit()
