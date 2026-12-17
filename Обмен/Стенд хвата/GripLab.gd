@@ -18,7 +18,15 @@ var prepared={}
 var weapons={}
 var clip_cache={}
 
+func weapon_path(id:String)->String:
+ return "res://assets/"+id+(".gltf" if id in FILES.slice(0,6) else ".glb")
+
+var pending_weapons={}
 func _ready():
+ if not cpu_cut:
+  for id in FILES:
+   if id!=FILES[mode_index] and ResourceLoader.load_threaded_request(weapon_path(id))==OK:
+    pending_weapons[id]=true
  if not cpu_cut and FileAccess.file_exists(DISPLAY_DATA):
   prepared=FileAccess.open(DISPLAY_DATA,FileAccess.READ).get_var()
  table=JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/rigs.json"))
@@ -225,7 +233,10 @@ func orientation(id:String)->Basis:
 func mount(id:String,joint:BoneAttachment3D,anchor:Vector3,rotation_basis:Basis):
  var data=PROFILES[id]
  if not weapons.has(id):
-  weapons[id]=load("res://assets/"+id+(".gltf" if id in FILES.slice(0,6) else ".glb"))
+  if pending_weapons.erase(id):
+   weapons[id]=ResourceLoader.load_threaded_get(weapon_path(id))
+  else:
+   weapons[id]=load(weapon_path(id))
  var model=weapons[id].instantiate()
  model.name="Weapon_"+id
  joint.add_child(model)
@@ -488,6 +499,10 @@ func apply_clip(time:float):
   var y=bone_p(part[2])
   part[0].global_transform=Transform3D(Basis(Quaternion(Vector3.UP,(y-x).normalized())),(x+y)*.5)
  if is_instance_valid(head_marker):head_marker.position=bone_p("Head")+Vector3.UP*.075
+
+func _exit_tree():
+ for id in pending_weapons:ResourceLoader.load_threaded_get(weapon_path(id))
+ pending_weapons.clear()
 
 func _process(dt):
  if testing or paused or duration<=0:return

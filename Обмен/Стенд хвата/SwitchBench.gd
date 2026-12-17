@@ -8,7 +8,9 @@ func run():
  var ready_ms=(Time.get_ticks_usec()-start)*.001
  await RenderingServer.frame_post_draw
  print("BOOT ready_ms=",ready_ms," first_draw_ms=",Time.get_ticks_msec())
- for group in ["initial","figure","armor","weapon","repeat","motion"]:
+ var groups=["initial","figure","armor","weapon","repeat","motion"]
+ if "--immediate" in OS.get_cmdline_user_args():groups=["weapon","figure","armor","repeat","motion"]
+ for group in groups:
   var frames=[]
   var costs=[]
   var keys=[]
@@ -29,7 +31,12 @@ func run():
      costs.append((Time.get_ticks_usec()-start)*.001)
     await RenderingServer.frame_post_draw
     frames.append((Time.get_ticks_usec()-start)*.001)
+    if frames[-1]>25:print("LONG ",group," ",i," ",j," ",frames[-1])
   var fps=frames.size()*1000./frames.reduce(func(a,b):return a+b)
   frames.sort()
   print("%s fps=%.1f p95=%.2f max=%.2f switch_max=%.2f"%[group,fps,frames[ceili(frames.size()*.95)-1],frames[-1],costs.max() if costs else 0.])
+ if lab.model_index!=1 or lab.pose_index!=2 or lab.mode_index!=0 or lab.worn.size()!=11:
+  push_error("Unexpected switch sequence")
+  quit(1)
+  return
  quit()
