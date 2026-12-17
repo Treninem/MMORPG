@@ -127,6 +127,49 @@ func terrain_surface_y(x:float,z:float) -> float:
  if u>=v:
   return low*(1.-u)+height(xx+5.,zz)*(u-v)+high*v
  return low*(1.-v)+height(xx,zz+5.)*(v-u)+high*u
+const WALK_WATER_DEPTH:=.48
+# Bounds follow the actual solid bridge and pier decks; they do not fill the riverbed.
+const RIVER_BRIDGE_DECK:=Rect2(Vector2(141.25,-125.72),Vector2(29.50,3.44))
+
+func water_surface(point:Vector2)->float:
+ if crypt:return -INF
+ var x:=point.x
+ var z:=point.y
+ if rivers_enabled and RIVER_BRIDGE_DECK.has_point(point):return -INF
+ if sea_enabled and absf(x-sea.PIER_X)<1.55 and z>=sea.PIER_START-3.85 and z<=sea.PIER_END-.15:return -INF
+ var top:float=-INF
+ if rivers_enabled and x>=112. and x<=265. and z>=-300. and z<=(122. if rivers.connects_sea else 84.):
+  if absf(x-rivers.center(z))<=rivers.width(z,rivers.connects_sea)+3.6:top=rivers.LEVEL
+ if sea_enabled and z>=sea.OUTLINE.LOWER.y and z<=sea.OUTLINE.UPPER.y and x>=sea.OUTLINE.LOWER.x and x<=sea.OUTLINE.UPPER.x and sea.sea_at(x,z):
+  top=maxf(top,sea.SEA)
+ return top
+
+func water_depth(point:Vector2)->float:
+ var top:=water_surface(point)
+ return 0. if is_inf(top) else maxf(0.,top-terrain_surface_y(point.x,point.y))
+
+func walkable_water(point:Vector2)->bool:
+ return water_depth(point)<=WALK_WATER_DEPTH
+
+func walkable_water_segment(a:Vector2,b:Vector2)->bool:
+ if crypt:return true
+ var count:=maxi(1,ceili(a.distance_to(b)/.7))
+ for i in range(1,count+1):
+  if not walkable_water(a.lerp(b,float(i)/float(count))):return false
+ return true
+
+func safe_walk_start(start:Vector3)->Vector3:
+ var here:=Vector2(start.x,start.z)
+ if walkable_water(here):return start
+ var bounds:=exterior_bounds(.35)
+ # Older saves can start on the riverbed. Recover to a nearby dry bank rather than trapping the hero.
+ for step in [2.,4.,6.,8.,12.,16.,22.,30.,44.,64.,96.,144.,216.]:
+  for direction in 24:
+   var p:=here+Vector2.from_angle(float(direction)*TAU/24.)*float(step)
+   if bounds.has_point(p) and water_depth(p)<=.06:
+    return Vector3(p.x,ground_y(p.x,p.y)+.02,p.y)
+ return Vector3.ZERO
+
 func index(v):
  return Vector2i(floori(v.x/chunk),floori(v.z/chunk))
 func exterior_bounds(inset:=0.)->Rect2:

@@ -4,6 +4,11 @@ const Profiles=preload("res://Код/Профили.gd")
 const Branches=preload("res://Код/Ветви.gd")
 const Battle=preload("res://Код/Бой.gd")
 const Wildlife=preload("res://Код/Олень.gd")
+const SwimPose=preload("res://Код/Плавание.gd")
+const SWIM_SPEED:=2.40
+var swimming:=false
+var last_bank:=Vector3.INF
+var water_deaths:=0
 const AnimalBrain=preload("res://Код/ПоведениеЖивотных.gd")
 var story=preload("res://Код/НачалоПервогоАкта.gd").new()
 var east_cart=preload("res://Код/СледЗаМостом.gd").new()
@@ -326,6 +331,7 @@ func _ready():
    start=CRYPT_RETURN
  if crypt and mine.floor_id==0:restore_crypt_seals()
  if mine.floor_id>0 and not terrain.tiles.has(cell(start)):start=mine.LEVELS[mine.floor_id].start
+ if not crypt:start=terrain.safe_walk_start(start)
  terrain.update(start)
  if not crypt:mine.surface(terrain)
  sun=DirectionalLight3D.new()
@@ -361,6 +367,8 @@ func _ready():
  add_child(hero)
  if not crypt:start.y=terrain.ground_y(start.x,start.z)+.02
  hero.position=start
+ last_bank=start
+ water_deaths=int(get_tree().get_meta("water_deaths",0))
  var c=CollisionShape3D.new()
  c.shape=CapsuleShape3D.new()
  c.shape.height=1.7
@@ -570,6 +578,7 @@ func dress(body,k):
  grip.add_child(weapon)
  var p=model.find_children("*","AnimationPlayer",true,false)[0]
  print("RIG ",model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()," ",p.get_animation_list())
+ SwimPose.install(p,sk)
  play(p,"idle")
  return p
 func set_weapon(id:String)->bool:
@@ -747,7 +756,7 @@ func save_session()->bool:
  var cfg=ConfigFile.new()
  var file="user://test-ui.cfg" if "--test-ui" in OS.get_cmdline_user_args() else "user://options.cfg"
  if cfg.load(file)!=OK or not cfg.has_section("hero"):return false
- var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt and mine.floor_id==0,"checkpoint":CRYPT_RETURN if crypt and mine.floor_id==0 else story.checkpoint(hero.position),"mine_floor":mine.floor_id,"mine_cleared":mine.cleared,"mine_explored":mine.explored,"villager_clock":villagers.minutes}
+ var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt and mine.floor_id==0,"checkpoint":CRYPT_RETURN if crypt and mine.floor_id==0 else story.checkpoint(hero.position),"mine_floor":mine.floor_id,"mine_cleared":mine.cleared,"mine_explored":mine.explored,"villager_clock":villagers.minutes,"water_deaths":water_deaths}
  for k in data:cfg.set_value("session",k,data[k])
  if not story.state.is_empty():cfg.set_value("session",str(story.SAVE_KEY),story.state)
  if not east_cart.state.is_empty():cfg.set_value("session",str(east_cart.SAVE_KEY),east_cart.state)
@@ -1052,7 +1061,7 @@ func request_dash(point:Vector3)->bool:
  var delta=Vector2(point.x,point.z)-here
  if delta.length()<.4:return false
  var dest=here+delta.limit_length(Profiles.RANGE[4])
- if not clear_segment(here,dest):return false
+ if swimming or not clear_segment(here,dest) or not terrain.walkable_water_segment(here,dest):return false
  var state=get_world_3d().direct_space_state
  var previous=hero.position.y
  for i in range(1,1+ceili(here.distance_to(dest)*5.)):
@@ -1192,9 +1201,26 @@ func _physics_process(dt):
    d=Vector3.ZERO
    path.clear()
    if ranged_weapon.active():cast_skill(0,true)
- var sprint=Input.is_physical_key_pressed(KEY_SHIFT)
- fatigue=clampf(fatigue+dt*(3 if sprint and d.length()>0 else -2),0,100)
- var speed=18. if dash_time>0. and not manual else walking_speed()+(3. if sprint and fatigue<100 else 0.)
+ var p2:=Vector2(hero.position.x,hero.position.z)
+ var surface:float=terrain.water_surface(p2)
+ var bottom:float=hero.position.y if is_inf(surface) else terrain.terrain_surface_y(p2.x,p2.y)
+ var was_swimming:=swimming
+ var depth:float=0. if is_inf(surface) else surface-bottom
+ swimming=depth>(.39 if was_swimming else float(terrain.WALK_WATER_DEPTH)) and hero.position.y<surface+.18
+ if not swimming and was_swimming:weapon.visible=not weapon_id.is_empty()
+ if swimming:
+  dash_time=0.
+  sword_dash_pending=false
+  weapon.hide()
+ elif not crypt and depth<=.08 and hero.is_on_floor():last_bank=hero.position
+ var sprint=not swimming and Input.is_physical_key_pressed(KEY_SHIFT)
+ # At 2.4 m/s full stamina lasts about 30 m in deep water; treading is not a rest.
+ var fatigue_rate:float=(8. if d.length_squared()>.01 else 5.) if swimming else (3. if sprint and d.length()>0 else -2.)
+ fatigue=clampf(fatigue+dt*fatigue_rate,0,100)
+ if swimming and fatigue>=100.:
+  drown()
+  return
+ var speed=SWIM_SPEED if swimming else (18. if dash_time>0. and not manual else walking_speed()+(3. if sprint and fatigue<100 else 0.))
  var before=hero.position
  var flat=Vector3(hero.velocity.x,0,hero.velocity.z)
  if d.length_squared()<.0001:
@@ -1210,7 +1236,14 @@ func _physics_process(dt):
   var next_speed=move_toward(along,target_speed,(240. if dash_time>0. and not manual else DRIVE_ACCEL)*dt)
   if final_step:next_speed=minf(next_speed,d.length()/dt)
   flat=direction*next_speed
- hero.velocity=flat+Vector3.UP*(hero.velocity.y-22*dt)
+ var vertical:float=hero.velocity.y-22.*dt
+ if swimming:
+  var immersion:=.67 if flat.length_squared()>.04 else .91
+  var float_y:=maxf(bottom+.025,surface-immersion)
+  hero.floor_snap_length=0.
+  vertical=clampf((float_y-hero.position.y)*12.,-3.5,4.0)
+ else:hero.floor_snap_length=.35
+ hero.velocity=flat+Vector3.UP*vertical
  hero.move_and_slide()
  var moved=Vector2(hero.position.x-before.x,hero.position.z-before.z).length()
  ranged_weapon.spear_step(moved)
@@ -1237,7 +1270,12 @@ func _physics_process(dt):
   var heading=atan2(delta.x,delta.z)
   hero.rotation.y=lerp_angle(hero.rotation.y,heading,1.-exp(-18.*dt)) if facing_ready else heading
   facing_ready=true
- if attack_time<=0:play(anim,("sprint" if sprint else "walk") if moved>.0005 else "idle")
+ if swimming:
+  hero_model.rotation.x=lerpf(hero_model.rotation.x,.62 if moved>.0005 else .10,minf(1.,dt*7.))
+  SwimPose.play_water(anim,moved>.0005)
+ else:
+  hero_model.rotation.x=lerpf(hero_model.rotation.x,0.,minf(1.,dt*10.))
+  if attack_time<=0 or anim.current_animation.begins_with("river/"):play(anim,("sprint" if sprint else "walk") if moved>.0005 else "idle")
  terrain.update(hero.position)
  story.tick(dt)
  if crypt:
@@ -1329,6 +1367,7 @@ func _physics_process(dt):
     mob.set_meta("timer",1.)
  hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else target_status_text(target)
  if hud.text=="" and Time.get_ticks_msec()<hunt_notice_until:hud.text=hunt_notice
+ if swimming:hud.text="Плавание · запас сил %d%%"%maxi(0,100-ceili(fatigue))
  if hud.text=="":hud.text=mine.prompt()
  if not crypt and hud.text=="":hud.text=conversation_prompt()
  if not crypt and hud.text=="":hud.text=east_cart.prompt(panel.key(4))
@@ -1352,7 +1391,23 @@ func _physics_process(dt):
  elif panel.aim and panel.aim_id==Water.ID:hud.text="Водный импульс · ЛКМ по цели"
  elif air.clock<air.notice_until and not air.notice.is_empty():hud.text=air.notice
  elif is_instance_valid(target) and water.movement_factor(target)<1.:hud.text="Водный импульс · замедление"
- if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
+ if hp<=0:hero_defeated()
+
+func hero_defeated()->void:
+ get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
+
+func drown()->void:
+ # Count as a death; persist a safe Continue checkpoint, not a save on the riverbed.
+ water_deaths+=1
+ var safe:Vector3=terrain.safe_walk_start(last_bank if last_bank.is_finite() else hero.position)
+ hero.position=Vector3(safe.x,terrain.ground_y(safe.x,safe.z)+.02,safe.z)
+ hero.velocity=Vector3.ZERO
+ fatigue=70.
+ hp=max_hp()
+ var saved:=save_session()
+ hp=0.
+ get_tree().set_meta("river_death_page",saved)
+ hero_defeated()
 
 # Read-only presentation: never names an enemy before its existing visibility permits it.
 func target_display_name(mark:Node3D)->String:

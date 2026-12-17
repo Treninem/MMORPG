@@ -68,7 +68,15 @@ func _ready():
  texture.fill_to=Vector2.RIGHT
  shade.texture=texture
  apply()
- main()
+ if get_tree().get_meta("river_death_page",false) and cfg.has_section("hero"):
+  get_tree().remove_meta("river_death_page")
+  page("drowned",652,378,616,324,"Вы утонули")
+  menu_label(box,"Выносливость кончилась. Продолжить можно с последнего безопасного берега.",32,116,542,72,20).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+  menu_button(box,"Продолжить",32,238,270,49,enter.bind(false))
+  menu_button(box,"В главное меню",318,238,262,49,main)
+ else:
+  if get_tree().has_meta("river_death_page"):get_tree().remove_meta("river_death_page")
+  main()
 func page(id,x,y,w,h,title):
  if is_instance_valid(box):
   remove_child(box)
@@ -373,7 +381,7 @@ func enter(fresh):
  get_tree().set_meta("class_id",cfg.get_value("hero","class_id","knight"))
  get_tree().set_meta("starter",Profiles.start_ids(cfg.get_value("hero","starter",[])))
  get_tree().set_meta("hero",cfg.get_value("hero","name"))
- for k in ["bottles","crypt","return","hp","mp","harvest","bag","seen","progress","atlas","checkpoint","equipment","mine_floor","mine_cleared","mine_explored","mine_transition"]:
+ for k in ["bottles","crypt","return","hp","mp","harvest","bag","seen","progress","atlas","checkpoint","equipment","mine_floor","mine_cleared","mine_explored","mine_transition","water_deaths"]:
   if get_tree().has_meta(k):get_tree().remove_meta(k)
  for meta_key in [&"villager_clock",&"act_one_story",&"act_one_entry_pending",&"act_two_story"]:
   if get_tree().has_meta(meta_key):get_tree().remove_meta(meta_key)
