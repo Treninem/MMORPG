@@ -7,6 +7,8 @@ var crypt=false
 var relief=preload("res://Ресурсы игры/aerial_grass_rock_disp_1k.jpg").get_image()
 var roads=[]
 var rivers_enabled=true
+var sea_enabled=true
+var sea=preload("res://Код/МорскойБерег.gd").new()
 var rivers=preload("res://Код/РечнаяЗона.gd").new()
 var tiles={}
 var last=Vector2i(999,999)
@@ -17,8 +19,12 @@ static var cached_road_rect=Rect2()
 func _ready():
  rivers_enabled=not get_tree().get_meta("water_preview_off",false)
  add_child(rivers)
+ sea_enabled=not get_tree().get_meta("sea_preview_off",false)
+ rivers.connects_sea=sea_enabled
+ add_child(sea)
  terrain_mat.shader=preload("res://Код/Тропа.gdshader")
  terrain_mat.set_shader_parameter("river",rivers_enabled and not crypt)
+ terrain_mat.set_shader_parameter("sea",sea_enabled and not crypt)
  for k in ["grass","paving","dirt","rock"]:
   var names={"grass":"aerial_grass_rock","paving":"cobblestone_floor_01","dirt":"dirt_floor","rock":"rocky_terrain_02"}
   terrain_mat.set_shader_parameter(k,load("res://Ресурсы игры/"+names[k]+"_diff_1k.jpg"))
@@ -27,6 +33,7 @@ func _ready():
   underground()
   return
  var content=FileAccess.get_file_as_string("res://Код/Дороги.json")
+ if not sea_enabled:content=FileAccess.get_file_as_string("res://Код/ДорогиДоМоря.json")
  var data=JSON.parse_string(content)
  if not data is Array:return
  var low=Vector2(INF,INF)
@@ -86,9 +93,16 @@ func height(x,z):
  var cover=smoothstep(8.,25.,p.length())*smoothstep(42.,68.,p.distance_to(Vector2(43,-185)))
  var rolling=(sin(x*.037+z*.014)*1.25+cos(z*.067-x*.011)*.8+sin((x-z)*.072)*.35)
  var base=lerpf(rolling*cover,outer,weight)
- return rivers.terrain_blend(base,x,z) if rivers_enabled else base
+ var shaped=sea.shape(base,x,z) if sea_enabled else base
+ return rivers.terrain_blend(shaped,x,z,rivers.connects_sea) if rivers_enabled else shaped
 
 func ground_y(x:float,z:float) -> float:
+ var y=terrain_surface_y(x,z)
+ if not crypt and sea_enabled and absf(x-sea.PIER_X)<1.56 and z>sea.PIER_START+.22 and z<sea.PIER_END-.38:
+  # Resume on the load-bearing deck rather than the seabed after saving at the pier.
+  return maxf(y,sea.PIER_Y-.01)
+ return y
+func terrain_surface_y(x:float,z:float) -> float:
  if crypt:return height(x,z)
  # Sample the same two triangles as the visible and collision terrain.
  var xx=floorf(x/5.)*5.
@@ -144,6 +158,7 @@ func build(key):
  var path="res://Сцены/Участок/Чанк_%d_%d.tscn"%[key.x,key.y]
  if ResourceLoader.exists(path):get_parent().populate(node,load(path).instantiate())
  if rivers_enabled:rivers.add_chunk(key,node,self)
+ if sea_enabled:sea.add_chunk(key,node,self)
  return node
 var cells2={}
 var gate_open=false

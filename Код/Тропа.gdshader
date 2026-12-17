@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform bool crypt;
 uniform bool river=false;
+uniform bool sea=false;
 uniform sampler2D grass : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dirt : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D paving : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -10,6 +11,11 @@ uniform sampler2D road_mask : repeat_disable, filter_linear_mipmap;
 uniform vec2 road_origin;
 uniform vec2 road_size=vec2(1.0);
 varying float slope;
+float shore_hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float shore_noise(vec2 p){
+ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+ return mix(mix(shore_hash(i),shore_hash(i+vec2(1,0)),f.x),mix(shore_hash(i+vec2(0,1)),shore_hash(i+vec2(1,1)),f.x),f.y);
+}
 void vertex(){ slope=1.0-NORMAL.y; }
 uniform vec2 eye;
 uniform float limits[360];
@@ -26,12 +32,23 @@ void fragment(){
  if(river){
   float z=UV.y;
   float cx=156.+sin((z+124.)*.051)*7.+sin((z+124.)*.021)*9.+smoothstep(-52.,10.,z)*25.;
-  float w=(8.5+2.4*sin((z+120.)*.076)+1.4*cos(z*.16)+smoothstep(-59.,25.,z)*37.)*(.25+.75*smoothstep(-300.,-235.,z))*(1.-smoothstep(42.,90.,z));
+  float w=(8.5+2.4*sin((z+120.)*.076)+1.4*cos(z*.16)+smoothstep(-59.,25.,z)*37.)*(.25+.75*smoothstep(-300.,-235.,z))*(1.-smoothstep(sea?107.:42.,sea?126.:90.,z));
   float s=abs(UV.x-cx)-w;
-  float edge=smoothstep(-301.,-273.,z)*(1.-smoothstep(61.,89.,z))*(1.-smoothstep(2.0,7.5,s+sin(z*1.73)*.63));
+  float edge=smoothstep(-301.,-273.,z)*(1.-smoothstep(sea?104.:61.,sea?124.:89.,z))*(1.-smoothstep(2.0,7.5,s+sin(z*1.73)*.63));
   vec3 clay=mix(earth*vec3(.85,.89,.76),texture(rock,UV/3.5).rgb*vec3(.63,.65,.53),.31);
   vec3 sand=mix(earth*vec3(1.11,1.08,.88),texture(rock,UV/3.5).rgb*vec3(.91,.90,.70),.26);
   ground=mix(ground,mix(clay,sand,smoothstep(-56.,7.,z)),edge*.88);
+ }
+ if(sea && UV.x>83. && UV.y>84.){
+  float x=UV.x;
+  float coast=116.+sin((x-250.)*.039)*8.+sin((x-250.)*.013)*10.+pow(1.-smoothstep(84.,162.,x),2.)*233.;
+  float off=UV.y-coast;
+  float dunes=8.*(shore_noise(UV*.17)-.5)+3.*(shore_noise(UV*.67)-.5);
+  float dune=smoothstep(-18.,-3.,off+dunes);
+  vec3 sand=texture(dirt,UV/3.2).rgb*vec3(.91,.83,.68);
+  sand*=.9+.20*shore_noise(UV*.21)+.085*shore_noise(UV*.94);
+  vec3 wet=texture(rock,UV/4.2).rgb*vec3(.56,.51,.41);
+  ground=mix(ground,mix(sand,wet,smoothstep(-2.,6.,off)),dune*.97);
  }
  vec2 road_uv=(UV-road_origin)/road_size;
  if(!crypt && has_road_mask && all(greaterThanEqual(road_uv,vec2(0.0))) && all(lessThanEqual(road_uv,vec2(1.0)))){
