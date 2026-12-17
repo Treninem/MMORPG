@@ -16,6 +16,9 @@ var left:BoneAttachment3D
 const DISPLAY_DATA="res://fixtures/display.bin"
 var prepared={}
 var weapons={}
+var ranged=false
+var shot
+var ranged_keys=[]
 var clip_cache={}
 
 func weapon_path(id:String)->String:
@@ -61,6 +64,7 @@ func unpack(t:Array)->Transform3D:
 func rebuild():
  segments.clear()
  contacts.clear()
+ shot=null
  head_marker=null
  for node in [manikin,gear]:
   for n in node.get_children():
@@ -95,7 +99,10 @@ func rebuild():
  axis_marker(left,Color("6ba8e9"))
  preview_limbs()
  dress_lab()
- add_items()
+ if ranged:
+  shot=preload("res://Crossbow.gd").new()
+  shot.mount(self)
+ else:add_items()
  fit_armor()
  layer_fit=null
  if armor_on and cloth_on:
@@ -107,6 +114,7 @@ func rebuild():
  grip_basis=contacts[0][0].basis
  prepare_clip()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
+ if ranged:title.text="Арбалет  ·  "+BODIES[model_index]+"  ·  Space  повтор    P  пауза    Tab  фигура    B  выход"
 func socket(name:String)->BoneAttachment3D:
  var a=BoneAttachment3D.new()
  rig.add_child(a)
@@ -117,9 +125,13 @@ func bend(name:String,axis:Vector3,angle:float):
  if i>=0:rig.set_bone_pose_rotation(i,rig.get_bone_pose_rotation(i)*Quaternion(axis,angle))
 func _unhandled_key_input(event):
  if not event.pressed or event.echo:return
- if event.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]:
+ if event.physical_keycode==KEY_B:
+  ranged=not ranged
+ elif event.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]:
+  ranged=false
   mode_index=event.physical_keycode-KEY_1
  elif event.physical_keycode in [KEY_LEFT,KEY_RIGHT]:
+  ranged=false
   mode_index=posmod(mode_index+(1 if event.physical_keycode==KEY_RIGHT else -1),FILES.size())
  elif event.physical_keycode==KEY_P:
   paused=not paused
@@ -131,6 +143,11 @@ func _unhandled_key_input(event):
  elif event.physical_keycode==KEY_TAB:
   model_index=(model_index+1)%BODIES.size()
  elif event.physical_keycode==KEY_SPACE:
+  if ranged:
+   clock_time=0.
+   paused=false
+   apply_clip(0.)
+   return
   pose_index=(pose_index+1)%REPORT_POSES.size()
  else:return
  rebuild()
@@ -237,7 +254,7 @@ func pose_arms():
  var shoulder=bone_p("upperarm_r")
  var palm=Vector3(shoulder.x-.085,shoulder.y-[.30,.26,.12][pose_index],[.22,.31,.43][pose_index])
  var other=Vector3(-palm.x,palm.y,.24)
- if PROFILES[FILES[mode_index]].size()==4:
+ if not ranged and PROFILES[FILES[mode_index]].size()==4:
   palm=Vector3(-.025,shoulder.y-.155,[.257,.285,.35][pose_index])
   var profile=PROFILES[FILES[mode_index]]
   other=palm+orientation(FILES[mode_index])*((profile[3]-profile[1])*profile[0])
@@ -268,7 +285,7 @@ func add_items():
  contacts.clear()
  var primary=FILES[mode_index] if mode_index<3 or mode_index>=6 else FILES[0]
  var item=mount(primary,right,Vector3.UP*PALM,orientation(primary))
- if PROFILES[FILES[mode_index]].size()==4:
+ if not ranged and PROFILES[FILES[mode_index]].size()==4:
   var support=PROFILES[primary][3]
   contacts.append([item,support,left,Vector3.UP*PALM])
   if not armor_on:sphere(item,support,.025,Color("6ba8e9"))
@@ -388,7 +405,7 @@ var grip_basis:Basis
 var segments=[]
 
 func prepare_clip():
- var key=model_index*3+pose_index
+ var key=6+model_index if ranged else model_index*3+pose_index
  if clip_cache.has(key):
   tracks=clip_cache[key][0]
   duration=clip_cache[key][1]
@@ -398,7 +415,9 @@ func prepare_clip():
  tracks=[]
  duration=0.
  clock_time=0.
- for data in clips[REPORT_POSES[pose_index]]:
+ if ranged and ranged_keys.is_empty():
+  ranged_keys=JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/Ranged.json"))
+ for data in (ranged_keys if ranged else clips[REPORT_POSES[pose_index]]):
   var i=rig.find_bone(data[0])
   if i<0:continue
   var times=PackedFloat32Array(data[2])
@@ -465,7 +484,7 @@ func apply_clip(time:float):
   if keys[0] is Quaternion:rig.set_bone_pose_rotation(track[0],keys[a].slerp(keys[b],t))
   else:rig.set_bone_pose_position(track[0],keys[a].lerp(keys[b],t))
  rig.force_update_all_bone_transforms()
- if PROFILES[FILES[mode_index]].size()==4 and contacts.size()==2:
+ if not ranged and PROFILES[FILES[mode_index]].size()==4 and contacts.size()==2:
   var hit=contacts[0]
   var primary=bone_p("hand_r")+rig.get_bone_global_pose(rig.find_bone("hand_r")).basis.y*PALM
   var rot=rig.get_bone_global_pose(rig.find_bone("hand_r")).basis*grip_basis
@@ -501,6 +520,9 @@ func apply_clip(time:float):
   hit[0].basis=current.inverse()*rot
   hit[0].position=Vector3.UP*PALM-hit[0].basis*hit[1]
   arm("l",palm+offset,facing)
+ if ranged:
+  right.transform=rig.get_bone_global_pose(right.bone_idx)
+  shot.guide(self,time)
  for side in ["_l","_r"]:
   var lower=rig.find_bone("lowerarm"+side)
   var neutral=rig.get_bone_rest(lower).basis.orthonormalized().get_rotation_quaternion()
@@ -509,6 +531,7 @@ func apply_clip(time:float):
  rig.force_update_all_bone_transforms()
  for attachment in rig.get_children():
   if attachment is BoneAttachment3D:attachment.transform=rig.get_bone_global_pose(attachment.bone_idx)
+ if ranged:shot.sample(time,left)
  update_layers()
  if layer_fit:
   if cpu_cut:cloth.mesh=layer_fit.pose(rig,layer_cache)
@@ -522,7 +545,7 @@ func apply_clip(time:float):
 func _process(dt):
  if testing or paused or duration<=0:return
  clock_time=fmod(clock_time+dt,duration)
- apply_clip(floor(clock_time*30.)/30.)
+ apply_clip(clock_time if ranged else floor(clock_time*30.)/30.)
 
 func self_test():
  armor_on=true
