@@ -1,6 +1,7 @@
 extends Node
 ## Schedule adapted from Treninem/game, scripts/city_npc.gd at 0015b68c491271ea9e02c48881b1f496e1efea5b.
 ## Existing chunk actors and explicit paths replace the old source's straight-line movement.
+const DialogTheme=preload("res://Код/СумкаТема.gd")
 const Appearance=preload("res://Код/Оформление.gd")
 const DATA_PATH="res://Код/ПоселениеNPC.json"
 const RADIUS=2.8
@@ -11,6 +12,7 @@ var actors:Dictionary={}
 var unloaded:Dictionary={}
 var speaking:=""
 var minutes:=480.
+var dialog_weapons:Array[Node3D]=[]
 func setup(value:Node3D) -> void:
  world=value
  var document=JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
@@ -59,6 +61,9 @@ func unregister(chunk:Node) -> void:
   elif chunk.is_ancestor_of(actor):
    unloaded[id]={"phase":phase(),"index":actors[id].index,"toward":actors[id].toward,"point":Vector2(actor.position.x,actor.position.z)}
    actors.erase(id)
+ if not speaking.is_empty() and not actors.has(speaking):
+  if world.panel.mode=="npc":world.panel.close()
+  end_dialog()
 
 func phase() -> int:
  if minutes>=420. and minutes<1020.:return 0
@@ -71,7 +76,7 @@ func place(actor:Node3D,point:Vector2) -> void:
 func update(dt:float) -> void:
  minutes=fposmod(minutes+dt*.75,1440.)
  get_tree().set_meta("villager_clock",minutes)
- if speaking!="" and world.panel.mode!="npc":speaking=""
+ if speaking!="" and world.panel.mode!="npc":end_dialog()
  for id in actors.keys():
   var item:Dictionary=actors[id]
   var actor:Node3D=item.unit
@@ -119,11 +124,62 @@ func nearest() -> String:
    selected=id
  return selected
 
+func end_dialog() -> void:
+ speaking=""
+ for node in dialog_weapons:
+  if is_instance_valid(node):node.show()
+ dialog_weapons.clear()
+
+func face_partner(unit:Node3D,partner:Node3D) -> void:
+ var delta:=partner.global_position-unit.global_position
+ delta.y=0.
+ if delta.length_squared()<.0001:return
+ # The imported human rigs face their local +Z, as does the moving hero.
+ var yaw:=unit.global_rotation
+ yaw.y=atan2(delta.x,delta.z)
+ unit.global_rotation=yaw
+
 func talk(selected:String) -> bool:
- if selected.is_empty() or not actors.has(selected):return false
- speaking=selected
+ if selected.is_empty() or not actors.has(selected) or world.panel.mode!="":return false
  var item:Dictionary=actors[selected]
- world.panel.open_page("npc",item.def.name,592,700,736,242)
- world.panel.label(world.panel.window,"Если с дороги, садись спиной к печи. Так быстрее оттаешь." if selected=="N01" else "Молот трогай. Только сперва возьми, а потом махай.",36,86,664,52,22)
- world.panel.btn(world.panel.window,"До встречи",463,166,235,48,world.panel.close,20)
+ var actor:Node3D=item.unit
+ if not is_instance_valid(actor) or actor.is_queued_for_deletion():return false
+ var ui=world.panel
+ ui.aim=false
+ # Do not let a queued click, pursuit or dash resume behind the player after closing.
+ world.path.clear()
+ world.command_goal=Vector3.INF
+ world.stop_timer=0.
+ world.chase=false
+ world.dash_time=0.
+ world.hero.velocity=Vector3.ZERO
+ world.play(world.anim,"idle")
+ animate(item,"idle")
+ face_partner(world.hero,actor)
+ face_partner(actor,world.hero)
+ speaking=selected
+ # Only presentation changes in conversation: the equipped slot and its
+ # persistence flag (world.weapon.visible) stay intact.
+ if is_instance_valid(world.weapon):
+  for child in world.weapon.get_children():
+   if child is Node3D and child.visible:
+    dialog_weapons.append(child)
+    child.hide()
+ const W=792
+ const H=222
+ ui.open_page("npc",item.def.name,564,678,W,H)
+ var sheet:Panel=ui.window
+ sheet.add_theme_stylebox_override("panel",DialogTheme.slot(W,H,Color("8582a5"),0))
+ # Reuse the standard title and close positions, but no default-styled controls.
+ for old in sheet.get_children():
+  sheet.remove_child(old)
+  old.queue_free()
+ var title:Label=ui.bag_label(sheet,item.def.name,34,16,658,50,37)
+ ui.bag_head(title)
+ var line:Label=ui.bag_label(sheet,"Если с дороги, садись спиной к печи. Так быстрее оттаешь." if selected=="N01" else "Молот трогай. Только сперва возьми, а потом махай.",36,79,714,64,25)
+ line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ ui.bag_btn(sheet,"До встречи",532,153,222,48,ui.close,22)
+ var cross:Button=ui.bag_btn(sheet,"×",W-68,18,44,40,ui.close,25)
+ cross.tooltip_text="Закрыть разговор"
+ sheet.tree_exiting.connect(end_dialog,CONNECT_ONE_SHOT)
  return true

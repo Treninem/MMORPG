@@ -105,26 +105,36 @@ func _ready():
   var reload=inv_center(b,"",0,10,58,47,24)
   reload.name="Cooldown"
   label(b,key(i+5),4,0,50,16,14).name="Key"
- label(self,"Расходники",1331,894,180,18,16)
+ bag_head(bag_label(self,"Расходники",1331,892,180,23,19))
  for i in 9:
-  var b=btn(self,"",1331+44*(i%3),918+44*floori(i/3.),38,38,consume.bind(i))
+  var b=inv_slot(self,1331+44*(i%3),918+44*floori(i/3.),38,38,Color("586582"),consume.bind(i))
   b.set_drag_forwarding(drag_quick.bind(i),can_quick,drop_quick.bind(i))
   refresh_quick(b,i)
-  label(b,key(i+11),1,0,24,16,13).name="Key"
-  counts.append(label(b,"",21,19,18,16,14))
+  var hotkey=bag_label(b,key(i+11),2,0,24,16,13)
+  hotkey.name="Key"
+  var count=bag_center(b,"",20,19,17,16,14)
+  for text in [hotkey,count]:
+   text.add_theme_font_override("font",BAG_EMPHASIS)
+   text.add_theme_color_override("font_outline_color",Color("0c0a08"))
+   text.add_theme_constant_override("outline_size",4)
+  counts.append(count)
  update_slots()
 func consume(i):
  use(quick[i])
 func refresh_quick(b,i):
- for o in b.get_children():
-  if o is SubViewportContainer:
-   b.remove_child(o)
-   o.queue_free()
+ var previous=b.get_node_or_null("QuickArt")
+ if previous:
+  b.remove_child(previous)
+  previous.queue_free()
  var id=quick[i]
  b.tooltip_text="" if id=="" else items[id][0]
  if id!="":
+  var count=b.get_child_count()
   inventory_preview(b,id,2,2,34,34)
-  b.move_child(b.get_child(-1),0)
+  if b.get_child_count()>count:
+   var artwork=b.get_child(-1)
+   artwork.name="QuickArt"
+   b.move_child(artwork,0)
 func drag_quick(_at,i):
  return quick[i] if quick[i]!="" else null
 func can_quick(_at,id):
@@ -230,6 +240,13 @@ func open_page(id,title,x,y,w,h):
  window=panel_at(self,x,y,w,h)
  label(window,title,32,18,w-100,48,32)
  btn(window,"×",w-54,18,34,34,close)
+func open_pause_page(id,title,x,y,w,h):
+ close()
+ mode=id
+ window=menu_panel(self,x,y,w,h)
+ menu_label(window,title,32,18,w-100,48,36,true)
+ menu_button(window,"×",w-54,18,34,34,close)
+
 func options():
  close()
  mode="options"
@@ -251,10 +268,10 @@ func command(code):
  if code==KEY_ESCAPE:
   if mode!="":close()
   else:
-   open_page("pause","Пауза",720,340,480,400)
-   btn(window,"Продолжить",55,100,370,54,close)
-   btn(window,"Настройки",55,180,370,54,options)
-   btn(window,"В главное меню",55,260,370,54,confirm)
+   open_pause_page("pause","Пауза",720,340,480,400)
+   menu_button(window,"Продолжить",55,100,370,54,close)
+   menu_button(window,"Настройки",55,180,370,54,options)
+   menu_button(window,"В главное меню",55,260,370,54,confirm)
  elif i in [0,1,2,3]:
   if mode==["Tab","K","I","M"][i]:close()
   else:[tree,stats,inventory,big_map][i].call()
@@ -263,9 +280,9 @@ func command(code):
   elif i>=5 and i<11:cast(i-5)
   elif i>=11:use(quick[i-11])
 func confirm():
- open_page("confirm","Вернуться в меню?",680,390,560,270)
- btn(window,"Да",40,140,200,50,world.action.bind(4))
- btn(window,"Отмена",300,140,200,50,close)
+ open_pause_page("confirm","Вернуться в меню?",680,390,560,270)
+ menu_button(window,"Да",40,140,200,50,world.action.bind(4))
+ menu_button(window,"Отмена",300,140,200,50,close)
 const InvTheme=preload("res://Код/СумкаТема.gd")
 const INV_SERIF=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
 var bag_page=0
@@ -501,12 +518,13 @@ func inspect_item(id):
   old.queue_free()
  var info=panel_at(window,1166,850,703,104)
  info.name="Info"
- info.add_theme_stylebox_override("panel",skin(Color("241d18"),gold))
+ info.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("596480"),0))
  inventory_preview(info,id,8,10,64,64)
  var title=bag_label(info,items[id][0],86,7,454,34,20)
  bag_head(title)
  title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  var detail="Количество: %d"%amount(id)
+ var comparison=""
  if id=="book_path":detail="Открывает одно выбранное направление."
  elif id=="book_skill":detail="Изучает ближайший связанный узел без очков."
  if id in Profiles.WEAPONS:
@@ -515,31 +533,41 @@ func inspect_item(id):
   detail="Физический урон +%.0f"%data.physical
   if data.fire>0.:detail+="  ·  Огонь +%.0f"%data.fire
   if id!=world.weapon_id and not previous.is_empty():
-   detail+="  ·  Разница: %+.0f физ."%(data.physical-previous.get("physical",0.))
+   comparison="К надетому: %+.1f физ.  ·  %+.1f огонь"%[data.physical-previous.get("physical",0.),data.fire-previous.get("fire",0.)]
  elif id in Wardrobe.IDS:
   var gear_index=Wardrobe.IDS.find(id)
   var worn=Wardrobe.IDS.find(world.equipment.get(Wardrobe.SLOTS[gear_index],""))
   detail="Броня +%.0f"%Wardrobe.ARMOR[gear_index]
-  if worn!=gear_index:detail+="  ·  Разница: %+.0f"%(Wardrobe.ARMOR[gear_index]-(0. if worn<0 else Wardrobe.ARMOR[worn]))
- bag_label(info,detail,86,42,458,28,16)
+  if worn!=gear_index:comparison="К надетому: %+.0f брони"%(Wardrobe.ARMOR[gear_index]-(0. if worn<0 else Wardrobe.ARMOR[worn]))
+ bag_label(info,detail,86,42,420,26,17)
+ if not comparison.is_empty():bag_label(info,comparison,86,67,420,24,16).add_theme_color_override("font_color",Color("cfbd98"))
  bag_btn(info,"×",667,6,30,30,info.queue_free,17)
  if id not in ["ore","bone","fiber"]:
   var equipped=id==world.weapon_id or id in world.equipment.values()
   bag_btn(info,("Снять" if equipped else "Надеть") if id in Profiles.WEAPONS or id in Wardrobe.IDS else "Дерево навыков" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
 
 func crafting():
- open_page("I","Ремесло · снаряжение следопыта",310,155,1300,770)
- label(window,"Материалы: волокно %d   ·   руда %d"%[world.bag.get("fiber",0),world.bag.get("ore",0)],55,93,1100,40,22)
+ open_page("I","",310,155,1300,770)
+ window.add_theme_stylebox_override("panel",InvTheme.slot(144,144,Color("586582"),0))
+ bag_head(bag_label(window,"Ремесло",54,19,990,53,36))
+ bag_label(window,"Снаряжение следопыта",55,73,650,34,21)
+ bag_label(window,"В запасе: волокно %d   ·   руда %d"%[world.bag.get("fiber",0),world.bag.get("ore",0)],55,107,1100,34,20)
  for i in Wardrobe.IDS.size():
   var id=Wardrobe.IDS[i]
   var y=152+i*95
   var r=Wardrobe.COST[i]
   var row=panel_at(window,51,y,1198,82)
-  preview(row,items[id][1],15,9,65,65)
-  label(row,items[id][0]+"  ·  Броня +%.0f"%Wardrobe.ARMOR[i],98,4,620,37,21)
-  label(row,"Волокно: %d    Руда: %d"%[r.get("fiber",0),r.get("ore",0)],98,41,620,34,17)
-  btn(row,"Создать",973,17,195,48,craft_selected.bind(id),19).disabled=not world.can_craft(id)
- btn(window,"В инвентарь",54,650,218,49,inventory,18)
+  row.add_theme_stylebox_override("panel",InvTheme.slot(96,96,Color("596480"),0))
+  inventory_preview(row,id,15,9,65,65)
+  bag_head(bag_label(row,items[id][0]+"  ·  Броня +%.0f"%Wardrobe.ARMOR[i],98,4,820,37,23))
+  for j in 2:
+   var key_id=["fiber","ore"][j]
+   var have:int=world.bag.get(key_id,0)
+   var need:int=r.get(key_id,0)
+   var material=bag_label(row,"%s: %d / %d"%[["Волокно","Руда"][j],have,need],98+270*j,41,265,34,19)
+   material.add_theme_color_override("font_color",Color("e5dcc9") if have>=need else Color("e6ad96"))
+  bag_btn(row,"Создать",973,17,195,48,craft_selected.bind(id),19).disabled=not world.can_craft(id)
+ bag_btn(window,"В инвентарь",54,650,218,49,inventory,18)
 func craft_selected(id:String):
  if world.craft_item(id):crafting()
 const ATTR_ORDER=[0,2,1,4,3,5]
@@ -570,12 +598,12 @@ func stats_view():
  var available:int=world.points-stats_used()
  var points_card=panel_at(window,805,83,337,48)
  points_card.add_theme_stylebox_override("panel",skin(Color("211a14"),Color("8b6d44")))
- bag_label(points_card,"ОЧКИ: %d ИЗ %d СВОБОДНО"%[available,world.points],14,1,307,27,20).add_theme_color_override("font_color",gold)
+ bag_label(points_card,"Свободные очки: %d"%available,14,1,307,27,20).add_theme_color_override("font_color",gold)
  bag_label(points_card,"Распределено: %d"%stats_used(),14,23,307,23,15).add_theme_color_override("font_color",Color("bedd9d") if stats_used()>0 else pale)
- bag_btn(window,"×",1093,34,48,44,close,25)
+ bag_btn(window,"×",1099,31,48,48,close,25)
  bag_label(window,"ПАРАМЕТР",119,138,354,31,17).add_theme_color_override("font_color",gold)
- bag_center(window,"СЕЙЧАС",680,138,117,31,17).add_theme_color_override("font_color",gold)
- bag_center(window,"ПОСЛЕ",802,138,107,31,17).add_theme_color_override("font_color",gold)
+ bag_center(window,"СЕЙЧАС",683,138,110,31,17).add_theme_color_override("font_color",gold)
+ bag_center(window,"ПОСЛЕ",801,138,110,31,17).add_theme_color_override("font_color",gold)
  for k in ATTR_ORDER.size():
   var i:int=ATTR_ORDER[k]
   var y:=178+k*82
@@ -583,14 +611,14 @@ func stats_view():
   var row=panel_at(window,43,y,1102,74)
   row.mouse_filter=MOUSE_FILTER_IGNORE
   row.add_theme_stylebox_override("panel",InvTheme.slot(1102,74,tone,0))
-  inv_emblem(row,["k_strength","k_agility","k_intellect","k_endurance","k_speed","k_luck"][i],16,9,56,tone)
+  inv_emblem(row,["kp_strength","kp_agility","kp_intellect","kp_endurance","kp_speed","kp_luck"][i],16,9,56,tone)
   var stat_heading=bag_label(row,ATTR_NAMES[i],82,4,244,36,26)
   bag_head(stat_heading)
   stat_heading.add_theme_color_override("font_color",pale)
   bag_label(row,ATTR_HINTS[i],82,39,556,28,18).add_theme_color_override("font_color",tone.lightened(.20))
-  bag_center(row,str(world.total_attr(i)),637,9,117,54,25)
-  bag_center(row,"→",747,9,22,54,20).add_theme_color_override("font_color",gold)
-  bag_center(row,str(world.total_attr(i)+draft[i]),759,9,107,54,25).add_theme_color_override("font_color",Color("bedd9d") if draft[i]>0 else pale)
+  bag_center(row,str(world.total_attr(i)),640,10,110,54,26)
+  bag_center(row,"→",747,10,22,54,20).add_theme_color_override("font_color",gold)
+  bag_center(row,str(world.total_attr(i)+draft[i]),758,10,110,54,26).add_theme_color_override("font_color",Color("bedd9d") if draft[i]>0 else pale)
   if draft[i]>0:
    var delta=panel_at(row,869,22,44,28)
    delta.mouse_filter=MOUSE_FILTER_IGNORE
@@ -598,7 +626,7 @@ func stats_view():
    bag_center(delta,"+"+str(draft[i]),0,0,44,28,17).add_theme_color_override("font_color",Color("cbe4ae"))
   bag_btn(row,"+",961,13,82,48,inc.bind(i,1),28).disabled=available<=0
  var summary=panel_at(window,43,683,1102,124)
- summary.add_theme_stylebox_override("panel",skin(Color("151417"),Color("8b6d44")))
+ summary.add_theme_stylebox_override("panel",InvTheme.slot(1102,124,Color("8582a5"),0))
  bag_label(summary,"ИТОГ ПОСЛЕ РАСПРЕДЕЛЕНИЯ",20,5,490,30,17).add_theme_color_override("font_color",gold)
  var cards=[
   ["Здоровье",world.max_hp(),world.max_hp(draft[3]),"%d"],
@@ -617,7 +645,7 @@ func stats_view():
   bag_center(summary,card[0],x,40,181,29,17).add_theme_color_override("font_color",gold)
   var before:String=card[3]%card[1]
   var after:String=card[3]%card[2]
-  bag_center(summary,before+" → "+after if after!=before else before,x,71,181,35,20).add_theme_color_override("font_color",Color("bedd9d") if after!=before else pale)
+  bag_center(summary,before+" → "+after if after!=before else before,x,71,181,35,24).add_theme_color_override("font_color",Color("bedd9d") if after!=before else pale)
  var allocated:=stats_used()
  var note:="Очки не потрачены. Изменения можно сбросить." if allocated>0 else "Выбери характеристики кнопками +."
  if world.points==0:note="Нет свободных очков. Получи новый уровень."

@@ -40,6 +40,68 @@ func btn(p,s,x,y,w,h,fn,sz=20):
  if fn.is_valid():o.pressed.connect(fn)
  else:o.disabled=true
  return o
+# Menu-family helpers reuse the inventory's actual chosen #2 / #8 resources.
+const MenuMetal=preload("res://Код/СумкаТема.gd")
+const MENU_SERIF=preload("res://Ресурсы игры/Интерфейс/AshValleySerif-Semibold.ttf")
+const MENU_BODY=preload("res://Ресурсы игры/Интерфейс/Jost_400Regular.ttf")
+const MENU_ACTION=preload("res://Ресурсы игры/Интерфейс/Jost_700Bold.ttf")
+static var menu_popup_theme:Theme
+func menu_panel(p,x,y,w,h):
+ var o=panel_at(p,x,y,w,h)
+ o.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("8582a5"),0))
+ return o
+func menu_label(p,s,x,y,w,h,sz=18,heading=false):
+ var o=label(p,s,x,y,w,h,sz)
+ o.add_theme_font_override("font",MENU_SERIF if heading else MENU_BODY)
+ return o
+func menu_chrome(o,w:int,h:int):
+ for state in ["normal","hover","pressed","disabled","focus"]:
+  o.add_theme_stylebox_override(state,MenuMetal.button(w,h,state))
+ o.add_theme_font_override("font",MENU_ACTION)
+ o.add_theme_color_override("font_color",Color("edddba"))
+ o.add_theme_color_override("font_hover_color",Color("fff1cb"))
+ o.add_theme_color_override("font_pressed_color",Color("ffe7af"))
+ return o
+func menu_button(p,s,x,y,w,h,fn,sz=20):
+ return menu_chrome(btn(p,s,x,y,w,h,fn,sz),w,h)
+func menu_popups()->Theme:
+ if menu_popup_theme!=null:return menu_popup_theme
+ var theme=Theme.new()
+ var panel=MenuMetal.slot(96,96,Color("8582a5"),0)
+ theme.default_font=MENU_BODY
+ theme.default_font_size=19
+ theme.set_font("title_font","Window",MENU_SERIF)
+ theme.set_stylebox("embedded_border","Window",panel)
+ theme.set_stylebox("embedded_unfocused_border","Window",panel)
+ theme.set_stylebox("panel","AcceptDialog",panel)
+ theme.set_stylebox("panel","PopupMenu",panel)
+ theme.set_stylebox("hover","PopupMenu",MenuMetal.button(220,32,"hover"))
+ theme.set_color("font_color","PopupMenu",pale)
+ theme.set_color("font_hover_color","PopupMenu",Color("fff1cb"))
+ theme.set_constant("v_separation","PopupMenu",8)
+ menu_popup_theme=theme
+ return theme
+func menu_option(p,x,y,w,h):
+ var o=put(p,OptionButton.new(),x,y,w,h)
+ menu_chrome(o,w,h)
+ o.add_theme_font_size_override("font_size",19)
+ o.get_popup().theme=menu_popups()
+ return o
+func menu_text_field(p,x,y,w,h):
+ var o=put(p,LineEdit.new(),x,y,w,h)
+ o.add_theme_stylebox_override("normal",MenuMetal.button(w,h,"pressed"))
+ o.add_theme_stylebox_override("focus",MenuMetal.button(w,h,"focus"))
+ o.add_theme_font_override("font",MENU_BODY)
+ o.add_theme_font_size_override("font_size",23)
+ o.add_theme_color_override("font_color",pale)
+ o.add_theme_color_override("font_placeholder_color",Color("c0b5a3"))
+ return o
+func menu_dialog(o):
+ o.theme=menu_popups()
+ menu_chrome(o.get_ok_button(),190,41)
+ if o is ConfirmationDialog:menu_chrome(o.get_cancel_button(),150,41)
+ return o
+
 func clear(o):
  for n in o.get_children():
   o.remove_child(n)
