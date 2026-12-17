@@ -21,12 +21,29 @@ var clip_cache={}
 func weapon_path(id:String)->String:
  return "res://assets/"+id+(".gltf" if id in FILES.slice(0,6) else ".glb")
 
-var pending_weapons={}
+# Current weapon assets use a shared glTF metallic/roughness map (B/G).
+# One shader keeps changes of emission, detail and maps uniform-only.
+var finishes={}
+func finish(src:StandardMaterial3D)->Material:
+ if finishes.has(src):return finishes[src]
+ var mat=ShaderMaterial.new()
+ mat.shader=preload("res://WeaponFinish.gdshader")
+ mat.set_shader_parameter("tint",src.albedo_color)
+ mat.set_shader_parameter("diffuse_map",src.albedo_texture)
+ mat.set_shader_parameter("surface_map",src.metallic_texture)
+ mat.set_shader_parameter("metal",src.metallic)
+ mat.set_shader_parameter("rough",src.roughness)
+ mat.set_shader_parameter("detail",src.normal_texture)
+ mat.set_shader_parameter("strength",src.normal_scale if src.normal_enabled else 0.)
+ mat.set_shader_parameter("glow",src.emission)
+ mat.set_shader_parameter("energy",src.emission_energy_multiplier if src.emission_enabled else 0.)
+ mat.set_shader_parameter("nearest_filter",src.texture_filter==BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)
+ finishes[src]=mat
+ return mat
+
 func _ready():
  if not cpu_cut:
-  for id in FILES:
-   if id!=FILES[mode_index] and ResourceLoader.load_threaded_request(weapon_path(id))==OK:
-    pending_weapons[id]=true
+  for id in FILES:weapons[id]=load(weapon_path(id))
  if not cpu_cut and FileAccess.file_exists(DISPLAY_DATA):
   prepared=FileAccess.open(DISPLAY_DATA,FileAccess.READ).get_var()
  table=JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/rigs.json"))
@@ -233,11 +250,13 @@ func orientation(id:String)->Basis:
 func mount(id:String,joint:BoneAttachment3D,anchor:Vector3,rotation_basis:Basis):
  var data=PROFILES[id]
  if not weapons.has(id):
-  if pending_weapons.erase(id):
-   weapons[id]=ResourceLoader.load_threaded_get(weapon_path(id))
-  else:
-   weapons[id]=load(weapon_path(id))
+  weapons[id]=load(weapon_path(id))
  var model=weapons[id].instantiate()
+ if not cpu_cut and not "--original-materials" in OS.get_cmdline_user_args():
+  for mesh in model.find_children("*","MeshInstance3D",true,false):
+   for j in mesh.mesh.get_surface_count():
+    var src=mesh.mesh.surface_get_material(j)
+    if src is StandardMaterial3D:mesh.set_surface_override_material(j,finish(src))
  model.name="Weapon_"+id
  joint.add_child(model)
  var world_basis=rotation_basis.scaled(Vector3.ONE*data[0])
@@ -499,10 +518,6 @@ func apply_clip(time:float):
   var y=bone_p(part[2])
   part[0].global_transform=Transform3D(Basis(Quaternion(Vector3.UP,(y-x).normalized())),(x+y)*.5)
  if is_instance_valid(head_marker):head_marker.position=bone_p("Head")+Vector3.UP*.075
-
-func _exit_tree():
- for id in pending_weapons:ResourceLoader.load_threaded_get(weapon_path(id))
- pending_weapons.clear()
 
 func _process(dt):
  if testing or paused or duration<=0:return
