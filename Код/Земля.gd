@@ -34,7 +34,6 @@ func _ready():
   underground()
   return
  var content=FileAccess.get_file_as_string("res://Код/Дороги.json")
- if not sea_enabled:content=FileAccess.get_file_as_string("res://Код/ДорогиДоМоря.json")
  var data=JSON.parse_string(content)
  if not data is Array:return
  var low=Vector2(INF,INF)
@@ -148,7 +147,11 @@ func surface(st,node,mat,floor_mesh):
  mesh.mesh=st.commit()
  mesh.material_override=mat
  node.add_child(mesh)
- if floor_mesh:mesh.create_trimesh_collision()
+ if floor_mesh:
+  mesh.create_trimesh_collision()
+  if crypt and mine==null and mesh.get_child_count()>0:
+   var floor_body:StaticBody3D=mesh.get_child(0)
+   floor_body.set_meta(&"story_crypt_walk_floor",true)
 func build(key):
  var node=Node3D.new()
  add_child(node)
@@ -244,6 +247,7 @@ func underground():
    wall.position=Vector3(p.x,height(p.x,p.y)-.24,p.y)
    if dir.x:wall.rotation.y=PI/2
    walls.append(wall)
-   get_parent().solid(wall,.7 if dir.x else length*.5,length*.5 if dir.x else .7,self)
+   var wall_body:StaticBody3D=get_parent().solid(wall,.7 if dir.x else length*.5,length*.5 if dir.x else .7,self)
+   if mine==null and dir.y>0:wall_body.set_meta(&"story_crypt_camera_edge",true)
  if mine!=null:mine.populate_floor(self)
  else:get_parent().populate(self,preload("res://Сцены/Участок/Склеп.tscn").instantiate())

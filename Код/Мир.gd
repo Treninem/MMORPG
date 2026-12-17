@@ -243,6 +243,8 @@ var hp=100.
 var mp=60.
 var cd=0.
 var hud=Label.new()
+const OLD_CRYPT_RETURN=Vector2(-163.,-243.)
+const CRYPT_RETURN=Vector3(-163.97,0.,-243.34)
 var portal:Vector3
 var crypt=false
 var mine=preload("res://Код/СтараяШтольня.gd").new()
@@ -274,11 +276,14 @@ func _ready():
  if mine.floor_id>0:terrain.mine=mine
  story.setup(self)
  add_child(terrain)
- var start=Vector3(0,0,11) if crypt else (Vector3(-163,0,-243) if get_tree().get_meta("return",false) else Vector3.ZERO)
+ var start=Vector3(0,0,11) if crypt else (CRYPT_RETURN if get_tree().get_meta("return",false) else Vector3.ZERO)
  if mine.floor_id>0:start=mine.LEVELS[mine.floor_id].start
  if (not crypt or mine.floor_id>0) and get_tree().has_meta("checkpoint"):
   start=get_tree().get_meta("checkpoint")
   get_tree().remove_meta("checkpoint")
+  # Accept pre-fix story-crypt saves; do not move arbitrary surface or mine checkpoints.
+  if not crypt and mine.floor_id==0 and get_tree().get_meta("return",false) and Vector2(start.x,start.z)==OLD_CRYPT_RETURN:
+   start=CRYPT_RETURN
  if crypt and mine.floor_id==0:restore_crypt_seals()
  if mine.floor_id>0 and not terrain.tiles.has(cell(start)):start=mine.LEVELS[mine.floor_id].start
  terrain.update(start)
@@ -547,6 +552,7 @@ func solid(o,w,depth,node):
  obstacles.append(r)
  if not node.has_meta("rects"):node.set_meta("rects",[])
  node.get_meta("rects").append(r)
+ return b
 func follow():
  var offset=Vector3(0,12,10)
  if not crypt:
@@ -634,12 +640,31 @@ func save_session()->bool:
  var cfg=ConfigFile.new()
  var file="user://test-ui.cfg" if "--test-ui" in OS.get_cmdline_user_args() else "user://options.cfg"
  if cfg.load(file)!=OK or not cfg.has_section("hero"):return false
- var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt and mine.floor_id==0,"checkpoint":Vector3(-163,0,-243) if crypt and mine.floor_id==0 else story.checkpoint(hero.position),"mine_floor":mine.floor_id,"mine_cleared":mine.cleared,"mine_explored":mine.explored,"villager_clock":villagers.minutes}
+ var data={"progress":[attrs,points,skill_points,mastery,weapon.visible,panel.assign,hunger,fatigue,learned,xp,level,weapon_id,sectors],"bag":bag,"equipment":equipment,"harvest":get_tree().get_meta("harvest",[]),"hp":maxf(hp,1.),"mp":mp,"bottles":bottles,"return":crypt and mine.floor_id==0,"checkpoint":CRYPT_RETURN if crypt and mine.floor_id==0 else story.checkpoint(hero.position),"mine_floor":mine.floor_id,"mine_cleared":mine.cleared,"mine_explored":mine.explored,"villager_clock":villagers.minutes}
  for k in data:cfg.set_value("session",k,data[k])
  if not story.state.is_empty():cfg.set_value("session",str(story.SAVE_KEY),story.state)
  return cfg.save(file)==OK
 func _notification(what):
  if what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(panel):save_session()
+func crypt_corridor_pick(front:Dictionary,origin:Vector3,direction:Vector3)->Dictionary:
+ if not crypt or mine.floor_id!=0 or terrain.get_node_or_null("Склеп")==null:return {}
+ var blocker=front.get("collider")
+ if not is_instance_valid(blocker) or not blocker.get_meta(&"story_crypt_camera_edge",false):return {}
+ var space=get_world_3d().direct_space_state
+ var query=PhysicsRayQueryParameters3D.create(origin,origin+direction*80.,1,[hero.get_rid(),front.rid])
+ var floor_hit:Dictionary=space.intersect_ray(query)
+ var floor_body=floor_hit.get("collider")
+ if not is_instance_valid(floor_body) or not floor_body.get_meta(&"story_crypt_walk_floor",false):return {}
+ var point:Vector3=floor_hit.position
+ # Only the upper cross passage, where the low near wall masks walkable floor.
+ if absf(point.x)<2.35 or absf(point.x)>15.8:return {}
+ if point.z<=-4.85 or point.z>=-1.15:return {}
+ var from:=Vector2(hero.position.x,hero.position.z)
+ var to:=Vector2(point.x,point.z)
+ if from.distance_to(to)>10.0 or not terrain.sight(point) or not clear_segment(from,to):return {}
+ # The fallback is a ground move: never grants a through-wall target or attack.
+ return floor_hit
+
 func _unhandled_input(e):
  if e is InputEventKey and e.pressed and not e.echo:
   panel.command(e.physical_keycode)
@@ -668,6 +693,10 @@ func _unhandled_input(e):
   target=null
   for mob in enemies:
    if mob.visible and mob.position.distance_to(hit.position)<1.8:target=mob
+  # The original target lookup always wins. A rescued floor click never discovers a target.
+  if target==null and e.button_index==MOUSE_BUTTON_RIGHT:
+   var under_edge:=crypt_corridor_pick(hit,origin,direction)
+   if not under_edge.is_empty():hit=under_edge
   chase=e.button_index==2 and target!=null
   if e.button_index==2:
    command_route(target.position if chase else hit.position)
