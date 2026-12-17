@@ -21,6 +21,7 @@ var stream_wanted:Dictionary={}
 var stream_pending:Array[Vector2i]=[]
 var stream_requests:Dictionary={}
 var stream_edge:=Vector2i(9,9)
+var stream_view_tiles:Dictionary={}
 var stream_build_at:=0
 var height_cache:Dictionary={}
 var use_height_cache:=false
@@ -177,16 +178,28 @@ func exterior_bounds(inset:=0.)->Rect2:
  return Rect2(MAP_CENTER-half,half*2.).grow(-inset)
 func chunk_in_exterior(key:Vector2i)->bool:
  return exterior_bounds().intersects(Rect2(Vector2(key)*chunk,Vector2.ONE*chunk))
-func update(pos):
+func update(pos,camera_focus:=Vector3.INF,camera_visible:=Vector3.INF):
  if crypt:return
  var center:Vector2i=index(pos)
  var local:Vector2=Vector2(pos.x,pos.z)-Vector2(center)*chunk
  var edge:=Vector2i(-1 if local.x<STREAM_AHEAD else 1 if local.x>chunk-STREAM_AHEAD else 0,
   -1 if local.y<STREAM_AHEAD else 1 if local.y>chunk-STREAM_AHEAD else 0)
  var initial:bool=last==Vector2i(999,999)
- if center!=last or edge!=stream_edge:
+ var requested_view:Dictionary={}
+ for target:Vector3 in [camera_focus,camera_visible]:
+  if not target.is_finite():continue
+  var focus:=Vector2(target.x,target.z)
+  var pad:=35.
+  var low:Vector2i=index(Vector3(focus.x-pad,0.,focus.y-pad))
+  var high:Vector2i=index(Vector3(focus.x+pad,0.,focus.y+pad))
+  for x in range(low.x,high.x+1):
+   for z in range(low.y,high.y+1):
+    var key:=Vector2i(x,z)
+    if chunk_in_exterior(key):requested_view[key]=true
+ if center!=last or edge!=stream_edge or requested_view!=stream_view_tiles:
   last=center
   stream_edge=edge
+  stream_view_tiles=requested_view
   queue_chunks(center,edge,pos,initial)
  if not active.has(center) and chunk_in_exterior(center):
   # A load/teleport outside the warmed ring cannot leave the player above an empty world.
@@ -215,6 +228,7 @@ func queue_chunks(center:Vector2i,edge:Vector2i,pos:Vector3,initial:bool)->void:
    var key:=center+Vector2i(x,z)
    if chunk_in_exterior(key):required[key]=true
  stream_wanted=required.duplicate()
+ stream_wanted.merge(stream_view_tiles)
  if not initial:
   for x in range(-1+mini(edge.x,0),2+maxi(edge.x,0)):
    for z in range(-1+mini(edge.y,0),2+maxi(edge.y,0)):
@@ -229,8 +243,8 @@ func queue_chunks(center:Vector2i,edge:Vector2i,pos:Vector3,initial:bool)->void:
  for key in stream_wanted:
   if not active.has(key):stream_pending.append(key)
  stream_pending.sort_custom(func(a:Vector2i,b:Vector2i)->bool:
-  var priority_a:int=0 if required.has(a) else 1
-  var priority_b:int=0 if required.has(b) else 1
+  var priority_a:int=0 if required.has(a) else 1 if stream_view_tiles.has(a) else 2
+  var priority_b:int=0 if required.has(b) else 1 if stream_view_tiles.has(b) else 2
   if priority_a!=priority_b:return priority_a<priority_b
   var here:=Vector2(pos.x,pos.z)
   return here.distance_squared_to((Vector2(a)+Vector2.ONE*.5)*chunk)<here.distance_squared_to((Vector2(b)+Vector2.ONE*.5)*chunk))

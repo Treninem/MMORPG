@@ -9,6 +9,20 @@ const SWIM_SPEED:=2.40
 var swimming:=false
 var last_bank:=Vector3.INF
 var water_deaths:=0
+const FarPlanner=preload("res://Код/ДальнийМаршрут.gd")
+const CAMERA_EDGE:=26.0
+const CAMERA_WAIT_TILES:=29.0
+var camera_unlocked:=false
+var camera_mouse_seen:=false
+var camera_wanted:=Vector2.ZERO
+var camera_shown:=Vector2.ZERO
+var camera_edge_seconds:=0.
+var camera_direction:=Vector2.ZERO
+var far_planner=FarPlanner.new()
+var far_travel:=false
+var far_waiting:=false
+var far_route:Array[Vector2]=[]
+var far_leg:=Vector3.INF
 const AnimalBrain=preload("res://Код/ПоведениеЖивотных.gd")
 var starter_actions=Profiles.Starter.new()
 var story=preload("res://Код/НачалоПервогоАкта.gd").new()
@@ -669,20 +683,75 @@ func solid(o,w,depth,node):
  if not node.has_meta("rects"):node.set_meta("rects",[])
  node.get_meta("rects").append(r)
  return b
+func camera_focus_point()->Vector3:
+ if not camera_unlocked or crypt:return hero.position
+ var level:float=terrain.water_surface(camera_shown)
+ return Vector3(camera_shown.x,maxf(float(terrain.ground_y(camera_shown.x,camera_shown.y)),level),camera_shown.y)
+
+func camera_stream_point(shown:=false)->Vector3:
+ if crypt or not camera_unlocked:return Vector3.INF
+ var point:=camera_shown if shown else camera_wanted
+ return Vector3(point.x,0.,point.y)
+
+func center_camera()->void:
+ camera_unlocked=false
+ camera_direction=Vector2.ZERO
+ camera_edge_seconds=0.
+ camera_mouse_seen=false
+ follow()
+
+func camera_ready_at(point:Vector2)->bool:
+ for offset in [Vector2.ZERO,Vector2(-CAMERA_WAIT_TILES,0.),Vector2(CAMERA_WAIT_TILES,0.),Vector2(0.,-CAMERA_WAIT_TILES),Vector2(0.,CAMERA_WAIT_TILES)]:
+  var sample:Vector2=point+offset
+  var key:Vector2i=terrain.index(Vector3(sample.x,0.,sample.y))
+  if terrain.chunk_in_exterior(key) and not terrain.active.has(key):return false
+ return true
+
+func move_edge_camera(dt:float,pixel:Vector2,rect:Rect2)->void:
+ if crypt or not camera_mouse_seen or not rect.has_point(pixel):
+  camera_edge_seconds=0.
+  return
+ var q:=pixel-rect.position
+ var aim_dir:=Vector2(
+  clampf((q.x-rect.size.x+CAMERA_EDGE)/CAMERA_EDGE,0.,1.)-clampf((CAMERA_EDGE-q.x)/CAMERA_EDGE,0.,1.),
+  clampf((q.y-rect.size.y+CAMERA_EDGE)/CAMERA_EDGE,0.,1.)-clampf((CAMERA_EDGE-q.y)/CAMERA_EDGE,0.,1.))
+ if aim_dir.length_squared()<.001:
+  camera_edge_seconds=0.
+  camera_direction=Vector2.ZERO
+ else:
+  if not camera_unlocked:
+   camera_shown=Vector2(hero.position.x,hero.position.z)
+   camera_wanted=camera_shown
+   camera_unlocked=true
+  if aim_dir.dot(camera_direction)<.06:camera_edge_seconds=0.
+  camera_direction=aim_dir
+  camera_edge_seconds+=dt
+  var speed:=lerpf(23.,165.,smoothstep(.3,2.1,camera_edge_seconds))
+  var bounds:Rect2=terrain.exterior_bounds(2.)
+  var candidate:Vector2=(camera_wanted+aim_dir.limit_length()*speed*dt).clamp(bounds.position,bounds.end)
+  # Don't let a fast edge scroll leave the rendered world several cells behind.
+  camera_wanted=camera_shown+(candidate-camera_shown).limit_length(48.)
+ if camera_unlocked:
+  var step:=camera_shown.move_toward(camera_wanted,maxf(1.0,215.*dt))
+  if camera_ready_at(step):
+   camera_shown=step
+   follow()
+
 func follow():
+ var focus:=camera_focus_point()
  var offset=Vector3(0,12,10)
  if not crypt:
-  var village=smoothstep(-230.,-212.,hero.position.z)*(1.-smoothstep(-148.,-130.,hero.position.z))
+  var village=smoothstep(-230.,-212.,focus.z)*(1.-smoothstep(-148.,-130.,focus.z))
   offset=Vector3(0,14,12).lerp(Vector3(0,15,13),village)
   cam.size=lerpf(25.,29.,village)
- cam.position=hero.position+offset
- cam.look_at(hero.position)
+ cam.position=focus+offset
+ cam.look_at(focus)
  if not crypt:
   for obj in roofs:
    if not is_instance_valid(obj):continue
    var delta=hero.position-obj.global_position
    var fade=false
-   if abs(delta.x)<8 and delta.z<7 and delta.z> -15:
+   if not camera_unlocked and abs(delta.x)<8 and delta.z<7 and delta.z> -15:
     for m in obj.get_meta("shell"):
      var box=(m.global_transform*m.get_aabb()).grow(.46)
      if box.intersects_segment(cam.global_position,hero.global_position+Vector3.UP*.65)!=null:
@@ -709,7 +778,56 @@ func command_route(point):
  command_goal=point
  stop_timer=0.
  repath_used=false
+ far_travel=false
+ far_waiting=false
+ far_route.clear()
+ far_leg=Vector3.INF
+ if not crypt and not chase and point.is_finite() and terrain.exterior_bounds(.4).has_point(Vector2(point.x,point.z)) and Vector2(hero.position.x-point.x,hero.position.z-point.z).length()>40.:
+  path.clear()
+  if not terrain.walkable_water(Vector2(point.x,point.z)):
+   command_goal=Vector3.INF
+   return
+  far_travel=true
+  far_waiting=true
+  far_planner.begin(terrain)
+  return
  route(point)
+
+func stop_far_travel()->void:
+ far_travel=false
+ far_waiting=false
+ far_route.clear()
+ far_leg=Vector3.INF
+ command_goal=Vector3.INF
+
+func next_travel_leg()->void:
+ if not far_travel or not command_goal.is_finite():return
+ var here:=Vector2(hero.position.x,hero.position.z)
+ var final:=Vector2(command_goal.x,command_goal.z)
+ if here.distance_to(final)<.33:
+  stop_far_travel()
+  return
+ if far_waiting:
+  if not far_planner.ready:return
+  far_waiting=false
+  far_route=far_planner.plan(here,final)
+ while far_route.size()>1 and far_route[0].distance_to(here)<.70:far_route.pop_front()
+ if far_route.is_empty():
+  stop_far_travel()
+  panel.signal_kind=3
+  panel.until=Time.get_ticks_msec()+900
+  return
+ var goal:=far_route[0]
+ if far_route.size()==1:goal=final
+ var next_point:=here+(goal-here).limit_length(31.)
+ far_leg=Vector3(next_point.x,terrain.ground_y(next_point.x,next_point.y),next_point.y)
+ stop_timer=0.
+ repath_used=false
+ route(far_leg)
+ if path.is_empty():
+  stop_far_travel()
+  panel.signal_kind=3
+  panel.until=Time.get_ticks_msec()+900
 
 func clear_segment(a,b):
  for r in obstacles:
@@ -785,7 +903,11 @@ func crypt_corridor_pick(front:Dictionary,origin:Vector3,direction:Vector3)->Dic
  return floor_hit
 
 func _unhandled_input(e):
+ if e is InputEventMouseMotion and panel.mode=="":camera_mouse_seen=true
  if e is InputEventKey and e.pressed and not e.echo:
+  if e.physical_keycode==KEY_SPACE and panel.mode=="" and camera_unlocked:
+   center_camera()
+   return
   panel.command(e.physical_keycode)
   return
  if panel.mode!="":return
@@ -855,7 +977,7 @@ func _unhandled_input(e):
   chase=e.button_index==2 and target!=null
   if e.button_index==2:
    command_route(target.position if chase else hit.position)
-   var valid=path.size()>0 and Vector2(path.back()).distance_to(Vector2(hit.position.x,hit.position.z))<1.6
+   var valid=far_travel or (path.size()>0 and Vector2(path.back()).distance_to(Vector2(hit.position.x,hit.position.z))<1.6)
    panel.destination=hit.position
    panel.signal_kind=1 if chase else (2 if hit.position.distance_to(portal)<4 else (0 if valid else 3))
    panel.until=Time.get_ticks_msec()+900
@@ -1134,8 +1256,14 @@ func collect():
    if str(o.name)=="Сундук" and award_book(PATH_BOOK,"first_chest"):save_session()
    return true
  return false
-func _process(_dt):
+func _process(dt):
  if ranged_weapon.world!=null:ranged_weapon.present()
+ if not is_instance_valid(panel) or panel.mode!="" or crypt:return
+ var viewport:=get_viewport()
+ if viewport is Window and not viewport.has_focus():
+  camera_mouse_seen=false
+  return
+ move_edge_camera(dt,viewport.get_mouse_position(),viewport.get_visible_rect())
 
 func _physics_process(dt):
  attack_time-=dt
@@ -1173,6 +1301,7 @@ func _physics_process(dt):
    blocked_chase=not sword_line_open(target)
  if manual:
   chase=false
+  stop_far_travel()
   path.clear()
   stop_timer=0.
   command_goal=Vector3.INF
@@ -1181,6 +1310,10 @@ func _physics_process(dt):
   if pursuit<=0 and (hero.position.distance_to(target.position)>ranged_weapon.reach() or blocked_chase):
    pursuit=.3
    route(target.position)
+ if far_travel and command_goal.is_finite() and not manual:
+  far_planner.tick(terrain)
+  if path.is_empty():next_travel_leg()
+ elif far_travel:stop_far_travel()
  while path.size():
   d=Vector3(path[0].x,hero.position.y,path[0].y)-hero.position
   if d.length()>(WAYPOINT if path.size()>1 else ARRIVAL):break
@@ -1188,7 +1321,7 @@ func _physics_process(dt):
   d=Vector3.ZERO
  if not manual and path.is_empty():
   stop_timer=0.
-  if not chase:command_goal=Vector3.INF
+  if not chase and not far_travel:command_goal=Vector3.INF
  var next_xz:=Vector2(hero.position.x,hero.position.z)+Vector2(d.normalized().x,d.normalized().z)*.3
  if crypt:
   if absf(next_xz.x)>2499.6:d.x=0
@@ -1260,12 +1393,12 @@ func _physics_process(dt):
    stop_timer=0.
    if not repath_used:
     repath_used=true
-    var retry=command_goal if command_goal.is_finite() else Vector3(path.back().x,hero.position.y,path.back().y)
+    var retry=far_leg if far_travel and far_leg.is_finite() else command_goal if command_goal.is_finite() else Vector3(path.back().x,hero.position.y,path.back().y)
     route(retry)
    else:
     path.clear()
     chase=false
-    command_goal=Vector3.INF
+    stop_far_travel()
     panel.signal_kind=3
     panel.until=Time.get_ticks_msec()+650
  if moved>.0005:
@@ -1279,7 +1412,7 @@ func _physics_process(dt):
  else:
   hero_model.rotation.x=lerpf(hero_model.rotation.x,0.,minf(1.,dt*10.))
   if attack_time<=0 or anim.current_animation.begins_with("river/"):play(anim,("sprint" if sprint else "walk") if moved>.0005 else "idle")
- terrain.update(hero.position)
+ terrain.update(hero.position,camera_stream_point(),camera_stream_point(true))
  story.tick(dt)
  if crypt:
   terrain.reveal(hero.position)
