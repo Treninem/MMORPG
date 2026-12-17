@@ -22,6 +22,7 @@
 
 [ext_resource type="PackedScene" path="res://Сцены/АмбарЛеснойКромки.tscn" id="loc05"]
 
+[ext_resource type="Script" path="res://Код/КладовыеСундуки.gd" id="road_treasure"]
 [node name="Чанк_-1_-2" type="Node3D"]
 [node name="T-H05" parent="." instance=ExtResource("r5")]
 position = Vector3(-25,0,-106)
@@ -1889,3 +1890,12 @@ position = Vector3(-20.552,0,-181.125)
 rotation = Vector3(0,5.4096,0)
 scale = Vector3(0.687,0.697,0.687)
 metadata/roadside_decor = true
+
+[node name="ЗапасЛеснойДороги" type="Node3D" parent="."]
+position = Vector3(-67.2,0,-161.6)
+rotation = Vector3(0,0.28,0)
+script = ExtResource("road_treasure")
+treasure_id = "west_road_supplies_01"
+kind = "weathered"
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.09,0.66)

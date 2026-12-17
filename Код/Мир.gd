@@ -463,6 +463,7 @@ var grip:BoneAttachment3D
 var weapon_id=""
 var panel
 var picked=[]
+const FieldChest=preload("res://Код/КладовыеСундуки.gd")
 var loot=[]
 var chase=false
 var attack_time=0.
@@ -483,7 +484,11 @@ func populate(node,zone):
    stone.uv1_world_triplanar=true
    stone.albedo_color=Color(.62,.59,.56)
    for mesh in o.find_children("*","MeshInstance3D",true,false):mesh.material_override=stone
-  if o.has_meta("foot") and not (not crypt and id in ["ROCK01","ROCK02","ROCK03"]):
+  if o is FieldChest and o.valid_profile():
+   var chest_foot:Vector2=o.get_meta("foot")
+   o.body=solid(o,chest_foot.x,chest_foot.y,node,.60)
+   if not o.opened():loot.append(o)
+  elif o.has_meta("foot") and not (not crypt and id in ["ROCK01","ROCK02","ROCK03"]):
    var size=o.get_meta("foot")
    solid(o,size.x,size.y,node)
   if o is Wildlife:
@@ -670,13 +675,13 @@ func crypt_arch_block(entrance:Node3D, mat:Material, at:Vector3, dimensions:Vect
  part.rotation.z=roll
  entrance.add_child(part)
 
-func solid(o,w,depth,node):
+func solid(o,w,depth,node,height:=4.):
  var b=StaticBody3D.new()
  node.add_child(b)
- b.position=o.position+Vector3.UP*2
+ b.position=o.position+Vector3.UP*height*.5
  var c=CollisionShape3D.new()
  c.shape=BoxShape3D.new()
- c.shape.size=Vector3(w,4,depth)
+ c.shape.size=Vector3(w,height,depth)
  b.add_child(c)
  var r=Rect2(Vector2(o.position.x,o.position.z)-Vector2(w,depth)*.5,Vector2(w,depth)).grow(.42)
  obstacles.append(r)
@@ -1208,6 +1213,7 @@ func request_dash(point:Vector3)->bool:
 func conversation_target()->String:
  if crypt or hero.position.distance_to(portal)<5. or is_instance_valid(target):return ""
  for o in loot:
+  if o is FieldChest and not o.reachable(self):continue
   if is_instance_valid(o) and o.visible and hero.position.distance_to(o.position)<2.4:return ""
  for mob in enemies:
   if is_instance_valid(mob) and not mob is Wildlife and mob.visible and hero.position.distance_to(mob.position)<2.8:return ""
@@ -1244,6 +1250,11 @@ func collect():
   if not is_instance_valid(terrain.get_node_or_null("Склеп/Босс")) and hero.position.distance_to(Vector3(7,-4,-63))<3:
    portal=hero.position
  for o in loot:
+  if o is FieldChest:
+   if o.try_open(self):
+    if o.opened():loot.erase(o)
+    return true
+   continue
   if hero.position.distance_to(o.position)<2.4:
    var list=get_tree().get_meta("harvest",[])
    list.append(str(o.name))
@@ -1512,6 +1523,9 @@ func _physics_process(dt):
   var safe=hero.position.length()<=45 or hero.position.distance_to(Vector3(43,0,-185))<27
   hud.text=("Защищённая зона" if safe else "За пределами защиты")
  for o in loot:
+  if o is FieldChest:
+   if o.reachable(self):hud.text=o.prompt(panel.key(4))
+   continue
   if o.visible and hero.position.distance_to(o.position)<2.4:
    hud.text="%s · Взять деревянные заготовки"%panel.key(4) if o.get_meta("resource_id","")=="wood" else "%s · Собрать"%panel.key(4)
  if crypt and mine.floor_id==0:
