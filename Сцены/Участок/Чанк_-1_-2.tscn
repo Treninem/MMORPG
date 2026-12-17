@@ -1428,3 +1428,464 @@ position = Vector3(-52,0,-155.3)
 rotation = Vector3(0,3.14159265,0)
 metadata/foot = Vector2(4.5,4.5)
 metadata/location_id = &"LOC05"
+
+[node name="WestBlockTree01" parent="." instance=ExtResource("wpine")]
+position = Vector3(-58.903,0,-182.895)
+rotation = Vector3(0,6.2335,0)
+scale = Vector3(1.220,1.266,1.220)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.830,0.830)
+
+[node name="WestBlockTree02" parent="." instance=ExtResource("wpine")]
+position = Vector3(-76.879,0,-193.551)
+rotation = Vector3(0,2.1715,0)
+scale = Vector3(0.787,0.890,0.787)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.535,0.535)
+
+[node name="WestBlockTree03" parent="." instance=ExtResource("r5")]
+position = Vector3(-68.374,0,-187.752)
+rotation = Vector3(0,5.0986,0)
+scale = Vector3(1.019,0.897,1.019)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree04" parent="." instance=ExtResource("r5")]
+position = Vector3(-44.991,0,-173.044)
+rotation = Vector3(0,6.1281,0)
+scale = Vector3(1.126,0.791,1.126)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree05" parent="." instance=ExtResource("wbirch_fall")]
+position = Vector3(-18.112,0,-187.078)
+rotation = Vector3(0,0.3565,0)
+scale = Vector3(0.828,0.976,0.828)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.662,0.662)
+
+[node name="WestBlockTree06" parent="." instance=ExtResource("r5")]
+position = Vector3(-57.280,0,-186.278)
+rotation = Vector3(0,0.7619,0)
+scale = Vector3(1.203,1.015,1.203)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree07" parent="." instance=ExtResource("wpine")]
+position = Vector3(-65.120,0,-175.681)
+rotation = Vector3(0,2.4017,0)
+scale = Vector3(1.111,1.235,1.111)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.756,0.756)
+
+[node name="WestBlockTree08" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-31.352,0,-182.848)
+rotation = Vector3(0,2.8812,0)
+scale = Vector3(1.189,1.327,1.189)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.809,0.809)
+
+[node name="WestBlockTree09" parent="." instance=ExtResource("wpine")]
+position = Vector3(-70.046,0,-176.257)
+rotation = Vector3(0,2.2419,0)
+scale = Vector3(1.099,1.134,1.099)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.747,0.747)
+
+[node name="WestBlockTree10" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-67.152,0,-190.833)
+rotation = Vector3(0,5.7524,0)
+scale = Vector3(1.028,0.945,1.028)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.823,0.823)
+
+[node name="WestBlockTree11" parent="." instance=ExtResource("r5")]
+position = Vector3(-74.339,0,-185.237)
+rotation = Vector3(0,5.7424,0)
+scale = Vector3(1.147,0.956,1.147)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree12" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-17.397,0,-177.408)
+rotation = Vector3(0,6.0579,0)
+scale = Vector3(1.113,1.175,1.113)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.757,0.757)
+
+[node name="WestBlockTree13" parent="." instance=ExtResource("wpine")]
+position = Vector3(-31.555,0,-178.010)
+rotation = Vector3(0,3.2555,0)
+scale = Vector3(1.009,0.895,1.009)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.686,0.686)
+
+[node name="WestBlockTree14" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-54.185,0,-186.795)
+rotation = Vector3(0,4.7884,0)
+scale = Vector3(1.009,1.153,1.009)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.807,0.807)
+
+[node name="WestBlockTree15" parent="." instance=ExtResource("r5")]
+position = Vector3(-29.927,0,-167.842)
+rotation = Vector3(0,1.0143,0)
+scale = Vector3(1.057,0.935,1.057)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree16" parent="." instance=ExtResource("wpine")]
+position = Vector3(-65.057,0,-188.125)
+rotation = Vector3(0,5.5149,0)
+scale = Vector3(0.977,1.095,0.977)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.664,0.664)
+
+[node name="WestBlockTree17" parent="." instance=ExtResource("wbirch_fall")]
+position = Vector3(-58.304,0,-190.573)
+rotation = Vector3(0,3.6434,0)
+scale = Vector3(1.122,1.003,1.122)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.898,0.898)
+
+[node name="WestBlockTree18" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-66.784,0,-193.912)
+rotation = Vector3(0,6.0843,0)
+scale = Vector3(1.139,1.169,1.139)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.911,0.911)
+
+[node name="WestBlockTree19" parent="." instance=ExtResource("r5")]
+position = Vector3(-34.219,0,-180.268)
+rotation = Vector3(0,1.5550,0)
+scale = Vector3(1.058,0.779,1.058)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree20" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-45.345,0,-188.708)
+rotation = Vector3(0,6.0932,0)
+scale = Vector3(1.045,1.179,1.045)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.836,0.836)
+
+[node name="WestBlockTree21" parent="." instance=ExtResource("r5")]
+position = Vector3(-37.188,0,-181.274)
+rotation = Vector3(0,1.7439,0)
+scale = Vector3(1.233,0.878,1.233)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree22" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-40.542,0,-177.532)
+rotation = Vector3(0,0.8934,0)
+scale = Vector3(1.191,1.289,1.191)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.953,0.953)
+
+[node name="WestBlockTree23" parent="." instance=ExtResource("wpine")]
+position = Vector3(-58.180,0,-196.082)
+rotation = Vector3(0,5.6875,0)
+scale = Vector3(0.854,0.912,0.854)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.580,0.580)
+
+[node name="WestBlockTree24" parent="." instance=ExtResource("wpine")]
+position = Vector3(-69.192,0,-184.666)
+rotation = Vector3(0,0.8547,0)
+scale = Vector3(1.106,1.109,1.106)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.752,0.752)
+
+[node name="WestBlockTree25" parent="." instance=ExtResource("r5")]
+position = Vector3(-23.708,0,-181.676)
+rotation = Vector3(0,2.7555,0)
+scale = Vector3(1.193,0.977,1.193)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree26" parent="." instance=ExtResource("wpine")]
+position = Vector3(-12.938,0,-178.689)
+rotation = Vector3(0,1.9587,0)
+scale = Vector3(0.885,0.788,0.885)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.602,0.602)
+
+[node name="WestBlockTree27" parent="." instance=ExtResource("r5")]
+position = Vector3(-63.167,0,-180.857)
+rotation = Vector3(0,1.5122,0)
+scale = Vector3(1.077,0.921,1.077)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree28" parent="." instance=ExtResource("wpine")]
+position = Vector3(-38.640,0,-192.886)
+rotation = Vector3(0,5.4251,0)
+scale = Vector3(0.796,0.751,0.796)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.541,0.541)
+
+[node name="WestBlockTree29" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-61.813,0,-191.125)
+rotation = Vector3(0,3.9969,0)
+scale = Vector3(1.203,1.295,1.203)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.818,0.818)
+
+[node name="WestBlockTree30" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-55.891,0,-170.932)
+rotation = Vector3(0,0.8726,0)
+scale = Vector3(1.199,1.399,1.199)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.959,0.959)
+
+[node name="WestBlockTree31" parent="." instance=ExtResource("wpine")]
+position = Vector3(-62.950,0,-196.583)
+rotation = Vector3(0,2.6137,0)
+scale = Vector3(0.976,0.879,0.976)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.664,0.664)
+
+[node name="WestBlockTree32" parent="." instance=ExtResource("wpine")]
+position = Vector3(-62.266,0,-172.885)
+rotation = Vector3(0,4.4344,0)
+scale = Vector3(0.779,0.812,0.779)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.530,0.530)
+
+[node name="WestBlockTree33" parent="." instance=ExtResource("wpine")]
+position = Vector3(-63.991,0,-185.172)
+rotation = Vector3(0,3.5769,0)
+scale = Vector3(1.202,1.220,1.202)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.818,0.818)
+
+[node name="WestBlockTree34" parent="." instance=ExtResource("r5")]
+position = Vector3(-52.820,0,-196.256)
+rotation = Vector3(0,0.6400,0)
+scale = Vector3(0.831,0.655,0.831)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree35" parent="." instance=ExtResource("wpine")]
+position = Vector3(-44.108,0,-177.020)
+rotation = Vector3(0,2.3155,0)
+scale = Vector3(1.059,0.962,1.059)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.720,0.720)
+
+[node name="WestBlockTree36" parent="." instance=ExtResource("r5")]
+position = Vector3(-23.704,0,-177.478)
+rotation = Vector3(0,3.7641,0)
+scale = Vector3(1.039,0.895,1.039)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree37" parent="." instance=ExtResource("wpine")]
+position = Vector3(-68.400,0,-196.681)
+rotation = Vector3(0,2.6310,0)
+scale = Vector3(1.012,1.086,1.012)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.688,0.688)
+
+[node name="WestBlockTree38" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-71.579,0,-187.237)
+rotation = Vector3(0,1.4323,0)
+scale = Vector3(1.135,1.345,1.135)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.908,0.908)
+
+[node name="WestBlockTree39" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-80.622,0,-186.353)
+rotation = Vector3(0,3.9288,0)
+scale = Vector3(0.846,0.793,0.846)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.676,0.676)
+
+[node name="WestBlockTree40" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-55.553,0,-191.808)
+rotation = Vector3(0,4.9503,0)
+scale = Vector3(1.195,1.389,1.195)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.956,0.956)
+
+[node name="WestBlockTree41" parent="." instance=ExtResource("wpine")]
+position = Vector3(-23.067,0,-187.216)
+rotation = Vector3(0,5.8282,0)
+scale = Vector3(0.858,0.957,0.858)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.583,0.583)
+
+[node name="WestBlockTree42" parent="." instance=ExtResource("wbirch_fall")]
+position = Vector3(-78.653,0,-182.749)
+rotation = Vector3(0,4.1731,0)
+scale = Vector3(1.122,1.152,1.122)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.898,0.898)
+
+[node name="WestBlockTree43" parent="." instance=ExtResource("r5")]
+position = Vector3(-37.433,0,-189.173)
+rotation = Vector3(0,0.3836,0)
+scale = Vector3(1.213,1.041,1.213)
+metadata/roadside_decor = true
+metadata/foot = Vector2(1.0,1.0)
+
+[node name="WestBlockTree44" parent="." instance=ExtResource("wpine")]
+position = Vector3(-70.900,0,-190.443)
+rotation = Vector3(0,1.2312,0)
+scale = Vector3(1.035,1.047,1.035)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.704,0.704)
+
+[node name="WestBlockTree45" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-35.330,0,-177.506)
+rotation = Vector3(0,3.2363,0)
+scale = Vector3(1.177,1.272,1.177)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.942,0.942)
+
+[node name="WestBlockTree46" parent="." instance=ExtResource("wpine")]
+position = Vector3(-29.609,0,-187.654)
+rotation = Vector3(0,1.0433,0)
+scale = Vector3(0.795,0.810,0.795)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.541,0.541)
+
+[node name="WestBlockTree47" parent="." instance=ExtResource("wbirch")]
+position = Vector3(-42.117,0,-190.417)
+rotation = Vector3(0,5.9988,0)
+scale = Vector3(1.161,1.278,1.161)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.789,0.789)
+
+[node name="WestBlockLow01" parent="." instance=ExtResource("wrock")]
+position = Vector3(-70.233,0,-185.755)
+rotation = Vector3(0,2.1156,0)
+scale = Vector3(0.511,0.495,0.511)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow02" parent="." instance=ExtResource("wlog")]
+position = Vector3(-45.550,0,-187.254)
+rotation = Vector3(0,4.2747,0)
+scale = Vector3(0.418,0.416,0.418)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow03" parent="." instance=ExtResource("wbush")]
+position = Vector3(-29.615,0,-182.294)
+rotation = Vector3(0,4.1155,0)
+scale = Vector3(0.713,0.707,0.713)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow04" parent="." instance=ExtResource("wbush")]
+position = Vector3(-66.065,0,-186.581)
+rotation = Vector3(0,2.4871,0)
+scale = Vector3(0.556,0.541,0.556)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow05" parent="." instance=ExtResource("wbush")]
+position = Vector3(-58.449,0,-194.586)
+rotation = Vector3(0,2.9837,0)
+scale = Vector3(0.396,0.354,0.396)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow06" parent="." instance=ExtResource("wbush")]
+position = Vector3(-73.011,0,-190.493)
+rotation = Vector3(0,3.9334,0)
+scale = Vector3(0.641,0.575,0.641)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow07" parent="." instance=ExtResource("wbush")]
+position = Vector3(-58.593,0,-174.964)
+rotation = Vector3(0,2.0500,0)
+scale = Vector3(0.485,0.453,0.485)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow08" parent="." instance=ExtResource("wbush")]
+position = Vector3(-14.788,0,-177.470)
+rotation = Vector3(0,1.9312,0)
+scale = Vector3(0.718,0.684,0.718)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow09" parent="." instance=ExtResource("wbush")]
+position = Vector3(-51.584,0,-187.195)
+rotation = Vector3(0,5.7887,0)
+scale = Vector3(0.473,0.422,0.473)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow10" parent="." instance=ExtResource("wbush")]
+position = Vector3(-26.680,0,-186.978)
+rotation = Vector3(0,3.9140,0)
+scale = Vector3(0.492,0.493,0.492)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow11" parent="." instance=ExtResource("wbush")]
+position = Vector3(-68.631,0,-179.069)
+rotation = Vector3(0,2.9633,0)
+scale = Vector3(0.520,0.459,0.520)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow12" parent="." instance=ExtResource("wbush")]
+position = Vector3(-60.871,0,-178.227)
+rotation = Vector3(0,3.5059,0)
+scale = Vector3(0.476,0.480,0.476)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow13" parent="." instance=ExtResource("wrock")]
+position = Vector3(-48.420,0,-186.795)
+rotation = Vector3(0,3.3075,0)
+scale = Vector3(0.662,0.694,0.662)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow14" parent="." instance=ExtResource("wbush")]
+position = Vector3(-16.094,0,-185.984)
+rotation = Vector3(0,2.3455,0)
+scale = Vector3(0.466,0.440,0.466)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow15" parent="." instance=ExtResource("wbush")]
+position = Vector3(-79.997,0,-189.250)
+rotation = Vector3(0,4.4882,0)
+scale = Vector3(0.503,0.472,0.503)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow16" parent="." instance=ExtResource("wrock")]
+position = Vector3(-66.685,0,-180.368)
+rotation = Vector3(0,3.1673,0)
+scale = Vector3(0.561,0.584,0.561)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow17" parent="." instance=ExtResource("wbush")]
+position = Vector3(-20.638,0,-182.810)
+rotation = Vector3(0,4.3981,0)
+scale = Vector3(0.682,0.718,0.682)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow18" parent="." instance=ExtResource("wrock")]
+position = Vector3(-56.954,0,-181.663)
+rotation = Vector3(0,0.2762,0)
+scale = Vector3(0.449,0.453,0.449)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow19" parent="." instance=ExtResource("wbush")]
+position = Vector3(-75.880,0,-183.061)
+rotation = Vector3(0,2.3496,0)
+scale = Vector3(0.656,0.630,0.656)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow20" parent="." instance=ExtResource("wbush")]
+position = Vector3(-58.883,0,-180.090)
+rotation = Vector3(0,2.6485,0)
+scale = Vector3(0.442,0.412,0.442)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow21" parent="." instance=ExtResource("wbush")]
+position = Vector3(-60.806,0,-192.487)
+rotation = Vector3(0,2.9883,0)
+scale = Vector3(0.570,0.571,0.570)
+metadata/roadside_decor = true
+
+[node name="WestBlockLow22" parent="." instance=ExtResource("wbush")]
+position = Vector3(-20.552,0,-181.125)
+rotation = Vector3(0,5.4096,0)
+scale = Vector3(0.687,0.697,0.687)
+metadata/roadside_decor = true

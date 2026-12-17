@@ -1,5 +1,7 @@
 extends Node3D
-@export var cells=5000
+# First extension around the agreed Glukhobrod development anchor; do not move authored scenes.
+const MAP_CENTER:=Vector2(35.,-145.)
+@export var cells=5500
 @export var meters=1
 @export var chunk=100
 var active={}
@@ -118,6 +120,11 @@ func terrain_surface_y(x:float,z:float) -> float:
  return low*(1.-v)+height(xx,zz+5.)*(v-u)+high*u
 func index(v):
  return Vector2i(floori(v.x/chunk),floori(v.z/chunk))
+func exterior_bounds(inset:=0.)->Rect2:
+ var half:=Vector2.ONE*float(cells)*.5
+ return Rect2(MAP_CENTER-half,half*2.).grow(-inset)
+func chunk_in_exterior(key:Vector2i)->bool:
+ return exterior_bounds().intersects(Rect2(Vector2(key)*chunk,Vector2.ONE*chunk))
 func update(pos):
  if crypt:return
  var center=index(pos)
@@ -127,7 +134,7 @@ func update(pos):
  for i in range(-1,2):
   for j in range(-1,2):
    var key=center+Vector2i(i,j)
-   if max(abs(key.x+.5),abs(key.y+.5))*chunk>cells*.5:continue
+   if not chunk_in_exterior(key):continue
    keep[key]=true
    if not active.has(key):active[key]=build(key)
  for k in active.keys():
@@ -153,13 +160,17 @@ func surface(st,node,mat,floor_mesh):
   if crypt and mine==null and mesh.get_child_count()>0:
    var floor_body:StaticBody3D=mesh.get_child(0)
    floor_body.set_meta(&"story_crypt_walk_floor",true)
-func build(key):
+func build(key:Vector2i):
  var node=Node3D.new()
  add_child(node)
  var st=SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var bounds:=exterior_bounds()
  for i in 20:
-  for j in 20:quad(st,key.x*100+i*5,key.y*100+j*5,5)
+  for j in 20:
+   var x:=key.x*100+i*5
+   var z:=key.y*100+j*5
+   if bounds.has_point(Vector2(x+2.5,z+2.5)):quad(st,x,z,5)
  surface(st,node,terrain_mat,true)
  var path="res://Сцены/Участок/Чанк_%d_%d.tscn"%[key.x,key.y]
  if ResourceLoader.exists(path):get_parent().populate(node,load(path).instantiate())

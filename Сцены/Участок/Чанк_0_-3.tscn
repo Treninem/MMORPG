@@ -1,4 +1,5 @@
 [gd_scene format=3]
+[ext_resource type="Script" path="res://Сцены/Участок/ПосевыГлухоброда.gd" id="east_fields"]
 [ext_resource type="PackedScene" path="res://Сцены/ФактураТорговогоДерева.tscn" id="market_wood"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/nature/rock_largeA.glb" id="r0"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/nature/sign.glb" id="r1"]
@@ -827,3 +828,6 @@ metadata/foot = Vector2(0.64,0.64)
 position = Vector3(74.04,0,-210.91)
 scale = Vector3(0.90,0.90,0.90)
 metadata/foot = Vector2(0.40,0.40)
+
+[node name="EastFields" type="Node3D" parent="."]
+script = ExtResource("east_fields")

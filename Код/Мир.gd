@@ -696,7 +696,9 @@ func route(point):
  var here=Vector2(hero.position.x,hero.position.z)
  var dest=Vector2(point.x,point.z)
  path.clear()
- if abs(dest.x)>=2499.6 or abs(dest.y)>=2499.6:return
+ if crypt:
+  if abs(dest.x)>=2499.6 or abs(dest.y)>=2499.6:return
+ elif not terrain.exterior_bounds(.4).has_point(dest):return
  if not crypt and not terrain.active.has(terrain.index(point)):return
  if clear_segment(here,dest):
   path=[dest]
@@ -1126,9 +1128,14 @@ func _physics_process(dt):
  if not manual and path.is_empty():
   stop_timer=0.
   if not chase:command_goal=Vector3.INF
- var lim=2499.6
- if abs(hero.position.x+d.normalized().x*.3)>lim:d.x=0
- if abs(hero.position.z+d.normalized().z*.3)>lim:d.z=0
+ var next_xz:=Vector2(hero.position.x,hero.position.z)+Vector2(d.normalized().x,d.normalized().z)*.3
+ if crypt:
+  if absf(next_xz.x)>2499.6:d.x=0
+  if absf(next_xz.y)>2499.6:d.z=0
+ else:
+  var bounds:Rect2=terrain.exterior_bounds(.4)
+  if next_xz.x<bounds.position.x or next_xz.x>bounds.end.x:d.x=0
+  if next_xz.y<bounds.position.y or next_xz.y>bounds.end.y:d.z=0
  if chase and is_instance_valid(target) and hero.position.distance_to(target.position)<ranged_weapon.reach():
   var ranged:bool=ranged_weapon.active()
   var ready_to_stop:bool=ranged_weapon.allowed(target,ranged_weapon.reach()) if ranged else not blocked_chase
