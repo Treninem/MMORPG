@@ -88,7 +88,8 @@ func _ready():
   remembered=world.mine.explored[key]
  label(self,world.location_title(),40,816,202,22,17)
  mini=canvas(self,38,844,204,204,true)
- status=label(self,"",820,26,280,54,22)
+ status=label(self,"",790,26,340,54,22)
+ status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  for r in [[775,925,370,16,"b54137"],[775,946,370,13,"427eb5"],[775,969,181,8,"b78a42"],[964,969,181,8,"9d9181"]]:
   var bar=put(self,ProgressBar.new(),r[0],r[1],r[2],r[3])
   bar.show_percentage=false
@@ -259,7 +260,7 @@ func _process(_dt):
    slots[i].disabled=cd>0.
  progression.text="%s · Уровень %d · Опыт %d/%d"%[Profiles.NAMES[Profiles.index(world.class_id)],world.level,world.xp,world.next_xp()]
  guard_indicator.text="Защитная стойка · %.1f с"%world.guard_time if world.guard_time>0. else ""
- status.text="%s    %d HP"%[world.mine.enemies_name() if world.mine.floor_id>0 else "Страж",world.target.get_meta("hp")] if world.target and world.target.visible else ""
+ status.text=world.target_status_text(world.target)
  var pt=world.cell(world.hero.position)
  var id:String=world.map_area_key()
  if not seen.has(id):seen[id]={}
@@ -1206,7 +1207,7 @@ func _draw():
   var tint=[Color("73da97"),Color("e15144"),gold,Color("d63a30")][signal_kind]
   draw_arc(pt,16,0,TAU,30,tint,3)
   draw_string(ThemeDB.fallback_font,pt+Vector2(-7,7),["","⚔","E","×"][signal_kind],0,-1,20,tint)
- if world.target and world.target.visible:
+ if world.target_has_health(world.target):
   var r=Rect2(840,74,240,10)
   draw_rect(r,ink)
   r.size.x*=clampf(world.target.get_meta("hp")/world.target.get_meta("max_hp",60.),0.,1.)

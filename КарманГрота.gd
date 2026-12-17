@@ -4,6 +4,7 @@ const ANCHOR:=Vector3(88.,0.,-72.)
 const POINT:=Vector3(-5.4,0.,1.4)*1.4
 const START:=Vector3(-1.5,0.,-3.5)*1.4
 const ENCOUNTER_ID:=&"prototype.wet.grotto_ooze.01"
+const OOZE_TITLE:="Слизь грота"
 const DARK_STONE=preload("res://Ресурсы игры/rocky_terrain_02_diff_1k.jpg")
 const FLOOR_STONE=preload("res://Ресурсы игры/cobblestone_floor_01_diff_1k.jpg")
 const ROCK=preload("res://Ресурсы игры/nature/rock_largeA.glb")
@@ -245,6 +246,7 @@ func setup_ooze():
  ooze=Node3D.new()
  ooze.name="СлизьГрота"
  ooze.set_meta("encounter_id",ENCOUNTER_ID)
+ ooze.set_meta("combat_display_name",OOZE_TITLE)
  ooze.set_meta("hp",86.)
  ooze.set_meta("armor",2.)
  ooze.set_meta("timer",1.e8) # Only local telegraphed strikes; no generic melee contact damage.
@@ -370,9 +372,7 @@ func _physics_process(dt):
  if tell_state=="tell":
   hud.text="Слизь собирается ударить"
  else:
-  hud.text="Слизь грота · %d HP"%int(ooze.get_meta("hp"))
- if is_instance_valid(target) and target==ooze:
-  panel.status.text="Слизь грота · %d HP"%int(ooze.get_meta("hp"))
+  hud.text=target_status_text(ooze)
 
 func finish_weapon_contact(mark:Node3D,health:float)->void:
  if not is_instance_valid(ooze) or mark!=ooze:
@@ -390,6 +390,6 @@ func finish_weapon_contact(mark:Node3D,health:float)->void:
  path.clear()
  windup_ring.hide()
  select_clip("Death")
- hud.text="Слизь грота повержена"
+ hud.text=OOZE_TITLE+" повержена"
  await get_tree().create_timer(.92).timeout
  if is_instance_valid(mark):mark.hide()

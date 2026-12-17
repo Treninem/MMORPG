@@ -1213,7 +1213,7 @@ func _physics_process(dt):
    if is_instance_valid(mob) and mob.get_meta("timer")<=0:
     take_hit(Battle.skills[2])
     mob.set_meta("timer",1.)
- hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Тень у корней" if story.is_shadow(target) else (("%s  %d"%[mine.enemies_name() if mine.floor_id>0 else "Волк Волчьей кромки" if story.barn_member(target) else "Страж",target.get_meta("hp")]) if is_instance_valid(target) else ""))
+ hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else target_status_text(target)
  if hud.text=="":hud.text=mine.prompt()
  if not crypt and hud.text=="":hud.text=conversation_prompt()
  if not crypt and hud.text=="":hud.text=east_cart.prompt(panel.key(4))
@@ -1238,6 +1238,31 @@ func _physics_process(dt):
  elif air.clock<air.notice_until and not air.notice.is_empty():hud.text=air.notice
  elif is_instance_valid(target) and water.movement_factor(target)<1.:hud.text="Водный импульс · замедление"
  if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
+
+# Read-only presentation: never names an enemy before its existing visibility permits it.
+func target_display_name(mark:Node3D)->String:
+ if not is_instance_valid(mark) or mark.is_queued_for_deletion() or mark not in enemies or not mark.is_visible_in_tree():return ""
+ if crypt and not terrain.sight(mark.position):return ""
+ if story.is_shadow(mark):return "Тень у корней"
+ if story.is_story_boss(mark):return "Ратник без герба"
+ var floor_id:=int(mark.get_meta("mine_enemy",0))
+ if mine.LEVELS.has(floor_id):return str(mine.LEVELS[floor_id].enemy_name)
+ var explicit:=str(mark.get_meta("combat_display_name",""))
+ if not explicit.is_empty():return explicit
+ if story.BARN_PAIR.has(mark.get_meta("encounter_id",&"")):return "Волк Волчьей кромки"
+ var technical:=str(mark.name)
+ if technical.begins_with("Волк"):return "Волк"
+ if technical.begins_with("Гоблин"):return "Гоблин"
+ if technical in ["Страж1","Страж2"]:return "Страж склепа" if crypt else "Страж"
+ return "Противник"
+
+func target_has_health(mark:Node3D)->bool:
+ return not target_display_name(mark).is_empty() and not story.is_shadow(mark) and mark.has_meta("hp")
+
+func target_status_text(mark:Node3D)->String:
+ var title:=target_display_name(mark)
+ if title.is_empty() or story.is_shadow(mark) or not mark.has_meta("hp"):return title
+ return "%s · %d HP"%[title,mark.get_meta("hp")]
 
 func encounter_movement_factor(mob:Node3D)->float:
  return minf(ranged_weapon.movement_factor(mob),water.movement_factor(mob))
