@@ -1,4 +1,6 @@
 [gd_scene format=3]
-[ext_resource type="Script" path="res://Код/Мир.gd" id="1"]
-[node name="Мир" type="Node3D"]
+
+[ext_resource type="Script" path="res://БереговойВходГрота.gd" id="1"]
+
+[node name="БереговаяПроба" type="Node3D"]
 script = ExtResource("1")
