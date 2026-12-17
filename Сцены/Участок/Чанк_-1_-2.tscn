@@ -20,6 +20,8 @@
 [ext_resource type="PackedScene" path="res://Ресурсы игры/nature/rock_largeA.glb" id="wrock"]
 [ext_resource type="Script" path="res://Сцены/ЛесЗапад/Подлесок.gd" id="wfloor"]
 
+[ext_resource type="PackedScene" path="res://Сцены/АмбарЛеснойКромки.tscn" id="loc05"]
+
 [node name="Чанк_-1_-2" type="Node3D"]
 [node name="T-H05" parent="." instance=ExtResource("r5")]
 position = Vector3(-25,0,-106)
@@ -1420,3 +1422,9 @@ scale = Vector3(0.895,0.895,0.895)
 metadata/roadside_decor = true
 metadata/foot = Vector2(0.78,0.78)
 
+
+[node name="H19" parent="." instance=ExtResource("loc05")]
+position = Vector3(-52,0,-155.3)
+rotation = Vector3(0,3.14159265,0)
+metadata/foot = Vector2(4.5,4.5)
+metadata/location_id = &"LOC05"

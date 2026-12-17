@@ -174,8 +174,13 @@ func talk(selected:String) -> bool:
  if cross:cross.tooltip_text="Закрыть разговор"
  var title:Label=ui.bag_label(sheet,item.def.name,34,16,658,50,37)
  ui.bag_head(title)
- var line:Label=ui.bag_label(sheet,"Если с дороги, садись спиной к печи. Так быстрее оттаешь." if selected=="N01" else "Молот трогай. Только сперва возьми, а потом махай.",36,79,714,64,25)
+ var text="Если с дороги, садись спиной к печи. Так быстрее оттаешь." if selected=="N01" else "Молот трогай. Только сперва возьми, а потом махай."
+ if selected=="N02":text=world.story.torven_line()
+ var line:Label=ui.bag_label(sheet,text,36,79,714,64,25)
  line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ if selected=="N02" and world.story.can_report_barn():
+  var report:Button=ui.bag_btn(sheet,"Доложить о волках",36,153,300,48,func():pass,22)
+  report.pressed.connect(world.story.report_barn.bind(line,report))
  ui.bag_btn(sheet,"До встречи",532,153,222,48,ui.close,22)
  sheet.tree_exiting.connect(end_dialog,CONNECT_ONE_SHOT)
  return true

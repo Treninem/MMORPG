@@ -7,6 +7,9 @@ const PROLOGUE=&"prologue_done"
 const SHADOW_REPULSED=&"intro_shadow_repulsed"
 const GATE_SEEN=&"gate_seen"
 const SAFE_REST_KNOWN=&"safe_rest_known"
+const BARN_CLUE=&"barn_clue_seen"
+const BARN_REPORTED=&"barn_help_credited"
+const BARN_BOARD=Vector3(-52.75,0,-158.38)
 const BARN_THREAT=&"barn_threat_resolved"
 const BARN_PAIR={&"MOB-01-A":"barn_wolf_a_defeated",&"MOB-01-B":"barn_wolf_b_defeated"}
 const SHADOW_ID=&"MOB-P01"
@@ -49,9 +52,11 @@ func stage()->String:
 
 func record(key:StringName)->bool:
  if not can_record or has_fact(key):return false
- if key not in [PROLOGUE,SHADOW_REPULSED,GATE_SEEN,SAFE_REST_KNOWN]:return false
+ if key not in [PROLOGUE,SHADOW_REPULSED,GATE_SEEN,SAFE_REST_KNOWN,BARN_CLUE,BARN_REPORTED]:return false
  if key!=PROLOGUE and not has_fact(PROLOGUE):return false
  if key==SAFE_REST_KNOWN and stage()!="M02":return false
+ if key==BARN_CLUE and (not has_fact(SAFE_REST_KNOWN) or not at_barn_board()):return false
+ if key==BARN_REPORTED and (stage()!="M04" or world.villagers.speaking!="N02"):return false
  var next:=state.duplicate(true)
  next["version"]=VERSION
  next[String(key)]=true
@@ -219,7 +224,56 @@ func resolve_barn_member(node:Node3D)->bool:
   notice_until=Time.get_ticks_msec()+4000
  return true
 
+func at_barn_board()->bool:
+ if distance_to(BARN_BOARD)>2.35:return false
+ var point=ground(BARN_BOARD)
+ var eye:Vector3=world.hero.position+Vector3.UP*1.17
+ return world.visible_from(eye,point)
+
+func inspect_barn()->bool:
+ if not world.panel.mode.is_empty() or not has_fact(SAFE_REST_KNOWN) or not at_barn_board():return false
+ var already:=has_fact(BARN_CLUE)
+ if not already and not record(BARN_CLUE):
+  notice="Не удалось сохранить осмотр"
+  notice_until=Time.get_ticks_msec()+3300
+  return true
+ world.path.clear()
+ world.command_goal=Vector3.INF
+ world.stop_timer=0.
+ world.chase=false
+ world.target=null
+ world.dash_time=0.
+ world.hero.velocity=Vector3.ZERO
+ var ui=world.panel
+ ui.aim=false
+ ui.open_page("barn_evidence","Доска у амбара",564,665,792,237)
+ var sheet=ui.window
+ sheet.add_theme_stylebox_override("panel",preload("res://Код/СумкаТема.gd").slot(792,237,Color("8582a5"),0))
+ var line:Label=ui.bag_label(sheet,"Нижняя доска выгнута наружу. В щели застряла шерсть. Следы тянутся к лесу, но кто выломал доску, по ним не скажешь.",36,72,716,91,26)
+ line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ ui.bag_btn(sheet,"Закрыть",532,173,222,47,ui.close,22)
+ return true
+
+func torven_line()->String:
+ if not can_record:return "Я отвечаю за тех, кто за воротами. Про тех, кто под корнями, не спрашивай."
+ if not has_fact(SAFE_REST_KNOWN):return "На крыльце до сих пор отметка разлива. Дойдёшь до неё, увидишь камни у тропы."
+ if has_fact(BARN_REPORTED):return "Значит, дорога свободна. Большего я от тебя не слышал."
+ if has_fact(BARN_THREAT):return "Ты с западного тракта? Как там у амбара?"
+ if has_fact(BARN_CLUE):return "К опушке, говоришь? Если увидишь стаю, не веди её к воротам."
+ return "Цепь на месте. А вот нижнюю доску изнутри вывернуло. Посмотри, куда тянется шерсть."
+
+func can_report_barn()->bool:
+ return can_record and stage()=="M04" and not has_fact(BARN_REPORTED)
+
+func report_barn(line:Label,report:Button):
+ if not can_report_barn() or world.panel.mode!="npc" or world.villagers.speaking!="N02":return
+ if record(BARN_REPORTED):
+  line.text=torven_line()
+  report.hide()
+ else:line.text="Не удалось сохранить доклад. Попробуй ещё раз."
+
 func interact()->bool:
+ if can_record and not world.crypt and inspect_barn():return true
  if not can_record or world.crypt or stage() not in ["M02","M03","M04"] or not at_altar():return false
  var saved:=false
  if not has_fact(SAFE_REST_KNOWN):saved=record(SAFE_REST_KNOWN)
@@ -230,6 +284,7 @@ func interact()->bool:
 
 func prompt(interact_key:String)->String:
  if not can_record or world.crypt or not has_fact(PROLOGUE):return ""
+ if has_fact(SAFE_REST_KNOWN) and at_barn_board():return "%s · Осмотреть доску у амбара"%interact_key
  if notice_until>Time.get_ticks_msec():return notice
  if stage()=="M01":
   if not has_fact(SHADOW_REPULSED):
@@ -242,7 +297,7 @@ func prompt(interact_key:String)->String:
   return "Место у печи · Найди алтарь Эйны за входом"
  if at_altar():return "%s · Сохраниться у алтаря Эйны"%interact_key
  if stage()=="M03":
-  return "Доски с той стороны · От Глухоброда по западному тракту: волки у леса"
+  return "Доски с той стороны · Следы ведут к Волчьей кромке" if has_fact(BARN_CLUE) else "Доски с той стороны · Амбар у западного тракта"
  if stage()=="M04":
-  return "Доски с той стороны · Угроза устранена"
+  return "Доски с той стороны · Угроза устранена" if has_fact(BARN_REPORTED) else "Доски с той стороны · Угроза устранена. Доклад Торвену необязателен"
  return ""
