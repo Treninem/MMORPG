@@ -1033,6 +1033,30 @@ func big_map():
   bag_label(legend,row[0],23,row[1],269,33,19)
  bag_label(window,"Разведанная местность остаётся на карте",38,828,1100,31,18)
 
+ if not world.crypt and world.story.stage()=="ACT_I_DONE":
+  bag_btn(window,"Журнал находок",1214,827,308,46,bridge_facts,24)
+
+func bridge_facts():
+ if world.crypt or world.story.stage()!="ACT_I_DONE":return
+ open_pause_page("act_two_facts","Журнал находок",590,340,740,400)
+ var clue=world.east_cart
+ var known:Dictionary=clue.state if int(clue.state.get("version",0))<=clue.VERSION else {}
+ var reported:int=int(known.get(clue.TORVEN_REPORTED,0))
+ var found:=0
+ for fact in [[clue.CLUE,clue.TORVEN_CARGO,"Груз на месте"],
+  [clue.TRACK_CLUE,clue.TORVEN_TRACKS,"Следы пошли к реке"],
+  ["river_wagoner_heard",clue.TORVEN_WAGONER,"Возчик рассказал о телеге"]]:
+  if not bool(known.get(String(fact[0]),false)):continue
+  var y:=114+found*54
+  menu_label(window,fact[2],38,y,396,45,28)
+  var told:=bool(reported&int(fact[1]))
+  var status_label:Label=menu_label(window,"Сообщено Торвену" if told else "Не сообщено",448,y,250,45,23)
+  status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+  status_label.add_theme_color_override("font_color",gold if told else Color("c4b8a4"))
+  found+=1
+ if not found:menu_label(window,"Находок пока нет.",38,114,650,46,28)
+ menu_button(window,"К карте",38,319,222,50,big_map,24)
+
 func map_symbol(o,at:Vector2,kind:int,rotation:=0.):
  if kind==0:
   var corners=PackedVector2Array([Vector2(0,10),Vector2(-7,-6),Vector2(0,-3),Vector2(7,-6),Vector2(0,10)])
