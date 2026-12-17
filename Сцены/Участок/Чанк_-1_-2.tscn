@@ -195,10 +195,12 @@ metadata/foot = Vector2(0.4,0.4)
 position = Vector3(-55,0,-177)
 rotation = Vector3(0,0,0)
 scale = Vector3(0.34,0.34,0.34)
+metadata/encounter_id = &"MOB-01-A"
 [node name="Волк1" parent="." instance=ExtResource("wolf")]
 position = Vector3(-68,0,-181)
 rotation = Vector3(0,0,0)
 scale = Vector3(0.34,0.34,0.34)
+metadata/encounter_id = &"MOB-01-B"
 
 [node name="CrossingTree08" parent="." instance=ExtResource("wbirch_fall")]
 position = Vector3(-2,0,-142)

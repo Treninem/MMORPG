@@ -263,6 +263,7 @@ func _ready():
  if not crypt and get_tree().has_meta("checkpoint"):
   start=get_tree().get_meta("checkpoint")
   get_tree().remove_meta("checkpoint")
+ story.setup(self)
  terrain.update(start)
  sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-53,-32,0)
@@ -335,7 +336,6 @@ func _ready():
   hunger=state[6]
   fatigue=state[7]
  follow()
- story.setup(self)
 var roofs=[]
 var bag={"herb":0,"bread":0,"meat":0,"ore":0,"mana":3}
 var seals=[]
@@ -369,6 +369,10 @@ func populate(node,zone):
    var size=o.get_meta("foot")
    solid(o,size.x,size.y,node)
   if id.begins_with("Гоблин") or id.begins_with("Волк"):
+   if story.barn_member_defeated(o):
+    zone.remove_child(o)
+    o.queue_free()
+    continue
    o.set_meta("home",o.position)
    o.set_meta("hp",70.)
    o.set_meta("timer",0.)
@@ -689,8 +693,10 @@ func cast_skill(id:int,basic:bool=false):
    chase=false
    target=null
    return
+  var barn=story.resolve_barn_member(target)
+  if barn and not story.barn_member_defeated(target):return
   var boss=target.name=="Босс"
-  earn(160 if boss else (24 if target.name.begins_with("Волк") else 36))
+  if not barn:earn(160 if boss else (24 if target.name.begins_with("Волк") else 36))
   if boss and crypt:
    var gained_read=award_book(SKILL_BOOK,"crypt_boss")
    var gained_path=award_book(PATH_BOOK,"crypt_boss_path")
@@ -909,7 +915,7 @@ func _physics_process(dt):
    if is_instance_valid(mob) and mob.get_meta("timer")<=0:
     take_hit(Battle.skills[2])
     mob.set_meta("timer",1.)
- hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Тень у корней" if story.is_shadow(target) else ("Страж  %d"%target.get_meta("hp") if is_instance_valid(target) else ""))
+ hud.text="%s · Перейти"%panel.key(4) if hero.position.distance_to(portal)<5 else ("Тень у корней" if story.is_shadow(target) else (("%s  %d"%["Волк Волчьей кромки" if story.barn_member(target) else "Страж",target.get_meta("hp")]) if is_instance_valid(target) else ""))
  if not crypt and hud.text=="":hud.text=conversation_prompt()
  if not crypt and hud.text=="":hud.text=story.prompt(panel.key(4))
  if not crypt and hud.text=="":

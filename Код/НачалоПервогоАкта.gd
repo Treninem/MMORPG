@@ -7,6 +7,8 @@ const PROLOGUE=&"prologue_done"
 const SHADOW_REPULSED=&"intro_shadow_repulsed"
 const GATE_SEEN=&"gate_seen"
 const SAFE_REST_KNOWN=&"safe_rest_known"
+const BARN_THREAT=&"barn_threat_resolved"
+const BARN_PAIR={&"MOB-01-A":"barn_wolf_a_defeated",&"MOB-01-B":"barn_wolf_b_defeated"}
 const SHADOW_ID=&"MOB-P01"
 const SHADOW_POINT=Vector3(0,0,-24)
 const PRE_SHADOW=Vector3(0,0,-13)
@@ -42,7 +44,8 @@ func has_fact(key:StringName)->bool:
 func stage()->String:
  if not has_fact(PROLOGUE):return "SC-P01"
  if not has_fact(SHADOW_REPULSED) or not has_fact(GATE_SEEN):return "M01"
- return "M03" if has_fact(SAFE_REST_KNOWN) else "M02"
+ if not has_fact(SAFE_REST_KNOWN):return "M02"
+ return "M04" if has_fact(BARN_THREAT) else "M03"
 
 func record(key:StringName)->bool:
  if not can_record or has_fact(key):return false
@@ -52,6 +55,9 @@ func record(key:StringName)->bool:
  var next:=state.duplicate(true)
  next["version"]=VERSION
  next[String(key)]=true
+ return save_facts(next)
+
+func save_facts(next:Dictionary)->bool:
  var previous:=state
  state=next
  if not world.save_session():
@@ -178,8 +184,43 @@ func repulse(node)->bool:
  shadow=null
  return true
 
+# A native combat death, not dialogue, inventory, a generic wolf's name or position.
+func barn_member(node:Node3D)->bool:
+ return not world.crypt and can_record and BARN_PAIR.has(node.get_meta("encounter_id",&""))
+
+func barn_member_defeated(node:Node3D)->bool:
+ return barn_member(node) and has_fact(StringName(BARN_PAIR[node.get_meta("encounter_id")]))
+
+func resolve_barn_member(node:Node3D)->bool:
+ if not barn_member(node) or not has_fact(PROLOGUE):return false
+ if barn_member_defeated(node):return true
+ var next:=state.duplicate(true)
+ next["version"]=VERSION
+ next[BARN_PAIR[node.get_meta("encounter_id")]]=true
+ var complete:=true
+ for flag:String in BARN_PAIR.values():
+  complete=complete and bool(next.get(flag,false))
+ if complete:next[String(BARN_THREAT)]=true
+ var previous_progress=[world.xp,world.level,world.points,world.skill_points,world.hp,world.mp]
+ world.earn(24)
+ if not save_facts(next):
+  world.xp=previous_progress[0]
+  world.level=previous_progress[1]
+  world.points=previous_progress[2]
+  world.skill_points=previous_progress[3]
+  world.hp=previous_progress[4]
+  world.mp=previous_progress[5]
+  node.set_meta("hp",1.)
+  notice="Не удалось сохранить результат боя"
+  notice_until=Time.get_ticks_msec()+3300
+  return true
+ if complete and stage()=="M04":
+  notice="Доски с той стороны · Тропа снова безопасна"
+  notice_until=Time.get_ticks_msec()+4000
+ return true
+
 func interact()->bool:
- if not can_record or world.crypt or stage() not in ["M02","M03"] or not at_altar():return false
+ if not can_record or world.crypt or stage() not in ["M02","M03","M04"] or not at_altar():return false
  var saved:=false
  if not has_fact(SAFE_REST_KNOWN):saved=record(SAFE_REST_KNOWN)
  else:saved=world.save_session()
@@ -200,4 +241,8 @@ func prompt(interact_key:String)->String:
   if at_altar():return "%s · Сохраниться у алтаря Эйны"%interact_key
   return "Место у печи · Найди алтарь Эйны за входом"
  if at_altar():return "%s · Сохраниться у алтаря Эйны"%interact_key
+ if stage()=="M03":
+  return "Доски с той стороны · От Глухоброда по западному тракту: волки у леса"
+ if stage()=="M04":
+  return "Доски с той стороны · Угроза устранена"
  return ""
