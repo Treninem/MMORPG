@@ -54,3 +54,11 @@ static func start_ids(value) -> Array:
 
 static func first_slots(id:String,picks:Array)->Array:
  return slots(id) if picks.is_empty() else [picks[0],picks[1],-1,-1,-1,-1]
+
+# Starter catalogue is independent of the passive/tree node IDs.
+static func starter_ids()->Array:
+ return ACTIVE.duplicate()
+
+static func starter_info(id:int)->Dictionary:
+ if id not in ACTIVE:return {}
+ return {"name":SKILL[id],"description":DESCRIPTION[id],"icon":null,"mana":MANA[id],"cooldown":COOLDOWN[id],"range":RANGE[id],"category":{0:"Оружие",1:"Магия",3:"Защита",4:"Движение",5:"Восстановление"}[id]}

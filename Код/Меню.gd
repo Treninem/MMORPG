@@ -21,6 +21,23 @@ var starter_picks=[]
 var card_buttons={}
 var confirm_starter
 var starter_count
+const StarterArt=preload("res://Код/Руны.gd")
+const STARTER_COLUMNS:=16
+const STARTER_PAGE_SIZE:=64
+const STARTER_CELL:=48
+const STARTER_PITCH:=54
+var starter_grid:Control
+var starter_search:LineEdit
+var starter_page_label:Label
+var starter_empty:Label
+var starter_prev:Button
+var starter_next:Button
+var starter_detail_title:Label
+var starter_detail_text:Label
+var starter_detail_meta:Label
+var starter_page_index:=0
+var starter_query:=""
+var starter_preview_id:=-1
 var choice_controls={}
 var sizes=[Vector2i(1280,720),Vector2i(1366,768),Vector2i(1920,1080)]
 var defaults=[KEY_TAB,KEY_K,KEY_I,KEY_M,KEY_E,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_Z,KEY_X,KEY_C,KEY_V,KEY_B,KEY_N,KEY_G,KEY_H,KEY_J]
@@ -192,45 +209,138 @@ func prepare_starter():
  starter_page()
 
 func starter_page():
- page("starter",270,120,1380,840,"Два стартовых умения")
- var recommended=Profiles.RECOMMENDED[selected_class]
- menu_label(box,"%s  ·  %s"%[starter_name,Profiles.NAMES[selected_class]],32,104,1210,38,22)
- menu_label(box,"Класс определяет исходные характеристики. Любые два из пяти умений попадут в ячейки 1 и 2.",32,148,1280,48,19)
- card_buttons={}
- for i in Profiles.ACTIVE.size():
-  var id=Profiles.ACTIVE[i]
-  var x=32+(i%3)*438
-  var y=228+218*floori(i/3.)
-  var card=menu_button(box,"",x,y,416,192,toggle_starter.bind(id))
-  card.toggle_mode=true
-  card_buttons[id]=card
-  menu_label(card,Profiles.ICON[id]+"   "+Profiles.SKILL[id],20,12,375,45,28,true)
-  var info=menu_label(card,Profiles.DESCRIPTION[id],20,62,373,66,17)
-  info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-  menu_label(card,"Мана: %d    ·    Откат: %s с"%[Profiles.MANA[id],Profiles.COOLDOWN[id]],20,137,375,24,16)
-  if id in recommended:
-   var advice=menu_label(card,"Рекомендуется для класса",20,160,375,22,14)
-   advice.add_theme_color_override("font_color",Color("dfbd79"))
- starter_count=menu_label(box,"",32,684,1210,44,21)
- menu_button(box,"← К одежде",32,762,235,48,clothes_page)
- menu_button(box,"Рекомендации класса",530,762,320,48,apply_recommendations)
- confirm_starter=menu_button(box,"Войти в мир",1058,762,240,48,enter.bind(true))
+ var available: Array=Profiles.starter_ids()
+ var rows:=clampi(ceili(float(available.size())/STARTER_COLUMNS),1,4)
+ var nav_y:=213+rows*STARTER_PITCH
+ var bottom_y:=nav_y+209
+ var height:=bottom_y+79
+ page("starter",492,(1080-height)/2.,936,height,"Два стартовых умения")
+ menu_label(box,"%s  ·  %s"%[starter_name,Profiles.NAMES[selected_class]],32,104,868,28,21)
+ menu_label(box,"Выбери два из %s. Они попадут в ячейки 1 и 2."%available.size(),32,137,868,27,18)
+ starter_search=put(box,LineEdit.new(),32,172,430,33)
+ starter_search.placeholder_text="Найти умение или категорию"
+ starter_search.text=starter_query
+ starter_search.add_theme_font_override("font",MENU_BODY)
+ starter_search.add_theme_font_size_override("font_size",18)
+ starter_search.add_theme_stylebox_override("normal",MenuMetal.slot(430,33,Color("8582a5"),0))
+ starter_search.add_theme_stylebox_override("focus",MenuMetal.button(430,33,"focus"))
+ starter_search.text_changed.connect(starter_filter)
+ starter_search.visible=available.size()>STARTER_COLUMNS
+ starter_grid=put(box,Control.new(),32,213,864,rows*STARTER_PITCH)
+ starter_grid.mouse_filter=MOUSE_FILTER_IGNORE
+ starter_empty=menu_label(box,"Ничего не найдено",32,214,830,36,19)
+ starter_prev=menu_button(box,"‹",32,nav_y,44,32,starter_step.bind(-1),21)
+ starter_next=menu_button(box,"›",218,nav_y,44,32,starter_step.bind(1),21)
+ starter_page_label=menu_label(box,"",83,nav_y,127,33,16)
+ starter_page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ var detail=menu_panel(box,32,nav_y+42,872,115)
+ detail.mouse_filter=MOUSE_FILTER_IGNORE
+ starter_detail_title=menu_label(detail,"",15,9,838,29,25,true)
+ starter_detail_text=menu_label(detail,"",15,40,831,43,18)
+ starter_detail_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ starter_detail_meta=menu_label(detail,"",15,87,838,21,15)
+ starter_detail_meta.add_theme_color_override("font_color",Color("dfbd79"))
+ starter_count=menu_label(box,"",32,nav_y+163,864,38,19)
+ menu_button(box,"← К одежде",32,bottom_y,173,46,clothes_page,17)
+ menu_button(box,"Рекомендации класса",295,bottom_y,265,46,apply_recommendations,17)
+ confirm_starter=menu_button(box,"Войти в мир",691,bottom_y,207,46,enter.bind(true),18)
+ rebuild_starter_grid()
+
+func starter_filtered()->Array:
+ var result:=[]
+ var needle:=starter_query.strip_edges().to_lower()
+ for id in Profiles.starter_ids():
+  var info:Dictionary=Profiles.starter_info(id)
+  if info.is_empty():continue
+  if needle.is_empty() or needle in str(info.name).to_lower() or needle in str(info.category).to_lower():
+   result.append(id)
+ return result
+
+func starter_filter(query:String)->void:
+ starter_query=query
+ starter_page_index=0
+ rebuild_starter_grid()
+
+func starter_step(delta:int)->void:
+ starter_page_index+=delta
+ rebuild_starter_grid()
+
+func rebuild_starter_grid()->void:
+ for c in starter_grid.get_children():
+  starter_grid.remove_child(c)
+  c.queue_free()
+ card_buttons.clear()
+ var ids:=starter_filtered()
+ var pages:=maxi(1,ceili(float(ids.size())/STARTER_PAGE_SIZE))
+ starter_page_index=clampi(starter_page_index,0,pages-1)
+ starter_prev.visible=pages>1
+ starter_next.visible=pages>1
+ starter_page_label.visible=pages>1
+ starter_prev.disabled=starter_page_index==0
+ starter_next.disabled=starter_page_index>=pages-1
+ starter_page_label.text="%d / %d"%[starter_page_index+1,pages]
+ starter_empty.visible=ids.is_empty()
+ var from:=starter_page_index*STARTER_PAGE_SIZE
+ for k in range(from,mini(from+STARTER_PAGE_SIZE,ids.size())):
+  var id:int=ids[k]
+  var cell:=k-from
+  var b=menu_button(starter_grid,"",(cell%STARTER_COLUMNS)*STARTER_PITCH,floori(float(cell)/STARTER_COLUMNS)*STARTER_PITCH,STARTER_CELL,STARTER_CELL,toggle_starter.bind(id),16)
+  b.focus_mode=FOCUS_ALL
+  b.toggle_mode=true
+  b.add_theme_stylebox_override("normal",MenuMetal.slot(STARTER_CELL,STARTER_CELL,Color("8582a5"),0))
+  b.add_theme_stylebox_override("hover",MenuMetal.slot(STARTER_CELL,STARTER_CELL,Color("a7a4c6"),1))
+  b.add_theme_stylebox_override("pressed",MenuMetal.slot(STARTER_CELL,STARTER_CELL,Color("efbf75"),1))
+  var art:Texture2D=starter_icon(id)
+  if art:
+   var image=put(b,TextureRect.new(),5,5,38,38)
+   image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+   image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+   image.mouse_filter=MOUSE_FILTER_IGNORE
+   image.texture=art
+  # The same description is available with a pointer and a keyboard.
+  b.mouse_entered.connect(show_starter_info.bind(id))
+  b.focus_entered.connect(show_starter_info.bind(id))
+  b.accessibility_name=str(Profiles.starter_info(id).name)
+  card_buttons[id]=b
+ show_starter_info(-1)
  refresh_starter()
+
+func starter_icon(id:int)->Texture2D:
+ var info:Dictionary=Profiles.starter_info(id)
+ var preset=info.get("icon")
+ if preset is Texture2D:return preset
+ return StarterArt.tree_icon(id)
+
+func show_starter_info(id:int)->void:
+ starter_preview_id=id
+ var info:Dictionary=Profiles.starter_info(id)
+ if info.is_empty():
+  starter_detail_title.text="Описание умения"
+  starter_detail_text.text="Наведи курсор на иконку или выбери её клавишей Tab."
+  starter_detail_meta.text=""
+  return
+ starter_detail_title.text=str(info.name)
+ starter_detail_text.text=str(info.description)
+ starter_detail_meta.text="%s  ·  Мана: %s  ·  Откат: %s с"%[info.category,info.mana,str(info.cooldown).replace(".",",")]
 
 func refresh_starter():
  for id in card_buttons:
   var card=card_buttons[id]
-  card.set_pressed_no_signal(id in starter_picks)
-  card.disabled=starter_picks.size()==2 and id not in starter_picks
+  var chosen:bool=id in starter_picks
+  card.set_pressed_no_signal(chosen)
+  card.modulate=Color.WHITE if chosen or starter_picks.size()<2 else Color("cdc7bd")
  var names=[]
- for id in starter_picks:names.append(Profiles.SKILL[id])
+ for id in starter_picks:
+  var info:Dictionary=Profiles.starter_info(id)
+  if not info.is_empty():names.append(str(info.name))
  starter_count.text="Выбрано %d из 2"%names.size()+("   ·   "+", ".join(names) if not names.is_empty() else "")
  confirm_starter.disabled=starter_picks.size()!=2
 
 func toggle_starter(id:int):
- if id not in Profiles.ACTIVE:return
+ if Profiles.starter_info(id).is_empty():return
  if id in starter_picks:starter_picks.erase(id)
  elif starter_picks.size()<2:starter_picks.append(id)
+ show_starter_info(id)
  refresh_starter()
 
 func apply_recommendations():

@@ -14,6 +14,7 @@ static var node_tex:Dictionary={}
 static var atlas_pages:Dictionary={}
 const REFINED_IDS:=[0,2,7,57]
 static var refined:Dictionary={}
+static var tree_portraits:Dictionary={}
 static func refined_icon(id:int)->Texture2D:
  if id not in REFINED_IDS:return null
  if not refined.has(id):
@@ -37,11 +38,19 @@ static func atlas_icon(id:int)->Texture2D:
  tex_atlas.filter_clip=true
  node_tex[id]=tex_atlas
  return tex_atlas
+static func tree_icon(id:int)->Texture2D:
+ if id<0:return null
+ if tree_portraits.has(id):return tree_portraits[id]
+ var tile:=refined_icon(id)
+ if not tile:
+  var source:=ART+"Гравюры/node_"+str(id)+".png"
+  tile=load(source) if ResourceLoader.exists(source) else atlas_icon(id)
+ tree_portraits[id]=tile
+ return tile
 static func get_icon(id:int)->Texture2D:
  if id==2 or id<0 or id>5:return null
  if tex.has(id):return tex[id]
- var tile=refined_icon(id)
- if not tile:tile=atlas_icon(id)
+ var tile=tree_icon(id)
  if tile:
   tex[id]=tile
   return tile

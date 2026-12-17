@@ -492,11 +492,7 @@ func draw_badge(p:Vector2,r:float,key:String,tone:float,theme:Color):
  elif not painted_icon(p,r,key,tone):
   glyph(p,r*.62,6,theme.lightened(.31))
 func node_texture(id:int)->Texture2D:
- var refined=preload("res://Код/Руны.gd").refined_icon(id)
- if refined:return refined
- var chosen=engraving_texture("node_"+str(id))
- if chosen:return chosen
- return preload("res://Код/Руны.gd").atlas_icon(id)
+ return preload("res://Код/Руны.gd").tree_icon(id)
 func node_portrait(p:Vector2,r:float,id:int,tone:float,theme:Color):
  var tex=node_texture(id)
  if tex:draw_texture_rect(tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color(tone,tone,tone,1.))
