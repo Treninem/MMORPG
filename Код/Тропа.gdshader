@@ -1,5 +1,6 @@
 shader_type spatial;
 uniform bool crypt;
+uniform bool river=false;
 uniform sampler2D grass : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dirt : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D paving : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -22,6 +23,16 @@ void fragment(){
  vec3 earth=texture(dirt,UV/4.).rgb*.62;
  vec3 stone=texture(paving,UV/4.).rgb*.62;
  vec3 ground=mix(turf,texture(rock,UV/6.).rgb,smoothstep(.04,.19,slope));
+ if(river){
+  float z=UV.y;
+  float cx=156.+sin((z+124.)*.051)*7.+sin((z+124.)*.021)*9.+smoothstep(-52.,10.,z)*25.;
+  float w=(8.5+2.4*sin((z+120.)*.076)+1.4*cos(z*.16)+smoothstep(-59.,25.,z)*37.)*(.25+.75*smoothstep(-300.,-235.,z))*(1.-smoothstep(42.,90.,z));
+  float s=abs(UV.x-cx)-w;
+  float edge=smoothstep(-301.,-273.,z)*(1.-smoothstep(61.,89.,z))*(1.-smoothstep(2.0,7.5,s+sin(z*1.73)*.63));
+  vec3 clay=mix(earth*vec3(.85,.89,.76),texture(rock,UV/3.5).rgb*vec3(.63,.65,.53),.31);
+  vec3 sand=mix(earth*vec3(1.11,1.08,.88),texture(rock,UV/3.5).rgb*vec3(.91,.90,.70),.26);
+  ground=mix(ground,mix(clay,sand,smoothstep(-56.,7.,z)),edge*.88);
+ }
  vec2 road_uv=(UV-road_origin)/road_size;
  if(!crypt && has_road_mask && all(greaterThanEqual(road_uv,vec2(0.0))) && all(lessThanEqual(road_uv,vec2(1.0)))){
   vec2 surface_mask=texture(road_mask,road_uv).rg;

@@ -10,6 +10,27 @@
 [ext_resource type="PackedScene" path="res://Сцены/H05.tscn" id="r8"]
 [ext_resource type="PackedScene" path="res://Сцены/Изгородь6.tscn" id="r9"]
 [ext_resource type="PackedScene" path="res://Сцены/Изгородь7.tscn" id="r10"]
+[ext_resource type="PackedScene" path="res://Сцены/H08.tscn" id="yard08"]
+[ext_resource type="PackedScene" path="res://Сцены/H09.tscn" id="yard09"]
+[ext_resource type="PackedScene" path="res://Сцены/H06.tscn" id="yard06"]
+[ext_resource type="PackedScene" path="res://Сцены/Изгородь5.tscn" id="fence"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Crate_Wooden.gltf" id="box"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Bucket_Wooden_1.gltf" id="bucket"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/log_stack.glb" id="wood"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Anvil_Log.gltf" id="anvil"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/MegaKit/Prop_Wagon.gltf" id="cart"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/fantasy-town/stall.glb" id="stall"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/plant_bushLarge.glb" id="new_bush"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/CommonTree_1.gltf" id="green"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/graveyard/lantern-glass.glb" id="lantern"]
+[ext_resource type="Texture2D" path="res://Ресурсы игры/dirt_floor_diff_1k.jpg" id="soil"]
+[sub_resource type="StandardMaterial3D" id="SouthGardenSoil"]
+albedo_texture = ExtResource("soil")
+albedo_color = Color(0.52,0.42,0.32,1)
+uv1_scale = Vector3(3,1,1)
+[sub_resource type="PlaneMesh" id="SouthBed"]
+size = Vector2(4.5,0.90)
+material = SubResource("SouthGardenSoil")
 [node name="Чанк_0_-3" type="Node3D"]
 [node name="H03" parent="." instance=ExtResource("r6")]
 position = Vector3(14,0,-201)
@@ -67,3 +88,673 @@ position = Vector3(75.0,0,-210.0)
 rotation = Vector3(0,1.570796,0)
 scale = Vector3(1,1,1)
 metadata/foot = Vector2(0.26,6.0)
+
+[node name="SouthFence00" parent="." instance=ExtResource("fence")]
+position = Vector3(9,0,-204)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(1.56,1,1)
+metadata/foot = Vector2(0.26,7.8)
+[node name="SouthFence01" parent="." instance=ExtResource("fence")]
+position = Vector3(14,0,-207.9)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(2.0,1,1)
+metadata/foot = Vector2(10,0.26)
+[node name="SouthFence02" parent="." instance=ExtResource("fence")]
+position = Vector3(19,0,-205.6)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(0.92,1,1)
+metadata/foot = Vector2(0.26,4.6)
+[node name="SouthFence03" parent="." instance=ExtResource("fence")]
+position = Vector3(14,0,-199.1)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(2.0,1,1)
+metadata/foot = Vector2(10,0.26)
+[node name="SouthFence04" parent="." instance=ExtResource("fence")]
+position = Vector3(13,0,-216.7)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(2.28,1,1)
+metadata/foot = Vector2(0.26,11.4)
+[node name="SouthFence05" parent="." instance=ExtResource("fence")]
+position = Vector3(19,0,-222.4)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(2.4,1,1)
+metadata/foot = Vector2(12,0.26)
+[node name="SouthFence06" parent="." instance=ExtResource("fence")]
+position = Vector3(25,0,-220.6)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(0.72,1,1)
+metadata/foot = Vector2(0.26,3.6)
+[node name="SouthFence07" parent="." instance=ExtResource("fence")]
+position = Vector3(19,0,-211)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(2.4,1,1)
+metadata/foot = Vector2(12,0.26)
+[node name="SouthFence08" parent="." instance=ExtResource("fence")]
+position = Vector3(25,0,-211.55)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(0.22,1,1)
+metadata/foot = Vector2(0.26,1.1)
+[node name="SouthFence09" parent="." instance=ExtResource("fence")]
+position = Vector3(49,0,-204)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.1,1,1)
+metadata/foot = Vector2(5.5,0.26)
+[node name="SouthFence10" parent="." instance=ExtResource("fence")]
+position = Vector3(54.5,0,-204)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.1,1,1)
+metadata/foot = Vector2(5.5,0.26)
+[node name="SouthFence11" parent="." instance=ExtResource("fence")]
+position = Vector3(51.5,0,-217.8)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.4,1,1)
+metadata/foot = Vector2(7.0,0.26)
+[node name="SouthFence12" parent="." instance=ExtResource("fence")]
+position = Vector3(48,0,-216.1)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(0.68,1,1)
+metadata/foot = Vector2(0.26,3.4)
+[node name="SouthFence13" parent="." instance=ExtResource("fence")]
+position = Vector3(58,0,-216.6)
+rotation = Vector3(0,1.5708,0)
+scale = Vector3(0.48,1,1)
+metadata/foot = Vector2(0.26,2.4)
+[node name="SouthGate0" parent="." instance=ExtResource("lantern")]
+position = Vector3(19.6,0,-203.2)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.15,1.15,1.15)
+metadata/foot = Vector2(0.46,0.46)
+[node name="SouthGate1" parent="." instance=ExtResource("lantern")]
+position = Vector3(24.5,0,-217.9)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.15,1.15,1.15)
+metadata/foot = Vector2(0.46,0.46)
+[node name="SouthGate2" parent="." instance=ExtResource("lantern")]
+position = Vector3(47.0,0,-212.4)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.15,1.15,1.15)
+metadata/foot = Vector2(0.46,0.46)
+[node name="SouthShed01" parent="." instance=ExtResource("yard08")]
+position = Vector3(11.7,0,-205.3)
+rotation = Vector3(0,1.5700,0)
+scale = Vector3(0.49,0.49,0.49)
+metadata/foot = Vector2(3.2,3.2)
+[node name="SouthShed02" parent="." instance=ExtResource("yard06")]
+position = Vector3(23.3,0,-220.0)
+rotation = Vector3(0,1.5700,0)
+scale = Vector3(0.45,0.45,0.45)
+metadata/foot = Vector2(2.9,2.9)
+[node name="SouthShed03" parent="." instance=ExtResource("yard09")]
+position = Vector3(49.2,0,-206.5)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.49,0.49,0.49)
+metadata/foot = Vector2(3.2,3.2)
+[node name="SouthShed04" parent="." instance=ExtResource("yard08")]
+position = Vector3(54.4,0,-215.1)
+rotation = Vector3(0,3.1400,0)
+scale = Vector3(0.47,0.47,0.47)
+metadata/foot = Vector2(3.1,3.1)
+[node name="SouthStack1" parent="." instance=ExtResource("wood")]
+position = Vector3(13.5,0,-206.6)
+rotation = Vector3(0,0.2000,0)
+scale = Vector3(1.55,1.55,1.55)
+metadata/foot = Vector2(1.2,0.9)
+[node name="SouthStack2" parent="." instance=ExtResource("wood")]
+position = Vector3(16.65,0,-206.6)
+rotation = Vector3(0,0.6000,0)
+scale = Vector3(1.65,1.65,1.65)
+metadata/foot = Vector2(1.3,1.0)
+[node name="SouthWellBucket" parent="." instance=ExtResource("bucket")]
+position = Vector3(16.9,0,-204.8)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.15,1.15,1.15)
+metadata/foot = Vector2(0.4,0.4)
+[node name="SouthCrate1" parent="." instance=ExtResource("box")]
+position = Vector3(20.5,0,-204.0)
+rotation = Vector3(0,0.3800,0)
+scale = Vector3(1.12,1.12,1.12)
+metadata/foot = Vector2(0.72,0.72)
+[node name="SouthCrate2" parent="." instance=ExtResource("box")]
+position = Vector3(22.0,0,-205.7)
+rotation = Vector3(0,1.2200,0)
+scale = Vector3(1.0,1.0,1.0)
+metadata/foot = Vector2(0.64,0.64)
+[node name="SouthCart" parent="." instance=ExtResource("cart")]
+position = Vector3(47.3,0,-208.1)
+rotation = Vector3(0,1.4800,0)
+scale = Vector3(0.9,0.9,0.9)
+metadata/foot = Vector2(1.5,1.2)
+[node name="SouthAnvil" parent="." instance=ExtResource("anvil")]
+position = Vector3(50.4,0,-214.05)
+rotation = Vector3(0,1.5700,0)
+scale = Vector3(1.1,1.1,1.1)
+metadata/foot = Vector2(1.1,1.0)
+[node name="SouthQuench" parent="." instance=ExtResource("bucket")]
+position = Vector3(49.75,0,-215.1)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.2,1.2,1.2)
+metadata/foot = Vector2(0.46,0.46)
+[node name="SouthCrafterStock" parent="." instance=ExtResource("wood")]
+position = Vector3(51.65,0,-216.7)
+rotation = Vector3(0,0.1000,0)
+scale = Vector3(1.4,1.4,1.4)
+metadata/foot = Vector2(1.1,0.9)
+[node name="SouthCartLoad" parent="." instance=ExtResource("box")]
+position = Vector3(47.8,0,-207.0)
+rotation = Vector3(0,0.9500,0)
+scale = Vector3(1.1,1.1,1.1)
+metadata/foot = Vector2(0.74,0.74)
+[node name="SouthMarket01" parent="." instance=ExtResource("stall")]
+position = Vector3(53,0,-207.25)
+rotation = Vector3(0,1.5000,0)
+scale = Vector3(1.55,1.55,1.55)
+metadata/foot = Vector2(1.6,1.55)
+[node name="SouthMarket02" parent="." instance=ExtResource("stall")]
+position = Vector3(53.6,0,-210.7)
+rotation = Vector3(0,1.7000,0)
+scale = Vector3(1.45,1.45,1.45)
+metadata/foot = Vector2(1.55,1.45)
+[node name="SouthVendorCrate" parent="." instance=ExtResource("box")]
+position = Vector3(51.65,0,-207.75)
+rotation = Vector3(0,0.3000,0)
+scale = Vector3(1.0,1.0,1.0)
+metadata/foot = Vector2(0.72,0.72)
+[node name="SouthVendorBucket" parent="." instance=ExtResource("bucket")]
+position = Vector3(52.15,0,-209.55)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.0,1.0,1.0)
+metadata/foot = Vector2(0.45,0.45)
+[node name="SouthOrchard1" parent="." instance=ExtResource("green")]
+position = Vector3(14.9,0,-213.2)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.49,0.49,0.49)
+metadata/foot = Vector2(0.5,0.5)
+[node name="SouthOrchard2" parent="." instance=ExtResource("green")]
+position = Vector3(14.7,0,-220.5)
+rotation = Vector3(0,0.6000,0)
+scale = Vector3(0.54,0.54,0.54)
+metadata/foot = Vector2(0.55,0.55)
+[node name="SouthYardTree" parent="." instance=ExtResource("green")]
+position = Vector3(30.7,0,-218.5)
+rotation = Vector3(0,0.8800,0)
+scale = Vector3(0.57,0.57,0.57)
+metadata/foot = Vector2(0.67,0.67)
+[node name="SouthBeds0" type="MeshInstance3D" parent="."]
+position = Vector3(17.6,0.045,-214)
+mesh = SubResource("SouthBed")
+[node name="SouthPlant00" parent="." instance=ExtResource("new_bush")]
+position = Vector3(16.1,0,-214)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant01" parent="." instance=ExtResource("new_bush")]
+position = Vector3(17.1,0,-214)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant02" parent="." instance=ExtResource("new_bush")]
+position = Vector3(18.1,0,-214)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant03" parent="." instance=ExtResource("new_bush")]
+position = Vector3(19.1,0,-214)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthBeds1" type="MeshInstance3D" parent="."]
+position = Vector3(17.6,0.045,-215.6)
+mesh = SubResource("SouthBed")
+[node name="SouthPlant10" parent="." instance=ExtResource("new_bush")]
+position = Vector3(16.1,0,-215.6)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant11" parent="." instance=ExtResource("new_bush")]
+position = Vector3(17.1,0,-215.6)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant12" parent="." instance=ExtResource("new_bush")]
+position = Vector3(18.1,0,-215.6)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant13" parent="." instance=ExtResource("new_bush")]
+position = Vector3(19.1,0,-215.6)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthBeds2" type="MeshInstance3D" parent="."]
+position = Vector3(17.6,0.045,-217.2)
+mesh = SubResource("SouthBed")
+[node name="SouthPlant20" parent="." instance=ExtResource("new_bush")]
+position = Vector3(16.1,0,-217.2)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant21" parent="." instance=ExtResource("new_bush")]
+position = Vector3(17.1,0,-217.2)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant22" parent="." instance=ExtResource("new_bush")]
+position = Vector3(18.1,0,-217.2)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant23" parent="." instance=ExtResource("new_bush")]
+position = Vector3(19.1,0,-217.2)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthBeds3" type="MeshInstance3D" parent="."]
+position = Vector3(17.6,0.045,-218.8)
+mesh = SubResource("SouthBed")
+[node name="SouthPlant30" parent="." instance=ExtResource("new_bush")]
+position = Vector3(16.1,0,-218.8)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant31" parent="." instance=ExtResource("new_bush")]
+position = Vector3(17.1,0,-218.8)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant32" parent="." instance=ExtResource("new_bush")]
+position = Vector3(18.1,0,-218.8)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthPlant33" parent="." instance=ExtResource("new_bush")]
+position = Vector3(19.1,0,-218.8)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.92,0.92,0.92)
+[node name="SouthVerge0" parent="." instance=ExtResource("new_bush")]
+position = Vector3(7.2,0,-205.4)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.1,1.1,1.1)
+[node name="SouthVerge1" parent="." instance=ExtResource("new_bush")]
+position = Vector3(22.1,0,-209.0)
+rotation = Vector3(0,0.9700,0)
+scale = Vector3(1.35,1.35,1.35)
+[node name="SouthVerge2" parent="." instance=ExtResource("new_bush")]
+position = Vector3(28.7,0,-213)
+rotation = Vector3(0,1.9400,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="SouthVerge3" parent="." instance=ExtResource("new_bush")]
+position = Vector3(29.4,0,-218.7)
+rotation = Vector3(0,2.9100,0)
+scale = Vector3(1.1,1.1,1.1)
+[node name="SouthVerge4" parent="." instance=ExtResource("new_bush")]
+position = Vector3(32.4,0,-220.6)
+rotation = Vector3(0,3.8800,0)
+scale = Vector3(1.35,1.35,1.35)
+[node name="SouthVerge5" parent="." instance=ExtResource("new_bush")]
+position = Vector3(56.8,0,-216.35)
+rotation = Vector3(0,4.8500,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="SouthVerge6" parent="." instance=ExtResource("new_bush")]
+position = Vector3(64.4,0,-216.7)
+rotation = Vector3(0,5.8200,0)
+scale = Vector3(1.1,1.1,1.1)
+[node name="SouthVerge7" parent="." instance=ExtResource("new_bush")]
+position = Vector3(64.9,0,-210)
+rotation = Vector3(0,6.7900,0)
+scale = Vector3(1.35,1.35,1.35)
+[node name="SouthVerge8" parent="." instance=ExtResource("new_bush")]
+position = Vector3(58.4,0,-203)
+rotation = Vector3(0,7.7600,0)
+scale = Vector3(1.6,1.6,1.6)
+[node name="SouthShed05" parent="." instance=ExtResource("yard06")]
+position = Vector3(33.35,0,-204.4)
+rotation = Vector3(0,1.52,0)
+scale = Vector3(0.6,0.6,0.6)
+metadata/foot = Vector2(3.7,3.8)
+[node name="SouthShed06" parent="." instance=ExtResource("yard09")]
+position = Vector3(32.5,0,-221.8)
+rotation = Vector3(0,1.78,0)
+scale = Vector3(0.53,0.53,0.53)
+metadata/foot = Vector2(3.3,3.4)
+[node name="SouthStreetBench" parent="." instance=ExtResource("stall")]
+position = Vector3(35.65,0,-206.3)
+rotation = Vector3(0,1.49,0)
+scale = Vector3(1.3,1.3,1.3)
+metadata/foot = Vector2(1.25,1.2)
+[node name="SouthStreetLogs" parent="." instance=ExtResource("wood")]
+position = Vector3(32.7,0,-208.1)
+rotation = Vector3(0,1.05,0)
+scale = Vector3(1.55,1.55,1.55)
+metadata/foot = Vector2(1.05,0.95)
+[node name="SouthStreetStack" parent="." instance=ExtResource("box")]
+position = Vector3(33.3,0,-218.2)
+rotation = Vector3(0,1.28,0)
+scale = Vector3(1.12,1.12,1.12)
+metadata/foot = Vector2(0.72,0.72)
+[node name="SouthStreetYardFenceA" parent="." instance=ExtResource("fence")]
+position = Vector3(35.6,0,-203.7)
+rotation = Vector3(0,1.57,0)
+scale = Vector3(0.71,1.0,1.0)
+metadata/foot = Vector2(0.26,3.55)
+[node name="SouthStreetYardFenceB" parent="." instance=ExtResource("fence")]
+position = Vector3(33.6,0,-211.5)
+rotation = Vector3(0,0.0,0)
+scale = Vector3(0.8,1.0,1.0)
+metadata/foot = Vector2(4.0,0.26)
+[node name="SouthStreetYardFenceC" parent="." instance=ExtResource("fence")]
+position = Vector3(33.7,0,-224.5)
+rotation = Vector3(0,0.0,0)
+scale = Vector3(0.91,1.0,1.0)
+metadata/foot = Vector2(4.55,0.26)
+[node name="SouthStreetCanopy" parent="." instance=ExtResource("green")]
+position = Vector3(30.0,0,-206.2)
+rotation = Vector3(0,1.16,0)
+scale = Vector3(0.63,0.63,0.63)
+metadata/foot = Vector2(0.67,0.67)
+[node name="SouthStreetPlantA" parent="." instance=ExtResource("new_bush")]
+position = Vector3(35.85,0,-204.8)
+rotation = Vector3(0,1.51,0)
+scale = Vector3(1.25,1.25,1.25)
+[node name="SouthStreetPlantB" parent="." instance=ExtResource("new_bush")]
+position = Vector3(32.6,0,-224.9)
+rotation = Vector3(0,0.68,0)
+scale = Vector3(1.4,1.4,1.4)
+[node name="SouthLinkTree00" parent="." instance=ExtResource("r3")]
+position = Vector3(6.7,0,-198.3)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.51,0.51,0.51)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree01" parent="." instance=ExtResource("green")]
+position = Vector3(7.2,0,-206.4)
+rotation = Vector3(0,2.3900,0)
+scale = Vector3(0.56,0.56,0.56)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree02" parent="." instance=ExtResource("r3")]
+position = Vector3(9,0,-212)
+rotation = Vector3(0,4.7800,0)
+scale = Vector3(0.47,0.47,0.47)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree03" parent="." instance=ExtResource("green")]
+position = Vector3(8.2,0,-216.7)
+rotation = Vector3(0,0.8868,0)
+scale = Vector3(0.58,0.58,0.58)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree04" parent="." instance=ExtResource("r3")]
+position = Vector3(11.3,0,-222.8)
+rotation = Vector3(0,3.2768,0)
+scale = Vector3(0.53,0.53,0.53)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree05" parent="." instance=ExtResource("green")]
+position = Vector3(21.0,0,-225.5)
+rotation = Vector3(0,5.6668,0)
+scale = Vector3(0.51,0.51,0.51)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree06" parent="." instance=ExtResource("r3")]
+position = Vector3(27.0,0,-223.5)
+rotation = Vector3(0,1.7736,0)
+scale = Vector3(0.51,0.51,0.51)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree07" parent="." instance=ExtResource("green")]
+position = Vector3(28.2,0,-219.8)
+rotation = Vector3(0,4.1636,0)
+scale = Vector3(0.52,0.52,0.52)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree08" parent="." instance=ExtResource("r3")]
+position = Vector3(35.65,0,-217.4)
+rotation = Vector3(0,0.2704,0)
+scale = Vector3(0.49,0.49,0.49)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree09" parent="." instance=ExtResource("green")]
+position = Vector3(34.85,0,-207.8)
+rotation = Vector3(0,2.6604,0)
+scale = Vector3(0.44,0.44,0.44)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree10" parent="." instance=ExtResource("r3")]
+position = Vector3(28.8,0,-207.7)
+rotation = Vector3(0,5.0504,0)
+scale = Vector3(0.51,0.51,0.51)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree11" parent="." instance=ExtResource("green")]
+position = Vector3(50.3,0,-201.5)
+rotation = Vector3(0,1.1573,0)
+scale = Vector3(0.56,0.56,0.56)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree12" parent="." instance=ExtResource("r3")]
+position = Vector3(58.4,0,-199.9)
+rotation = Vector3(0,3.5473,0)
+scale = Vector3(0.55,0.55,0.55)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree13" parent="." instance=ExtResource("green")]
+position = Vector3(65.8,0,-202.5)
+rotation = Vector3(0,5.9373,0)
+scale = Vector3(0.52,0.52,0.52)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree14" parent="." instance=ExtResource("r3")]
+position = Vector3(66.1,0,-211.3)
+rotation = Vector3(0,2.0441,0)
+scale = Vector3(0.49,0.49,0.49)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree15" parent="." instance=ExtResource("green")]
+position = Vector3(63.9,0,-223.2)
+rotation = Vector3(0,4.4341,0)
+scale = Vector3(0.6,0.6,0.6)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree16" parent="." instance=ExtResource("r3")]
+position = Vector3(63.4,0,-226.8)
+rotation = Vector3(0,0.5409,0)
+scale = Vector3(0.53,0.53,0.53)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree17" parent="." instance=ExtResource("green")]
+position = Vector3(54.6,0,-229.4)
+rotation = Vector3(0,2.9309,0)
+scale = Vector3(0.58,0.58,0.58)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree18" parent="." instance=ExtResource("r3")]
+position = Vector3(49.5,0,-228.7)
+rotation = Vector3(0,5.3209,0)
+scale = Vector3(0.49,0.49,0.49)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree19" parent="." instance=ExtResource("green")]
+position = Vector3(9.3,0,-229.0)
+rotation = Vector3(0,1.4277,0)
+scale = Vector3(0.48,0.48,0.48)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree20" parent="." instance=ExtResource("r3")]
+position = Vector3(13.1,0,-229.6)
+rotation = Vector3(0,3.8177,0)
+scale = Vector3(0.59,0.59,0.59)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkTree21" parent="." instance=ExtResource("green")]
+position = Vector3(16.0,0,-227.5)
+rotation = Vector3(0,6.2077,0)
+scale = Vector3(0.52,0.52,0.52)
+metadata/foot = Vector2(0.58,0.58)
+[node name="SouthLinkShrub00" parent="." instance=ExtResource("new_bush")]
+position = Vector3(10.3,0,-197.3)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub01" parent="." instance=ExtResource("new_bush")]
+position = Vector3(12.0,0,-197.2)
+rotation = Vector3(0,1.7200,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub02" parent="." instance=ExtResource("new_bush")]
+position = Vector3(15.1,0,-197.4)
+rotation = Vector3(0,3.4400,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub03" parent="." instance=ExtResource("new_bush")]
+position = Vector3(17.2,0,-197.2)
+rotation = Vector3(0,5.1600,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub04" parent="." instance=ExtResource("new_bush")]
+position = Vector3(8.5,0,-207.0)
+rotation = Vector3(0,0.5968,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub05" parent="." instance=ExtResource("new_bush")]
+position = Vector3(10.4,0,-208.3)
+rotation = Vector3(0,2.3168,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub06" parent="." instance=ExtResource("new_bush")]
+position = Vector3(12.2,0,-208.6)
+rotation = Vector3(0,4.0368,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub07" parent="." instance=ExtResource("new_bush")]
+position = Vector3(14.6,0,-208.5)
+rotation = Vector3(0,5.7568,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub08" parent="." instance=ExtResource("new_bush")]
+position = Vector3(16.4,0,-208.6)
+rotation = Vector3(0,1.1936,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub09" parent="." instance=ExtResource("new_bush")]
+position = Vector3(16.3,0,-210.0)
+rotation = Vector3(0,2.9136,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub10" parent="." instance=ExtResource("new_bush")]
+position = Vector3(13.0,0,-223.3)
+rotation = Vector3(0,4.6336,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub11" parent="." instance=ExtResource("new_bush")]
+position = Vector3(14.6,0,-223.5)
+rotation = Vector3(0,0.0704,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub12" parent="." instance=ExtResource("new_bush")]
+position = Vector3(16.5,0,-223.8)
+rotation = Vector3(0,1.7904,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub13" parent="." instance=ExtResource("new_bush")]
+position = Vector3(18.4,0,-223.6)
+rotation = Vector3(0,3.5104,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub14" parent="." instance=ExtResource("new_bush")]
+position = Vector3(21.2,0,-223.4)
+rotation = Vector3(0,5.2304,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub15" parent="." instance=ExtResource("new_bush")]
+position = Vector3(26.7,0,-216.8)
+rotation = Vector3(0,0.6673,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub16" parent="." instance=ExtResource("new_bush")]
+position = Vector3(27.6,0,-217.6)
+rotation = Vector3(0,2.3873,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub17" parent="." instance=ExtResource("new_bush")]
+position = Vector3(28.2,0,-214.2)
+rotation = Vector3(0,4.1073,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub18" parent="." instance=ExtResource("new_bush")]
+position = Vector3(29.2,0,-213.2)
+rotation = Vector3(0,5.8273,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub19" parent="." instance=ExtResource("new_bush")]
+position = Vector3(35.2,0,-216.2)
+rotation = Vector3(0,1.2641,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub20" parent="." instance=ExtResource("new_bush")]
+position = Vector3(35.8,0,-215.0)
+rotation = Vector3(0,2.9841,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub21" parent="." instance=ExtResource("new_bush")]
+position = Vector3(36.3,0,-214.2)
+rotation = Vector3(0,4.7041,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub22" parent="." instance=ExtResource("new_bush")]
+position = Vector3(51.6,0,-202.0)
+rotation = Vector3(0,0.1409,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub23" parent="." instance=ExtResource("new_bush")]
+position = Vector3(53.4,0,-202.0)
+rotation = Vector3(0,1.8609,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub24" parent="." instance=ExtResource("new_bush")]
+position = Vector3(55.3,0,-202.1)
+rotation = Vector3(0,3.5809,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub25" parent="." instance=ExtResource("new_bush")]
+position = Vector3(57,0,-202.3)
+rotation = Vector3(0,5.3009,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub26" parent="." instance=ExtResource("new_bush")]
+position = Vector3(62.2,0,-202.2)
+rotation = Vector3(0,0.7377,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub27" parent="." instance=ExtResource("new_bush")]
+position = Vector3(64.8,0,-207.8)
+rotation = Vector3(0,2.4577,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub28" parent="." instance=ExtResource("new_bush")]
+position = Vector3(64.8,0,-209.6)
+rotation = Vector3(0,4.1777,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub29" parent="." instance=ExtResource("new_bush")]
+position = Vector3(64.6,0,-211.3)
+rotation = Vector3(0,5.8977,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub30" parent="." instance=ExtResource("new_bush")]
+position = Vector3(52.7,0,-224.9)
+rotation = Vector3(0,1.3345,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthLinkShrub31" parent="." instance=ExtResource("new_bush")]
+position = Vector3(54.6,0,-225.3)
+rotation = Vector3(0,3.0545,0)
+scale = Vector3(1.36,1.36,1.36)
+[node name="SouthLinkShrub32" parent="." instance=ExtResource("new_bush")]
+position = Vector3(57.1,0,-224.9)
+rotation = Vector3(0,4.7745,0)
+scale = Vector3(1.15,1.15,1.15)
+[node name="SouthLinkShrub33" parent="." instance=ExtResource("new_bush")]
+position = Vector3(60.3,0,-223.6)
+rotation = Vector3(0,0.2113,0)
+scale = Vector3(1.52,1.52,1.52)
+[node name="SouthLinkShrub34" parent="." instance=ExtResource("new_bush")]
+position = Vector3(62.6,0,-222.7)
+rotation = Vector3(0,1.9313,0)
+scale = Vector3(1.9,1.9,1.9)
+[node name="SouthPocketBed0" type="MeshInstance3D" parent="."]
+position = Vector3(12.5,0.045,-209.2)
+scale = Vector3(0.64,1,1)
+mesh = SubResource("SouthBed")
+[node name="SouthPocketPlant00" parent="." instance=ExtResource("new_bush")]
+position = Vector3(11.78,0,-209.2)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant01" parent="." instance=ExtResource("new_bush")]
+position = Vector3(12.5,0,-209.2)
+rotation = Vector3(0,0.7000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant02" parent="." instance=ExtResource("new_bush")]
+position = Vector3(13.22,0,-209.2)
+rotation = Vector3(0,1.4000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketBed1" type="MeshInstance3D" parent="."]
+position = Vector3(18.7,0.045,-226.0)
+scale = Vector3(0.64,1,1)
+mesh = SubResource("SouthBed")
+[node name="SouthPocketPlant10" parent="." instance=ExtResource("new_bush")]
+position = Vector3(17.98,0,-226.0)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant11" parent="." instance=ExtResource("new_bush")]
+position = Vector3(18.7,0,-226.0)
+rotation = Vector3(0,0.7000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant12" parent="." instance=ExtResource("new_bush")]
+position = Vector3(19.419999999999998,0,-226.0)
+rotation = Vector3(0,1.4000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketBed2" type="MeshInstance3D" parent="."]
+position = Vector3(63.1,0.045,-221.6)
+scale = Vector3(0.64,1,1)
+mesh = SubResource("SouthBed")
+[node name="SouthPocketPlant20" parent="." instance=ExtResource("new_bush")]
+position = Vector3(62.38,0,-221.6)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant21" parent="." instance=ExtResource("new_bush")]
+position = Vector3(63.1,0,-221.6)
+rotation = Vector3(0,0.7000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant22" parent="." instance=ExtResource("new_bush")]
+position = Vector3(63.82,0,-221.6)
+rotation = Vector3(0,1.4000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketBed3" type="MeshInstance3D" parent="."]
+position = Vector3(52.9,0.045,-227.4)
+scale = Vector3(0.64,1,1)
+mesh = SubResource("SouthBed")
+[node name="SouthPocketPlant30" parent="." instance=ExtResource("new_bush")]
+position = Vector3(52.18,0,-227.4)
+rotation = Vector3(0,0.0000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant31" parent="." instance=ExtResource("new_bush")]
+position = Vector3(52.9,0,-227.4)
+rotation = Vector3(0,0.7000,0)
+scale = Vector3(0.9,0.9,0.9)
+[node name="SouthPocketPlant32" parent="." instance=ExtResource("new_bush")]
+position = Vector3(53.62,0,-227.4)
+rotation = Vector3(0,1.4000,0)
+scale = Vector3(0.9,0.9,0.9)

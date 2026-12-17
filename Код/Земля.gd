@@ -6,6 +6,8 @@ var active={}
 var crypt=false
 var relief=preload("res://Ресурсы игры/aerial_grass_rock_disp_1k.jpg").get_image()
 var roads=[]
+var rivers_enabled=true
+var rivers=preload("res://Код/РечнаяЗона.gd").new()
 var tiles={}
 var last=Vector2i(999,999)
 var terrain_mat=ShaderMaterial.new()
@@ -13,7 +15,10 @@ static var cached_road_svg=""
 static var cached_road_mask:ImageTexture
 static var cached_road_rect=Rect2()
 func _ready():
+ rivers_enabled=not get_tree().get_meta("water_preview_off",false)
+ add_child(rivers)
  terrain_mat.shader=preload("res://Код/Тропа.gdshader")
+ terrain_mat.set_shader_parameter("river",rivers_enabled and not crypt)
  for k in ["grass","paving","dirt","rock"]:
   var names={"grass":"aerial_grass_rock","paving":"cobblestone_floor_01","dirt":"dirt_floor","rock":"rocky_terrain_02"}
   terrain_mat.set_shader_parameter(k,load("res://Ресурсы игры/"+names[k]+"_diff_1k.jpg"))
@@ -80,7 +85,8 @@ func height(x,z):
  var p=Vector2(x,z)
  var cover=smoothstep(8.,25.,p.length())*smoothstep(42.,68.,p.distance_to(Vector2(43,-185)))
  var rolling=(sin(x*.037+z*.014)*1.25+cos(z*.067-x*.011)*.8+sin((x-z)*.072)*.35)
- return lerpf(rolling*cover,outer,weight)
+ var base=lerpf(rolling*cover,outer,weight)
+ return rivers.terrain_blend(base,x,z) if rivers_enabled else base
 
 func ground_y(x:float,z:float) -> float:
  if crypt:return height(x,z)
@@ -137,6 +143,7 @@ func build(key):
  surface(st,node,terrain_mat,true)
  var path="res://Сцены/Участок/Чанк_%d_%d.tscn"%[key.x,key.y]
  if ResourceLoader.exists(path):get_parent().populate(node,load(path).instantiate())
+ if rivers_enabled:rivers.add_chunk(key,node,self)
  return node
 var cells2={}
 var gate_open=false

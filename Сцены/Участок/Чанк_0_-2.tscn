@@ -31,6 +31,12 @@
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Crate_Wooden.gltf" id="court_crate"]
 [ext_resource type="PackedScene" path="res://Ресурсы игры/Долина/Anvil_Log.gltf" id="court_anvil"]
 [ext_resource type="Texture2D" path="res://Ресурсы игры/dirt_floor_diff_1k.jpg" id="garden_dirt"]
+[ext_resource type="PackedScene" path="res://Сцены/ЛесЗапад/Модели/birch-tree-1/scene.gltf" id="wbirch"]
+[ext_resource type="PackedScene" path="res://Сцены/ЛесЗапад/Модели/birch-tree-1/autumn.gltf" id="wbirch_fall"]
+[ext_resource type="PackedScene" path="res://Сцены/ЛесЗапад/Модели/pine-tree-1/scene.gltf" id="wpine"]
+[ext_resource type="PackedScene" path="res://Ресурсы игры/nature/plant_bushLarge.glb" id="wbush"]
+[ext_resource type="Script" path="res://Сцены/ЛесЗапад/Подлесок.gd" id="wfloor"]
+
 [sub_resource type="StandardMaterial3D" id="MatGarden"]
 albedo_color = Color(0.55,0.42,0.30,1)
 albedo_texture = ExtResource("garden_dirt")
@@ -69,11 +75,13 @@ position = Vector3(75,0,-165)
 rotation = Vector3(0,-1.5707963267948966,0)
 scale = Vector3(0.8,1,0.8)
 metadata/foot = Vector2(4.800000000000001,4.800000000000001)
-[node name="T-H07" parent="." instance=ExtResource("r11")]
+[node name="T-H07" parent="." instance=ExtResource("wbirch")]
 position = Vector3(8,0,-132)
-rotation = Vector3(0,14.399999999999999,0)
-scale = Vector3(1,1,1)
-metadata/foot = Vector2(0.75,0.75)
+rotation = Vector3(0,-1.203,0)
+scale = Vector3(1.045,1.045,1.045)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.78,0.78)
+
 [node name="T-M05" parent="." instance=ExtResource("r10")]
 position = Vector3(20,0,-109)
 rotation = Vector3(0,9.6,0)
@@ -454,41 +462,53 @@ position = Vector3(23.25,0,-139.7)
 rotation = Vector3(0,0.00000,0)
 scale = Vector3(0.72,0.72,0.72)
 metadata/foot = Vector2(0.84,0.84)
-[node name="CrossingTree01" parent="." instance=ExtResource("r10")]
+[node name="CrossingTree01" parent="." instance=ExtResource("wpine")]
 position = Vector3(15,0,-142)
-rotation = Vector3(0,1.80000,0)
-scale = Vector3(0.88,0.88,0.88)
-metadata/foot = Vector2(0.84,0.84)
-[node name="CrossingTree02" parent="." instance=ExtResource("r11")]
+rotation = Vector3(0,-0.053,0)
+scale = Vector3(1.479,1.479,1.479)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.61,0.61)
+
+[node name="CrossingTree02" parent="." instance=ExtResource("wbirch_fall")]
 position = Vector3(15,0,-156)
-rotation = Vector3(0,3.60000,0)
-scale = Vector3(0.73,0.73,0.73)
-metadata/foot = Vector2(0.84,0.84)
-[node name="CrossingTree03" parent="." instance=ExtResource("r9")]
+rotation = Vector3(0,-0.834,0)
+scale = Vector3(1.055,1.055,1.055)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.78,0.78)
+
+[node name="CrossingTree03" parent="." instance=ExtResource("wbirch_fall")]
 position = Vector3(12,0,-158)
-rotation = Vector3(0,5.40000,0)
-scale = Vector3(0.78,0.78,0.78)
-metadata/foot = Vector2(0.84,0.84)
+rotation = Vector3(0,-0.976,0)
+scale = Vector3(1.013,1.013,1.013)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.78,0.78)
+
 [node name="CrossingTree04" parent="." instance=ExtResource("r10")]
 position = Vector3(8,0,-160)
 rotation = Vector3(0,7.20000,0)
 scale = Vector3(0.89,0.89,0.89)
 metadata/foot = Vector2(0.84,0.84)
-[node name="CrossingTree05" parent="." instance=ExtResource("r11")]
+[node name="CrossingTree05" parent="." instance=ExtResource("wbirch")]
 position = Vector3(7,0,-144)
-rotation = Vector3(0,9.00000,0)
-scale = Vector3(0.83,0.83,0.83)
-metadata/foot = Vector2(0.84,0.84)
-[node name="CrossingTree06" parent="." instance=ExtResource("r9")]
+rotation = Vector3(0,1.831,0)
+scale = Vector3(0.829,0.829,0.829)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.78,0.78)
+
+[node name="CrossingTree06" parent="." instance=ExtResource("wpine")]
 position = Vector3(3,0,-141)
-rotation = Vector3(0,10.80000,0)
-scale = Vector3(1.04,1.04,1.04)
-metadata/foot = Vector2(0.84,0.84)
-[node name="CrossingTree07" parent="." instance=ExtResource("r10")]
+rotation = Vector3(0,1.746,0)
+scale = Vector3(1.068,1.068,1.068)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.61,0.61)
+
+[node name="CrossingTree07" parent="." instance=ExtResource("wbirch_fall")]
 position = Vector3(4,0,-158)
-rotation = Vector3(0,12.60000,0)
-scale = Vector3(0.93,0.93,0.93)
-metadata/foot = Vector2(0.84,0.84)
+rotation = Vector3(0,-0.184,0)
+scale = Vector3(1.005,1.005,1.005)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.78,0.78)
+
 [node name="GardenSoil0" type="MeshInstance3D" parent="."]
 position = Vector3(18.7,0.045,-166.7)
 mesh = SubResource("GardenSoil")
@@ -553,3 +573,115 @@ position = Vector3(15.8,0,-167.6)
 rotation = Vector3(0,0.120,0)
 scale = Vector3(1.32,1.32,1.32)
 metadata/foot = Vector2(0.62,0.65)
+
+[node name="WForestTree00" parent="." instance=ExtResource("wbirch_fall")]
+position = Vector3(6.87,0,-136.19)
+rotation = Vector3(0,4.364,0)
+scale = Vector3(0.928,0.903,1.008)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.8,0.8)
+
+[node name="WForestTree01" parent="." instance=ExtResource("wbirch_fall")]
+position = Vector3(5.04,0,-154.82)
+rotation = Vector3(0,0.922,0)
+scale = Vector3(0.794,0.891,0.944)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.8,0.8)
+
+[node name="WForestTree02" parent="." instance=ExtResource("wbirch")]
+position = Vector3(3.3,0,-165.24)
+rotation = Vector3(0,2.839,0)
+scale = Vector3(0.904,1.007,0.995)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.8,0.8)
+
+[node name="WForestTree03" parent="." instance=ExtResource("wpine")]
+position = Vector3(0.73,0,-159.53)
+rotation = Vector3(0,0.156,0)
+scale = Vector3(0.86,1.496,1.167)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.68,0.68)
+
+[node name="WForestTree04" parent="." instance=ExtResource("wpine")]
+position = Vector3(2.65,0,-135.56)
+rotation = Vector3(0,2.728,0)
+scale = Vector3(0.949,1.222,0.872)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.68,0.68)
+
+[node name="WForestTree05" parent="." instance=ExtResource("wbirch_fall")]
+position = Vector3(10.01,0,-155.47)
+rotation = Vector3(0,3.658,0)
+scale = Vector3(1.05,0.897,1.091)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.8,0.8)
+
+[node name="WForestTree06" parent="." instance=ExtResource("wbirch")]
+position = Vector3(11,0,-136.73)
+rotation = Vector3(0,0.252,0)
+scale = Vector3(0.728,0.781,0.814)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.8,0.8)
+
+[node name="WForestTree07" parent="." instance=ExtResource("wbirch")]
+position = Vector3(5.18,0,-161.92)
+rotation = Vector3(0,5.38,0)
+scale = Vector3(0.784,0.85,0.949)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.8,0.8)
+
+[node name="WForestTree08" parent="." instance=ExtResource("wbirch_fall")]
+position = Vector3(12.08,0,-143.28)
+rotation = Vector3(0,5.222,0)
+scale = Vector3(0.811,0.975,0.888)
+metadata/roadside_decor = true
+metadata/foot = Vector2(0.8,0.8)
+
+[node name="WForestBush00" parent="." instance=ExtResource("wbush")]
+position = Vector3(5,0,-145)
+rotation = Vector3(0,3.282,0)
+scale = Vector3(1.062,1.062,1.062)
+metadata/roadside_decor = true
+
+[node name="WForestBush01" parent="." instance=ExtResource("wbush")]
+position = Vector3(7,0,-144)
+rotation = Vector3(0,4.63,0)
+scale = Vector3(1.053,1.053,1.053)
+metadata/roadside_decor = true
+
+[node name="WForestBush02" parent="." instance=ExtResource("wbush")]
+position = Vector3(7.5,0,-155)
+rotation = Vector3(0,5.111,0)
+scale = Vector3(1.343,1.343,1.343)
+metadata/roadside_decor = true
+
+[node name="WForestBush03" parent="." instance=ExtResource("wbush")]
+position = Vector3(9,0,-154)
+rotation = Vector3(0,4.37,0)
+scale = Vector3(0.89,0.89,0.89)
+metadata/roadside_decor = true
+
+[node name="WForestBush04" parent="." instance=ExtResource("wbush")]
+position = Vector3(12,0,-142)
+rotation = Vector3(0,2.782,0)
+scale = Vector3(1.302,1.302,1.302)
+metadata/roadside_decor = true
+
+[node name="WForestBush05" parent="." instance=ExtResource("wbush")]
+position = Vector3(1.6,0,-146)
+rotation = Vector3(0,0.265,0)
+scale = Vector3(0.931,0.931,0.931)
+metadata/roadside_decor = true
+
+[node name="WForestBush06" parent="." instance=ExtResource("wbush")]
+position = Vector3(2.3,0,-158)
+rotation = Vector3(0,4.084,0)
+scale = Vector3(1.206,1.206,1.206)
+metadata/roadside_decor = true
+
+[node name="WForestFloor" type="Node3D" parent="."]
+script = ExtResource("wfloor")
+field = Rect2(0,-169,19.5,35)
+seed_value = 2938
+windows = PackedVector3Array(-10.8,-143,3.8,-34.2,-166.8,4,7.5,-141.5,4.4)
+flower_groups = PackedVector3Array(-17,-148.8,1.25,-21.5,-156.0,1.15,-29,-148.1,1.5,-10.0,-155.5,1.30,7.6,-146.5,1.18,4.5,-154.1,1.02)
