@@ -18,6 +18,8 @@ var prepared={}
 var weapons={}
 var ranged=false
 var walking=false
+var gait=0.0
+const BLEND_SECONDS=.32
 var shot
 var ranged_keys=[]
 var clip_cache={}
@@ -113,13 +115,14 @@ func rebuild():
   else:
    layer_fit.bind_display(cloth)
  grip_basis=contacts[0][0].basis
+ gait=float(walking)
  prepare_clip()
  title.text="%s  ·  %s  ·  %s\n1  меч    2  двуручник    3  два кинжала    4–6 щиты     Tab  скелет      Space  поза\nМаркеры кистей: R бронза, L синий. Синим на двуручнике отмечена точка для второй кисти."%[BODIES[model_index],REPORT_POSES[pose_index],FILES[mode_index]]
  if ranged:
+  ranged_title()
+
+func ranged_title():
   title.text="Арбалет  ·  "+BODIES[model_index]+("  ·  Шаг" if walking else "  ·  Стойка")+"\nW  шаг/стойка    Space  повтор    P  пауза    Tab  фигура    B  выход"
-  if walking:
-   apply_clip(shot.RELEASE)
-   apply_clip(0.)
 func socket(name:String)->BoneAttachment3D:
  var a=BoneAttachment3D.new()
  rig.add_child(a)
@@ -131,13 +134,8 @@ func bend(name:String,axis:Vector3,angle:float):
 func _unhandled_key_input(event):
  if not event.pressed or event.echo:return
  if ranged and event.physical_keycode==KEY_W:
-  var phase=clock_time
-  var flight=shot.flight if shot.flight!=Transform3D.IDENTITY else shot.launch
   walking=not walking
-  rebuild()
-  clock_time=phase
-  if phase>shot.RELEASE and phase<1.15:shot.flight=flight
-  apply_clip(phase)
+  ranged_title()
   return
  elif event.physical_keycode==KEY_B:
   ranged=not ranged
@@ -423,7 +421,7 @@ func lower_track(row):
  return bone=="pelvis" or bone.begins_with("thigh_") or bone.begins_with("calf_") or bone.begins_with("foot_") or bone.begins_with("ball_")
 
 func prepare_clip():
- var key=6+model_index+2*int(walking) if ranged else model_index*3+pose_index
+ var key=6+model_index if ranged else model_index*3+pose_index
  if clip_cache.has(key):
   tracks=clip_cache[key][0]
   duration=clip_cache[key][1]
@@ -437,10 +435,9 @@ func prepare_clip():
   ranged_keys=JSON.parse_string(FileAccess.get_file_as_string("res://fixtures/Ranged.json"))
  var hip_rotation=[]
  var source_tracks=ranged_keys if ranged else clips[REPORT_POSES[pose_index]]
- if ranged and walking:
-  var pelvis_track=ranged_keys.filter(func(row):return row[0]=="pelvis" and row[1].size()==4)[0]
-  source_tracks=source_tracks.filter(func(row):return not lower_track(row))
-  source_tracks.append(pelvis_track)
+ var base_count=source_tracks.size()
+ if ranged:
+  source_tracks=source_tracks.duplicate()
   for row in clips["Walk_Loop"]:
    if not lower_track(row):continue
    # Two complete strides per shot keep the seam continuous.
@@ -454,7 +451,8 @@ func prepare_clip():
      values.append(row[3][idx])
    source_tracks.append([row[0],row[1],times,values])
    if row[0]=="pelvis" and row[1].size()==4:hip_rotation=source_tracks[-1]
- for data in source_tracks:
+ for idx in source_tracks.size():
+  var data=source_tracks[idx]
   var i=rig.find_bone(data[0])
   if i<0:continue
   var times=PackedFloat32Array(data[2])
@@ -468,7 +466,7 @@ func prepare_clip():
     var target=rig.get_bone_rest(i).basis.orthonormalized().get_rotation_quaternion()
     keys.append((target*rest_q.inverse()*q).normalized())
    else:keys.append(rig.get_bone_rest(i).origin+scalar(k,0)-scalar(data[1],0))
-  tracks.append([i,times,keys,is_same(data,hip_rotation)])
+  tracks.append([i,times,keys,is_same(data,hip_rotation),idx>=base_count])
  clip_cache[key]=[tracks,duration]
  apply_clip(0.)
 
@@ -512,7 +510,9 @@ func update_layers():
   piece[3]=holder.to_local(center)
 
 func apply_clip(time:float):
+ var weight=smoothstep(0.,1.,gait)
  for track in tracks:
+  if track[4] and weight==0.:continue
   var times:PackedFloat32Array=track[1]
   var b=mini(times.bsearch(time),times.size()-1)
   var a=maxi(0,b-1)
@@ -521,11 +521,17 @@ func apply_clip(time:float):
   if track[3]:
    var spine=rig.find_bone("spine_01")
    var aim=rig.get_bone_pose_rotation(track[0])*rig.get_bone_pose_rotation(spine)
-   var hip=keys[a].slerp(keys[b],t)
+   var hip=rig.get_bone_pose_rotation(track[0]).slerp(keys[a].slerp(keys[b],t),weight)
    rig.set_bone_pose_rotation(track[0],hip)
    rig.set_bone_pose_rotation(spine,hip.inverse()*aim)
-  elif keys[0] is Quaternion:rig.set_bone_pose_rotation(track[0],keys[a].slerp(keys[b],t))
-  else:rig.set_bone_pose_position(track[0],keys[a].lerp(keys[b],t))
+  elif keys[0] is Quaternion:
+   var q=keys[a].slerp(keys[b],t)
+   if track[4]:q=rig.get_bone_pose_rotation(track[0]).slerp(q,weight)
+   rig.set_bone_pose_rotation(track[0],q)
+  else:
+   var pos=keys[a].lerp(keys[b],t)
+   if track[4]:pos=rig.get_bone_pose_position(track[0]).lerp(pos,weight)
+   rig.set_bone_pose_position(track[0],pos)
  rig.force_update_all_bone_transforms()
  if not ranged and PROFILES[FILES[mode_index]].size()==4 and contacts.size()==2:
   var hit=contacts[0]
@@ -587,6 +593,18 @@ func apply_clip(time:float):
 
 func _process(dt):
  if testing or paused or duration<=0:return
+ advance(dt)
+
+func advance(dt):
+ if ranged:
+  var release_dt=fposmod(shot.RELEASE-clock_time,duration)
+  if release_dt>0. and release_dt<dt:
+   # Sample the rail at release even when a render frame straddles the shot.
+   gait=move_toward(gait,float(walking),release_dt/BLEND_SECONDS)
+   apply_clip(shot.RELEASE)
+   clock_time=shot.RELEASE
+   dt-=release_dt
+  gait=move_toward(gait,float(walking),dt/BLEND_SECONDS)
  clock_time=fmod(clock_time+dt,duration)
  apply_clip(clock_time if ranged else floor(clock_time*30.)/30.)
 

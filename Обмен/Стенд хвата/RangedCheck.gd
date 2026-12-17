@@ -14,6 +14,9 @@ func run():
   if body==0 and "--walk" in OS.get_cmdline_user_args():
    key.physical_keycode=KEY_W
    lab._unhandled_key_input(key)
+  lab.walking='--walk' in OS.get_cmdline_user_args()
+  lab.gait=float(lab.walking)
+  lab.apply_clip(0.)
   var foot=lab.bone_p("foot_l")
   var stride=0.
   var worst=0.
@@ -38,13 +41,29 @@ func run():
   print("RANGE ",body," stride=",stride," grip_mm=",worst*1000," hand_step=",step," transfer=",transfer," fps=",175000./(Time.get_ticks_msec()-start))
   if "--walk" in OS.get_cmdline_user_args() and stride<.1:quit(1);return
   if transfer>.002 or worst>.002 or step>.1 or not lab.shot.bolt.visible or lab.model_index!=body:quit(1);return
-  lab.clock_time=.72
-  lab.apply_clip(.72)
-  var pos=lab.shot.bolt.global_position
   key.physical_keycode=KEY_W
-  for toggle in 2:
-   lab._unhandled_key_input(key)
-   if lab.clock_time!=.72 or pos.distance_to(lab.shot.bolt.global_position)>.0001:quit(1);return
+  for initial in [false,true]:
+   lab.walking=initial
+   lab.gait=float(initial)
+   lab.clock_time=0.
+   lab.apply_clip(0.)
+   var peak=0.
+   var skeleton=lab.rig
+   for tick in 174:
+    var before=lab.bone_p("foot_l")
+    var other=lab.bone_p("foot_r")
+    if tick in [27,45,95,113,139,145]:
+     var bolt=lab.shot.bolt.global_position
+     lab._unhandled_key_input(key)
+     if skeleton!=lab.rig or bolt!=lab.shot.bolt.global_position:quit(1);return
+    lab.advance(1./60.)
+    peak=maxf(peak,before.distance_to(lab.bone_p("foot_l")))
+    peak=maxf(peak,other.distance_to(lab.bone_p("foot_r")))
+    if tick in [35,53,103,121] and not (lab.gait>0. and lab.gait<1.):quit(1);return
+    if tick==125 and lab.left.to_global(Vector3.UP*lab.PALM).distance_to(lab.shot.bow.to_global(lab.shot.SEAT-lab.shot.TAIL))>.002:quit(1);return
+    await process_frame
+   print("BLEND ",body," start_walk=",initial," peak_foot_m=",peak)
+   if peak>.1 or lab.gait!=float(initial):quit(1);return
  lab.ranged=false
  lab.rebuild()
  if lab.contacts.size()!=2:quit(1);return
