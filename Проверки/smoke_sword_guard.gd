@@ -115,7 +115,7 @@ func run():
  var counts:=[0,0,0,0,0,0]
  for id:int in w.Branches.NODE:
   if w.Branches.is_live(id) and not w.Branches.HYBRIDS.has(id):counts[w.Branches.NODE[id][5]]+=1
- expect(counts==([14,20,15,10,11,18] if expanded else [14,19,15,10,11,15]),"обычные по секторам "+str(counts))
+ expect(counts==([14,20,15,10,15,18] if expanded else [14,19,15,10,11,15]),"обычные по секторам "+str(counts))
  expect(84 in w.Branches.all_links(0) and 118 in w.Branches.all_links(84) and 119 in w.Branches.all_links(84) and 132 in w.Branches.all_links(94),"четыре старых ребра")
  key(KEY_TAB)
  await ticks()

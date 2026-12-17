@@ -8,6 +8,10 @@ var flight:Array[Dictionary]=[]
 var pose_time:=0.
 var combat_clock:=0.
 var bow_slow_ready:=0.
+# Reuses the existing fatigue pool: spend 4 of the remaining 100 - fatigue.
+const SPEAR_EFFORT:=4.
+var spear_travel:=0.
+var spear_exhausted_until:=0.
 var bow_stationary:=0.
 var bow_still_ready:=0.
 var previous_bow_position:=Vector2.INF
@@ -29,7 +33,12 @@ func prepare(w:Node3D,rig:Skeleton3D)->void:
   ik.append(solver)
 func active()->bool:return KINDS.has(world.weapon_id)
 func weapon_reach(kind:String)->float:
- return float(KINDS[kind].reach)+(world.branch_bonus("bow_reach") if kind=="bow" else 0.)
+ return float(KINDS[kind].reach)+world.branch_bonus("bow_reach" if kind=="bow" else "spear_reach")
+func spear_cost()->float:
+ return maxf(1.,SPEAR_EFFORT-(world.branch_bonus("spear_moving_cost") if spear_travel>=2. else 0.))
+func spear_step(moved:float)->void:
+ if world.weapon_id=="spear" and world.hero.is_on_floor():
+  spear_travel=minf(2.,spear_travel+moved)
 func reach()->float:return weapon_reach(world.weapon_id) if active() else 1.9
 func center(target:Node3D)->Vector3:return target.global_position+Vector3.UP*.85
 func clear_line(a:Vector3,b:Vector3)->bool:
@@ -40,6 +49,14 @@ func start(mark:Node3D)->bool:
  if not active() or not swing.is_empty() or world.cooldowns[0]>0. or not allowed(mark,reach()):return false
  var kind:String=world.weapon_id
  var data:Dictionary=KINDS[kind]
+ if kind=="spear":
+  var cost:=spear_cost()
+  if 100.-world.fatigue<cost:
+   spear_exhausted_until=combat_clock+.25
+   return false
+  world.fatigue+=cost
+  spear_travel=0.
+  spear_exhausted_until=0.
  var offset:Vector3=mark.global_position-world.hero.global_position
  world.hero.rotation.y=atan2(offset.x,offset.z)
  world.anim.play("Idle",.08)

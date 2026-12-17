@@ -535,6 +535,8 @@ func set_weapon(id:String)->bool:
   sword_repeat_until=0.
   sword_dash_pending=false
   sword_dash_window=0.
+  ranged_weapon.spear_travel=0.
+  ranged_weapon.spear_exhausted_until=0.
  weapon_id=id
  weapon.visible=not id.is_empty()
  if weapon.visible:
@@ -1056,6 +1058,7 @@ func _physics_process(dt):
  hero.velocity=flat+Vector3.UP*(hero.velocity.y-22*dt)
  hero.move_and_slide()
  var moved=Vector2(hero.position.x-before.x,hero.position.z-before.z).length()
+ ranged_weapon.spear_step(moved)
  if sword_dash_pending and not manual and moved>.035:
   sword_dash_pending=false
   sword_dash_window=2.
@@ -1158,6 +1161,8 @@ func _physics_process(dt):
     hud.text="Печать активирована · %d / 2"%seals.size() if seals.has(key) else "%s · Активировать печать"%panel.key(4)
   if hero.position.distance_to(gate.position)<5:hud.text="Врата открыты" if terrain.gate_open else "Печати  %d / 2"%seals.size()
  if crypt and mine.floor_id==0 and hud.text.is_empty():hud.text=story.crypt_tablet_prompt(panel.key(4))
+ if weapon_id=="spear" and chase and ranged_weapon.combat_clock<ranged_weapon.spear_exhausted_until:
+  hud.text="Мало выносливости для выпада"
  if book_until>Time.get_ticks_msec():hud.text=book_notice
  if hp<=0:get_tree().change_scene_to_file("res://Сцены/Меню.tscn")
 

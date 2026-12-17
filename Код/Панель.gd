@@ -211,6 +211,8 @@ func _process(_dt):
   bars[i].max_value=[world.max_hp(),world.max_mp(),100,100][i]
   bars[i].value=vals[i]
   bars[i].tooltip_text=["Здоровье","Мана","Голод","Усталость"][i]+"  %d / %d"%[vals[i],bars[i].max_value]
+  if i==3 and world.weapon_id=="spear":
+   bars[i].tooltip_text+="\nЗапас для бега и выпадов: %.1f / 100\nОбычный выпад: %.0f"%[100.-world.fatigue,world.ranged_weapon.spear_cost()]
  for i in counts.size():
   counts[i].text=str(amount(quick[i])) if quick[i]!="" else ""
   counts[i].get_parent().disabled=mode!="I" and (amount(quick[i])==0 or world.cd>0)
@@ -848,6 +850,8 @@ func update_tree_card():
  add_catalog_badge(card,selected,274,42)
  bag_label(card,branches.SECTORS[node_data[5]]+" · "+branches.ring_name(node_data[4]),20,82,307,27,15).add_theme_color_override("font_color",Color("ac987d"))
  var description="Ветка видна на карте, но сюда пока нельзя вложить очки." if future else Profiles.DESCRIPTION[selected] if selected<6 else "+%d%s · %s"%[branches.bonus(selected),"%" if node_data[2]==8 else "",branches.STATS[node_data[2]]]
+ if not future and selected==0 and world.weapon_id=="spear":
+  description="Обычный выпад копьём. Нажми ПКМ по цели."
  var expanded_description:String=branches.expanded_detail(selected)
  if not expanded_description.is_empty():description=expanded_description
  var intro=bag_label(card,description,20,118,301,78,19)
@@ -858,7 +862,9 @@ func update_tree_card():
   ("Цена: 1 очко или книга" if world.can_reach_skill(selected) else "Сначала изучи связанный узел"))
  var requirement:String=branches.expanded_requirement(selected)
  if not requirement.is_empty():details+="\n"+requirement
- if selected in [0,1]:
+ if selected==0 and world.weapon_id=="spear":
+  details+="\nУрон до защиты: %.1f\nДальность: %.2f м · откат: %.2f с\nЗапас: %.1f · цена выпада: %.0f"%[world.skill_damage(0),world.ranged_weapon.reach(),world.ranged_weapon.KINDS.spear.cooldown,100.-world.fatigue,world.ranged_weapon.spear_cost()]
+ elif selected in [0,1]:
   details+="\nУрон до защиты: %.1f\nМана: %.2f    Откат: %.2f с"%[world.skill_damage(selected),world.skill_mana_cost(selected),world.skill_cooldown(selected)]
  elif selected==2 and not world.learned_skill(0):details+="\nСначала изучи «Удар»."
  elif not passive:details+="\nМана: %.2f    Откат: %.2f с"%[world.skill_mana_cost(selected),world.skill_cooldown(selected)]
