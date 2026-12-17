@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://Код/МорскойКонтур.gdshaderinc"
 uniform bool crypt;
 uniform bool river=false;
 uniform bool sea=false;
@@ -39,10 +40,8 @@ void fragment(){
   vec3 sand=mix(earth*vec3(1.11,1.08,.88),texture(rock,UV/3.5).rgb*vec3(.91,.90,.70),.26);
   ground=mix(ground,mix(clay,sand,smoothstep(-56.,7.,z)),edge*.88);
  }
- if(sea && UV.x>83. && UV.y>84.){
-  float x=UV.x;
-  float coast=116.+sin((x-250.)*.039)*8.+sin((x-250.)*.013)*10.+pow(1.-smoothstep(84.,162.,x),2.)*233.;
-  float off=UV.y-coast;
+ float off=sea?coast_distance(UV):-64.;
+ if(sea && off>-34.){
   float dunes=8.*(shore_noise(UV*.17)-.5)+3.*(shore_noise(UV*.67)-.5);
   float dune=smoothstep(-18.,-3.,off+dunes);
   vec3 sand=texture(dirt,UV/3.2).rgb*vec3(.91,.83,.68);

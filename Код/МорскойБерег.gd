@@ -1,4 +1,5 @@
 extends Node3D
+const OUTLINE=preload("res://Код/МорскойКонтур.gd")
 const SEA:float=-.72
 const PIER_X:float=250.0
 const PIER_Y:float=1.04
@@ -17,8 +18,20 @@ var wood:Array[Material]=[]
 var stone:StandardMaterial3D
 var shrub:StandardMaterial3D
 var sail:StandardMaterial3D
-static func shoreline(x:float)->float:
+static func legacy_shoreline(x:float)->float:
  return 116.+sin((x-250.)*.039)*8.+sin((x-250.)*.013)*10.+pow(1.-smoothstep(84.,162.,x),2.)*233.
+# Used only to place the existing local strip of shoreline decor, not to classify general water.
+static func shoreline(x:float)->float:
+ var previous:=OUTLINE.signed_distance(x,-24.)
+ for z in range(-20,601,4):
+  var value:=OUTLINE.signed_distance(x,float(z))
+  if previous<0. and value>=0.:return z-4.+4.*(-previous)/(value-previous)
+  previous=value
+ return legacy_shoreline(x)
+
+static func sea_at(x:float,z:float)->bool:
+ return OUTLINE.wet(x,z)
+
 static func route_distance(x:float,z:float)->float:
  var d:float=120.0
  if x<184. or x>272. or z< -128. or z>123.:return d
@@ -28,15 +41,16 @@ static func route_distance(x:float,z:float)->float:
   d=minf(d,near.distance_to(p))
  return d
 static func shape(base:float,x:float,z:float)->float:
- if x>=82. and z>=76.:
-  var edge=z-shoreline(x)
-  var approach=smoothstep(-22.,-5.,edge)
-  var landing=1.15+.45*sin(x*.047)
-  var beach=lerpf(landing,SEA-4.1,smoothstep(-7.,20.,edge))
-  beach=lerpf(beach,SEA-11.,smoothstep(18.,100.,edge))
-  base=lerpf(base,beach,approach)
-  var platform=(1.-smoothstep(2.5,6.6,absf(x-PIER_X)))*smoothstep(93.,105.,z)*(1.-smoothstep(111.,119.,z))
-  base=lerpf(base,PIER_Y,platform)
+ var signed:=OUTLINE.signed_distance(x,z)
+ if signed>=0.:
+  base=SEA-4.1*smoothstep(0.,18.,signed)-6.9*smoothstep(20.,100.,signed)
+ elif signed>-22.:
+  var dry:=SEA+minf(2.4,-signed*.22)
+  base=lerpf(base,dry,smoothstep(-22.,-5.,signed))
+ # Preserve the existing shoreline apron only where the derived outline itself remains dry.
+ if signed<0. and absf(x-PIER_X)<6.6 and z>93. and z<114.:
+  var apron=(1.-smoothstep(2.5,6.6,absf(x-PIER_X)))*smoothstep(93.,105.,z)*(1.-smoothstep(111.,119.,z))
+  base=lerpf(base,PIER_Y,apron)
  if x>=192. and x<=272. and z>=-125. and z<=113.:
   var weight=(1.-smoothstep(5.5,12.5,route_distance(x,z)))*smoothstep(192.,201.,x)
   var ramp=1.03+1.4*(1.-smoothstep(-117.,-72.,z))+.31*sin((z-8.)*.041)*(1.-smoothstep(85.,106.,z))
@@ -51,6 +65,7 @@ func load_materials():
  if sea_mat:return
  sea_mat=ShaderMaterial.new()
  sea_mat.shader=SEA_MATERIAL
+ OUTLINE.bind(sea_mat)
  for c:Color in [Color("#6f5944"),Color("#7b6651"),Color("#79634a"),Color("#634f3f"),Color("#896f54")]:
   var m=ShaderMaterial.new()
   m.shader=TRAIL
@@ -117,6 +132,7 @@ func make_pier(node:Node3D):
  box(pier,"Швартовая_стойка_правая",Vector3(PIER_X+1.39,PIER_Y+.42,PIER_END-.62),Vector3(.23,.82,.24),wood[3])
  box(pier,"Упор_на_торце",Vector3(PIER_X,PIER_Y+.43,PIER_END-.21),Vector3(3.25,.84,.21),wood[1],true)
 func decor(node:Node3D,land:Node,asset:PackedScene,x:float,z:float,scale_v:Vector3,yaw:float):
+ if OUTLINE.signed_distance(x,z)>-.6:return
  var o:Node3D=asset.instantiate()
  node.add_child(o)
  o.position=Vector3(x,land.ground_y(x,z)-.06,z)
@@ -155,37 +171,24 @@ func shore_details(key:Vector2i,node:Node3D,land:Node):
     var z=center_z-rng.randf_range(19.,28.)
     if route_distance(x,z)<4.:continue
     decor(node,land,SOURCE_BIRCH,x,z,Vector3.ONE*rng.randf_range(.58,.88),rng.randf_range(-PI,PI))
-func sea_surface(key:Vector2i,node:Node3D,land:Node):
- var lo=Vector2(key*100)
- if lo.x+100.<90. or lo.y+100.<90.:return
- var st=SurfaceTool.new()
+func sea_surface(key:Vector2i,node:Node3D,_land:Node):
+ if not OUTLINE.maybe_chunk(key):return
+ load_materials()
+ var lo:=Vector2(key*100)
+ var st:=SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var total:=0
- for i in 25:
-  var x=lo.x+i*4.
-  if x<88.:continue
-  var coast0=shoreline(x)-1.2
-  var coast1=shoreline(x+4.)-1.2
-  for j in 25:
-   var z=lo.y+j*4.
-   if z+4.<minf(coast0,coast1):continue
-   for q in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
-    var a=x+q.x*4.
-    var b=maxf(z+q.y*4.,lerpf(coast0,coast1,q.x))
-    var offshore=maxf(0.,b-shoreline(a))
-    var depth=8. if offshore>27. else maxf(0.,SEA-land.terrain_surface_y(a,b))
-    st.set_uv(Vector2(offshore,depth))
-    st.add_vertex(Vector3(a,SEA,b))
-    total+=1
- if total==0:return
+ for q in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+  var p:Vector2=lo+q*100.
+  st.add_vertex(Vector3(p.x,SEA,p.y))
  st.generate_normals()
  st.index()
- var mesh=MeshInstance3D.new()
+ var mesh:=MeshInstance3D.new()
  mesh.name="МорскаяВода"
  mesh.mesh=st.commit()
  mesh.material_override=sea_mat
  mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  node.add_child(mesh)
+
 func boat(node:Node3D):
  var art=Node3D.new()
  art.name="Рыбацкая_лодка"
@@ -221,9 +224,9 @@ func boat(node:Node3D):
  v.material_override=sail
  art.add_child(v)
 func add_chunk(key:Vector2i,p:Node3D,land:Node):
+ sea_surface(key,p,land)
  if key.x<0 or key.y<0:return
  load_materials()
- sea_surface(key,p,land)
  shore_details(key,p,land)
  DETAILS.ground_grass(self,p,land,key)
  if key==Vector2i(2,1):

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://Код/МорскойКонтур.gdshaderinc"
 render_mode cull_disabled, diffuse_burley;
 varying vec3 world_p;
 uniform bool mouth=false;
@@ -26,7 +27,7 @@ void fragment(){
  float swell=n(flow2+vec2(n(flow2*.43)*1.7,0.));
  float breaks=n(vec2(q.x*.25,q.y*.85+TIME*.27)+n(flow2*.8)*1.2);
  float sparkle=smoothstep(.79,.94,breaks)*smoothstep(.22,.62,swell)*.057;
- float distance_from_coast=max(0.,q.y-(116.+sin((q.x-250.)*.039)*8.+sin((q.x-250.)*.013)*10.));
+ float distance_from_coast=max(0.,coast_distance(q));
  vec3 salt=mix(mix(vec3(.225,.285,.238),vec3(.087,.205,.194),smoothstep(0.,2.4,d)),vec3(.073,.151,.185),smoothstep(1.,31.,distance_from_coast));
  ALBEDO=mix(river_color,salt+(swell-.5)*.055+sparkle,join);
  ROUGHNESS=.53;

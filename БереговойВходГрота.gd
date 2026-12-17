@@ -25,7 +25,7 @@ func _ready():
   save_session()
 
 func build_door():
- var z:float=Coast.shoreline(X)-7.
+ var z:float=Coast.legacy_shoreline(X)-7.
  gateway=Node3D.new()
  add_child(gateway)
  gateway.position=Vector3(X,terrain.ground_y(X,z),z)
@@ -73,7 +73,7 @@ func build_door():
  glow.position=Vector3(1.1,1.3,1.0)
 
 func return_to()->Vector3:
- var z:float=Coast.shoreline(X)-11.
+ var z:float=Coast.legacy_shoreline(X)-11.
  return Vector3(X,terrain.ground_y(X,z)+.02,z)
 
 func _unhandled_input(e):

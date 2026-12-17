@@ -26,6 +26,7 @@ func _ready():
  terrain_mat.shader=preload("res://Код/Тропа.gdshader")
  terrain_mat.set_shader_parameter("river",rivers_enabled and not crypt)
  terrain_mat.set_shader_parameter("sea",sea_enabled and not crypt)
+ if sea_enabled and not crypt:sea.OUTLINE.bind(terrain_mat)
  for k in ["grass","paving","dirt","rock"]:
   var names={"grass":"aerial_grass_rock","paving":"cobblestone_floor_01","dirt":"dirt_floor","rock":"rocky_terrain_02"}
   terrain_mat.set_shader_parameter(k,load("res://Ресурсы игры/"+names[k]+"_diff_1k.jpg"))

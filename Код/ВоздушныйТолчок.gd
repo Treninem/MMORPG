@@ -92,7 +92,7 @@ func displace(w,mark:Node3D)->String:
    if hit.is_empty() or hit.normal.y<.75:return "ground"
    if absf(float(hit.position.y)-start.y)>MAX_TOTAL_STEP:return "ledge"
    if not w.crypt and w.terrain.rivers_enabled and absf(sample.x-w.terrain.rivers.center(sample.z))<w.terrain.rivers.width(sample.z,w.terrain.sea_enabled) and hit.position.y<=w.terrain.rivers.LEVEL+.04:return "water"
-   if not w.crypt and w.terrain.sea_enabled and sample.z>w.terrain.sea.shoreline(sample.x)-8. and hit.position.y<=w.terrain.sea.SEA+.04:return "water"
+   if not w.crypt and w.terrain.sea_enabled and w.terrain.sea.sea_at(sample.x,sample.z) and hit.position.y<=w.terrain.sea.SEA+.04:return "water"
    if is_zero_approx(s):next.y=hit.position.y
   var head_from:=previous+Vector3.UP*.58
   var head_to:=next+Vector3.UP*.58

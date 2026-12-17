@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://Код/МорскойКонтур.gdshaderinc"
 render_mode cull_disabled, diffuse_burley;
 varying vec3 world_p;
 void vertex(){world_p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
@@ -9,8 +10,9 @@ float n(vec2 p){
 }
 void fragment(){
  vec2 q=world_p.xz;
- float offshore=UV.x;
- float depth=UV.y;
+ float offshore=coast_distance(q);
+ if(offshore<0.) discard;
+ float depth=4.1*smoothstep(0.,18.,offshore)+6.9*smoothstep(20.,100.,offshore);
  vec3 shallow=vec3(.225,.285,.238), tide=vec3(.087,.205,.194), deep=vec3(.073,.151,.185);
  vec3 wet=mix(mix(shallow,tide,smoothstep(0.,2.4,depth)),deep,smoothstep(1.,31.,offshore));
  vec2 adrift=vec2(q.x*.094,q.y*.31+TIME*.085);

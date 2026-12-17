@@ -102,6 +102,7 @@ func surface(from_z:float,to_z:float,node:Node3D,land:Node):
  var m=ShaderMaterial.new()
  m.shader=WATER
  m.set_shader_parameter("mouth",connects_sea)
+ if connects_sea:land.sea.OUTLINE.bind(m)
  obj.material_override=m
  obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  node.add_child(obj)
