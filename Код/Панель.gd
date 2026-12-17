@@ -3,6 +3,7 @@ var world
 var danger
 var aim=false
 var aim_id=1
+const Backpack=preload("res://Код/ДорожныйРюкзак.gd")
 const Accessories=preload("res://Код/Аксессуары.gd")
 const Water=preload("res://Код/ВодныйИмпульс.gd")
 const Air=preload("res://Код/ВоздушныйТолчок.gd")
@@ -61,6 +62,7 @@ func _ready():
   items[id]=[Accessories.title(id),""]
  items["book_path"]=["Книга пути",""]
  items["book_skill"]=["Книга навыка",""]
+ items[Backpack.ID]=[Backpack.NAME,""]
  items["wood"]=["Деревянные заготовки","nature/log_stack.glb"]
  items["fiber"]=["Растительное волокно","Долина/Flower_3_Group.gltf"]
  var sex=get_tree().get_meta("model","Male")
@@ -221,7 +223,11 @@ func use(id):
  if id in ["book_path","book_skill"]:
   tree()
   return
- if Accessories.contains(id):
+ if id==Backpack.ID:
+  if not world.equip_capacity_item(id):
+   if mode=="I":inspect_item(id)
+   return
+ elif Accessories.contains(id):
   if not world.equip_accessory(id):
    if mode=="I":inspect_item(id)
    return
@@ -451,6 +457,16 @@ func inventory():
    b.tooltip_text=items[id][0]+" · ПКМ: снять"
    b.gui_input.connect(right_click.bind(id))
   bag_center(window,"Аксессуар %d"%(i+1),x,y+116,114,27,17)
+ var pack_worn:bool=world.equipment.get(Backpack.SLOT,"")==Backpack.ID
+ var pack_slot=inv_slot(window,960,849,72,72,Color("ad8651"),inspect_item.bind(Backpack.ID) if pack_worn else Callable())
+ pack_slot.name="BackpackSlot"
+ if pack_worn:
+  inventory_preview(pack_slot,Backpack.ID,5,5,62,62)
+  pack_slot.tooltip_text=Backpack.NAME+" · ПКМ: снять"
+  pack_slot.gui_input.connect(right_click.bind(Backpack.ID))
+ else:
+  pack_slot.tooltip_text="Пусто · слот рюкзака"
+ bag_center(window,"Спина",940,922,112,25,17)
  var bag=panel_at(window,1166,130,703,701)
  bag.add_theme_stylebox_override("panel",skin(Color("171411"),Color("947647")))
  var lining=put(bag,Control.new(),2,2,699,697)
@@ -530,7 +546,7 @@ func inventory_preview(p,id,x,y,w,h):
  if Profiles.WEAPONS.has(id):
   preview(p,Profiles.WEAPONS[id].path,x,y,w,h,false,{},true)
   return
- var art:Texture2D=Accessories.icon(id) if Accessories.contains(id) else preload("res://Код/ИконкиПредметов.gd").get_icon(id)
+ var art:Texture2D=Backpack.ICON if id==Backpack.ID else (Accessories.icon(id) if Accessories.contains(id) else preload("res://Код/ИконкиПредметов.gd").get_icon(id))
  if art:
   var card=TextureRect.new()
   card.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -552,7 +568,7 @@ func inventory_preview(p,id,x,y,w,h):
  var svg='<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg"><path d="M12 12 49 9 54 15 53 53 18 58 11 52Z" fill="#c4a26a" stroke="#382b27" stroke-width="3"/><path d="M13 13 48 10 51 46 16 52Z" fill="'+color+'" stroke="#b48e5a" stroke-width="3"/><path d="M27 27 33 19 39 27 33 39Z" fill="#e1bf7b"/><path d="M18 53 51 49" stroke="#f4e3b6" stroke-width="3"/></svg>'
  if img.load_svg_from_string(svg)==OK:icon.texture=ImageTexture.create_from_image(img)
 func inventory_kind(id):
- return 1 if id in Profiles.WEAPONS or id in Wardrobe.IDS or Accessories.contains(id) else 3 if id in ["ore","herb","bone","fiber","wood","book_path","book_skill"] else 2
+ return 1 if id==Backpack.ID or id in Profiles.WEAPONS or id in Wardrobe.IDS or Accessories.contains(id) else 3 if id in ["ore","herb","bone","fiber","wood","book_path","book_skill"] else 2
 func _restore_bag_scroll(scroll:ScrollContainer,position:int)->void:
  if not is_instance_valid(scroll) or not scroll.is_inside_tree():return
  await get_tree().process_frame
@@ -621,7 +637,14 @@ func inspect_item(id):
  title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  var detail="Количество: %d"%amount(id)
  var comparison=""
- if Accessories.contains(id):
+ if id==Backpack.ID:
+  detail="Вместимость +%d ячейки"%(Backpack.EXTRA_ROWS*world.bag_capacity.COLUMNS)
+  if world.equipment.get(Backpack.SLOT,"")==id:
+   var candidate:Dictionary=world.equipment.duplicate()
+   candidate.erase(Backpack.SLOT)
+   if not world.bag_capacity.can_change_worn(world.bag,world.bottles,world.equipment,world.weapon_id,candidate,world.weapon_id):
+    comparison="Освободи ячейки, чтобы снять рюкзак."
+ elif Accessories.contains(id):
   detail=Accessories.kind_name(id)+" · без бонусов"
   if Accessories.worn_slot(world.equipment,id).is_empty() and Accessories.free_slot(world.equipment).is_empty():
    comparison="Оба слота заняты. Сними один аксессуар."
@@ -644,13 +667,13 @@ func inspect_item(id):
  bag_btn(info,"×",667,6,30,30,info.queue_free,17)
  if id not in ["ore","bone","fiber","wood"]:
   var equipped=id==world.weapon_id or id in world.equipment.values()
-  var gear:bool=id in Profiles.WEAPONS or id in Wardrobe.IDS or Accessories.contains(id)
+  var gear:bool=id==Backpack.ID or id in Profiles.WEAPONS or id in Wardrobe.IDS or Accessories.contains(id)
   var action=bag_btn(info,("Снять" if equipped else "Надеть") if gear else "Дерево навыков" if id in ["book_path","book_skill"] else "Использовать",516,42,145,42,use.bind(id),17)
   action.disabled=Accessories.contains(id) and not equipped and Accessories.free_slot(world.equipment).is_empty()
 
 var craft_recipe_index:=0
 func craft_catalog()->Array:
- return Wardrobe.IDS+Profiles.WEAPON_RECIPES.keys()
+ return Wardrobe.IDS+Profiles.WEAPON_RECIPES.keys()+[Backpack.ID]
 var craft_example:=false
 func crafting(show_example=false):
  open_page("I","",310,155,1300,770)
@@ -660,13 +683,14 @@ func crafting(show_example=false):
  bag_label(window,"Снаряжение",44,75,520,36,22)
  var catalog:=craft_catalog()
  craft_recipe_index=clampi(craft_recipe_index,0,catalog.size()-1)
- var weapon_group:=craft_recipe_index>=Wardrobe.IDS.size()
- var start:=Wardrobe.IDS.size() if weapon_group else 0
- var end:=catalog.size() if weapon_group else Wardrobe.IDS.size()
- for i in 2:
-  var tab=bag_btn(window,["Доспехи","Оружие"][i],715+i*230,76,210,39,select_craft_recipe.bind(Wardrobe.IDS.size() if i else 0),19)
+ var groups:=[0,Wardrobe.IDS.size(),catalog.size()-1,catalog.size()]
+ var group:=2 if craft_recipe_index>=groups[2] else (1 if craft_recipe_index>=groups[1] else 0)
+ var start:int=groups[group]
+ var end:int=groups[group+1]
+ for i in 3:
+  var tab=bag_btn(window,["Доспехи","Оружие","Рюкзаки"][i],715+i*171,76,158,39,select_craft_recipe.bind(groups[i]),19)
   tab.toggle_mode=true
-  tab.set_pressed_no_signal(i==int(weapon_group))
+  tab.set_pressed_no_signal(i==group)
  var left=panel_at(window,43,123,500,532)
  left.add_theme_stylebox_override("panel",MenuMetal.slot(144,144,Color("596480"),0))
  bag_head(bag_label(left,"Рецепты",18,11,460,43,30))
@@ -696,7 +720,7 @@ func crafting(show_example=false):
  preview_box.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("64543d"),0))
  inventory_preview(preview_box,id,18,13,160,160)
  bag_label(right,"Основной эффект",249,110,396,32,20).add_theme_color_override("font_color",gold)
- var effect:="Физический урон +%.0f"%Profiles.WEAPONS[id].physical if weapon_group else "Броня +%.0f"%Wardrobe.ARMOR[index]
+ var effect:="Вместимость +%d ячейки"%(Backpack.EXTRA_ROWS*world.bag_capacity.COLUMNS) if id==Backpack.ID else ("Физический урон +%.0f"%Profiles.WEAPONS[id].physical if group==1 else "Броня +%.0f"%Wardrobe.ARMOR[index])
  bag_head(bag_label(right,effect,249,146,396,51,30))
  if craft_example and id==world.story.STARTER_RECIPE:
   var example=bag_label(right,"На дощечке: два мелких стежка, третий через край. Сначала скрути волокно.",249,194,396,78,20)

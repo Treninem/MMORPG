@@ -3,9 +3,9 @@ extends RefCounted
 const COLUMNS:=6
 const BASE_ROWS:=20
 const BASE_SLOTS:=COLUMNS*BASE_ROWS
-# Providers must be explicitly registered by gameplay once their item, recipe and art are approved.
+const Backpack=preload("res://Код/ДорожныйРюкзак.gd")
 # id -> {"slot":"back" or "accessory_*", "extra_rows": int}
-var providers:Dictionary={}
+var providers:Dictionary={Backpack.ID:{"slot":Backpack.SLOT,"extra_rows":Backpack.EXTRA_ROWS}}
 
 func capacity(equipment:Dictionary)->int:
  var rows:=BASE_ROWS

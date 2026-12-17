@@ -103,7 +103,6 @@ func report_full_bag()->void:
  book_until=Time.get_ticks_msec()+3000
 
 func equip_capacity_item(id:String)->bool:
- # No shipping provider yet: callers must register approved items and UI first.
  var entry:Dictionary=bag_capacity.providers.get(id,{})
  if entry.is_empty() or bag.get(id,0)<1:return false
  var slot:String=entry.get("slot","")
@@ -121,6 +120,7 @@ func equip_capacity_item(id:String)->bool:
  return false
 
 func craft_cost(id:String)->Dictionary:
+ if id==bag_capacity.Backpack.ID:return bag_capacity.Backpack.RECIPE
  if Profiles.WEAPON_RECIPES.has(id):return Profiles.WEAPON_RECIPES[id]
  var i:=Wardrobe.IDS.find(id)
  return Wardrobe.COST[i] if i>=0 else {}
@@ -138,10 +138,14 @@ func can_craft(id:String)->bool:
 func craft_item(id:String)->bool:
  if not can_craft(id):return false
  var cost:=craft_cost(id)
- var previous_bag:Dictionary=bag.duplicate() if story.track_craft(id) else {}
+ var must_save:bool=id==bag_capacity.Backpack.ID
+ var previous_bag:Dictionary=bag.duplicate() if story.track_craft(id) or must_save else {}
  for resource in cost:bag[resource]-=cost[resource]
  bag[id]=bag.get(id,0)+1
  if not story.crafted(id):
+  bag=previous_bag
+  return false
+ if must_save and not save_session():
   bag=previous_bag
   return false
  if Profiles.WEAPON_RECIPES.has(id):save_session()
