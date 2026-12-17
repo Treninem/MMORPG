@@ -87,13 +87,54 @@ func apply_attributes(delta:Array)->bool:
  points-=spent
  save_session()
  return true
+var bag_capacity=preload("res://Код/ВместимостьСумки.gd").new()
+
+func inventory_capacity()->int:
+ return bag_capacity.capacity(equipment)
+
+func carried_stacks()->Dictionary:
+ return bag_capacity.counts(bag,bottles,equipment,weapon_id)
+
+func can_receive_items(deltas:Dictionary)->bool:
+ return bag_capacity.accepts(bag,bottles,equipment,weapon_id,deltas)
+
+func report_full_bag()->void:
+ book_notice="Нет свободной ячейки в сумке"
+ book_until=Time.get_ticks_msec()+3000
+
+func equip_capacity_item(id:String)->bool:
+ # No shipping provider yet: callers must register approved items and UI first.
+ var entry:Dictionary=bag_capacity.providers.get(id,{})
+ if entry.is_empty() or bag.get(id,0)<1:return false
+ var slot:String=entry.get("slot","")
+ if slot.is_empty():return false
+ var next:=equipment.duplicate()
+ if next.get(slot,"")==id:next.erase(slot)
+ else:next[slot]=id
+ if not bag_capacity.can_change_worn(bag,bottles,equipment,weapon_id,next,weapon_id):
+  report_full_bag()
+  return false
+ var previous:=equipment
+ equipment=next
+ if save_session():return true
+ equipment=previous
+ return false
+
 func craft_cost(id:String)->Dictionary:
  if Profiles.WEAPON_RECIPES.has(id):return Profiles.WEAPON_RECIPES[id]
  var i:=Wardrobe.IDS.find(id)
  return Wardrobe.COST[i] if i>=0 else {}
-func can_craft(id:String)->bool:
+func has_craft_materials(id:String)->bool:
  var cost:=craft_cost(id)
  return not cost.is_empty() and cost.keys().all(func(resource):return bag.get(resource,0)>=cost[resource])
+
+func can_craft(id:String)->bool:
+ if not has_craft_materials(id):return false
+ var cost:=craft_cost(id)
+ var deltas:Dictionary={}
+ for resource in cost:deltas[resource]=-int(cost[resource])
+ deltas[id]=deltas.get(id,0)+1
+ return can_receive_items(deltas)
 func craft_item(id:String)->bool:
  if not can_craft(id):return false
  var cost:=craft_cost(id)
@@ -107,13 +148,18 @@ func craft_item(id:String)->bool:
  return true
 func equip_accessory(id:String)->bool:
  if not Accessories.contains(id) or bag.get(id,0)<1:return false
+ var next:=equipment.duplicate()
  var worn:String=Accessories.worn_slot(equipment,id)
  if not worn.is_empty():
-  equipment.erase(worn)
+  next.erase(worn)
  else:
   var slot:String=Accessories.free_slot(equipment)
   if slot.is_empty():return false
-  equipment[slot]=id
+  next[slot]=id
+ if not bag_capacity.can_change_worn(bag,bottles,equipment,weapon_id,next,weapon_id):
+  report_full_bag()
+  return false
+ equipment=next
  save_session()
  return true
 
@@ -121,8 +167,13 @@ func equip_item(id:String)->bool:
  var i=Wardrobe.IDS.find(id)
  if i<0 or bag.get(id,0)<1:return false
  var slot=Wardrobe.SLOTS[i]
- if equipment.get(slot,"")==id:equipment.erase(slot)
- else:equipment[slot]=id
+ var next:=equipment.duplicate()
+ if next.get(slot,"")==id:next.erase(slot)
+ else:next[slot]=id
+ if not bag_capacity.can_change_worn(bag,bottles,equipment,weapon_id,next,weapon_id):
+  report_full_bag()
+  return false
+ equipment=next
  Wardrobe.apply(hero_model,get_tree().get_meta("model","Male")=="Female",equipment,avatar_look().get("clothes",{}))
  return true
 var learned:Array=[]
@@ -641,7 +692,11 @@ func set_weapon(id:String)->bool:
  return true
 func equip_weapon(id:String)->bool:
  if not Profiles.WEAPONS.has(id) or bag.get(id,0)<1:return false
- return set_weapon("" if weapon_id==id else id)
+ var next_weapon:="" if weapon_id==id else id
+ if not bag_capacity.can_change_worn(bag,bottles,equipment,weapon_id,equipment,next_weapon):
+  report_full_bag()
+  return false
+ return set_weapon(next_weapon)
 func play(p,s):
  for k in p.get_animation_list():
   if s in k.to_lower():
@@ -1268,13 +1323,17 @@ func collect():
     return true
    continue
   if hero.position.distance_to(o.position)<2.4:
+   var item:String=o.get_meta("resource_id",{"Кость":"bone","Руда":"ore","Хлеб":"bread","Мясо":"meat","Сундук":"mana"}.get(str(o.name),"herb"))
+   var count:=int(o.get_meta("resource_count",1))
+   if not can_receive_items({item:count}):
+    report_full_bag()
+    return true
    var list=get_tree().get_meta("harvest",[])
    list.append(str(o.name))
    get_tree().set_meta("harvest",list)
    if not o.get_meta("keep_after_harvest",false):o.hide()
    loot.erase(o)
-   var item=o.get_meta("resource_id",{"Кость":"bone","Руда":"ore","Хлеб":"bread","Мясо":"meat","Сундук":"mana"}.get(str(o.name),"herb"))
-   bag[item]=bag.get(item,0)+int(o.get_meta("resource_count",1))
+   bag[item]=bag.get(item,0)+count
    if item=="wood":save_session()
    if str(o.name)=="Сундук" and award_book(PATH_BOOK,"first_chest"):save_session()
    return true

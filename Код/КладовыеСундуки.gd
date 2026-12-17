@@ -65,6 +65,9 @@ func prompt(key:String)->String:
 func try_open(world)->bool:
  if not valid_profile() or opened() or not reachable(world):return false
  var row:Array=ROWS[kind]
+ if not world.can_receive_items(row[5]):
+  world.report_full_bag()
+  return true
  var ha:Array=get_tree().get_meta("harvest",[])
  var updated:=ha.duplicate()
  updated.append(save_key())

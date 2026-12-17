@@ -352,7 +352,7 @@ func confirm():
  open_pause_page("confirm","Вернуться в меню?",680,390,560,270)
  menu_button(window,"Да",40,140,200,50,world.action.bind(4))
  menu_button(window,"Отмена",300,140,200,50,close)
-var bag_page=0
+var bag_scroll_position:=0
 func inv_center(p,s,x,y,w,h,sz=18):
  var o=label(p,s,x,y,w,h,sz)
  o.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -464,39 +464,66 @@ func inventory():
   if filter==i:
    b.disabled=true
    b.add_theme_color_override("font_disabled_color",pale)
- var list=[]
- for id in order:
-  if amount(id)<=0 or id==world.weapon_id or id in world.equipment.values():continue
-  if filter and filter!=inventory_kind(id):continue
+ var stacks:Dictionary=world.carried_stacks()
+ var list:Array=[]
+ var display_order:Array=order.duplicate()
+ for id in stacks:
+  if id not in display_order:display_order.append(id)
+ for id in display_order:
+  if not stacks.has(id):continue
+  if filter and (filter!=inventory_kind(id) or not items.has(id)):continue
   list.append(id)
- var pages=maxi(1,ceili(list.size()/30.))
- bag_page=clampi(bag_page,0,pages-1)
- for i in 30:
-  var x=33+(i%6)*108
-  var y=111+floori(i/6.)*106
-  var idx=bag_page*30+i
-  if idx>=list.size():
-   var empty=panel_at(bag,x,y,96,96)
-   empty.add_theme_stylebox_override("panel",MenuMetal.slot(96,96,Color("64543d"),2))
+ var scroll=put(bag,ScrollContainer.new(),33,111,660,522)
+ scroll.name="BagScroll"
+ scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+ scroll.follow_focus=true
+ var bar:VScrollBar=scroll.get_v_scroll_bar()
+ bar.custom_minimum_size.x=15.
+ bar.add_theme_stylebox_override("scroll",skin(Color("231e18"),Color("493c2b")))
+ bar.add_theme_stylebox_override("grabber",skin(Color("655238"),Color("a98b55")))
+ bar.add_theme_stylebox_override("grabber_highlight",skin(Color("806743"),Color("d4b775")))
+ bar.add_theme_stylebox_override("grabber_pressed",skin(Color("98794c"),Color("e2c784")))
+ var rail=Control.new()
+ rail.name="BagCells"
+ var columns:int=world.bag_capacity.COLUMNS
+ var capacity:int=world.inventory_capacity()
+ var cell_count:=maxi(capacity,ceili(float(list.size())/columns)*columns)
+ rail.custom_minimum_size=Vector2(636.,ceilf(float(cell_count)/columns)*106.-10.)
+ scroll.add_child(rail)
+ var empty_style=MenuMetal.slot(96,96,Color("64543d"),2)
+ for i in cell_count:
+  var x=(i%columns)*108
+  var y=(i/columns)*106
+  if i>=list.size():
+   var empty=panel_at(rail,x,y,96,96)
+   empty.add_theme_stylebox_override("panel",empty_style)
    empty.mouse_filter=MOUSE_FILTER_IGNORE
    continue
-  var id=list[idx]
+  var id=list[i]
+  var known:bool=items.has(id)
   var tone=Color("657e63") if inventory_kind(id)==1 else Color("426983") if inventory_kind(id)==2 else Color("9b7450")
-  var b=inv_slot(bag,x,y,96,96,tone,inspect_item.bind(id))
-  b.tooltip_text=items[id][0]
-  b.gui_input.connect(right_click.bind(id))
-  b.set_drag_forwarding(drag_item.bind(id),can_item,drop_item.bind(id))
-  inventory_preview(b,id,9,7,78,78)
-  if amount(id)>1:
-   var count=bag_center(b,str(amount(id)),64,67,26,22,18)
+  var b=inv_slot(rail,x,y,96,96,tone,inspect_item.bind(id) if known else Callable())
+  if not known:
+   b.tooltip_text="Предмет из сохранения · "+str(id)
+   bag_center(b,"?",26,17,44,55,33)
+  else:
+   b.tooltip_text=items[id][0]
+   b.gui_input.connect(right_click.bind(id))
+   b.set_drag_forwarding(drag_item.bind(id),can_item,drop_item.bind(id))
+   inventory_preview(b,id,9,7,78,78)
+  if stacks[id]>1:
+   var count=bag_center(b,str(stacks[id]),53,67,38,22,18)
    count.add_theme_font_override("font",MENU_ACTION)
    count.add_theme_color_override("font_outline_color",Color("0c0a08"))
    count.add_theme_constant_override("outline_size",5)
- bag_label(bag,"Занято ячеек: %d"%list.size(),35,650,272,36,17).add_theme_color_override("font_color",gold)
- if pages>1:
-  bag_label(bag,"%d / %d"%[bag_page+1,pages],496,649,74,36,17)
-  bag_btn(bag,"‹",578,648,38,37,move_bag_page.bind(-1)).disabled=bag_page<=0
-  bag_btn(bag,"›",630,648,38,37,move_bag_page.bind(1)).disabled=bag_page>=pages-1
+ _restore_bag_scroll.call_deferred(scroll,bag_scroll_position)
+ var slots_used:="Занято: %d / %d"%[stacks.size(),capacity]
+ if filter:slots_used+="  ·  Показано: %d"%list.size()
+ if stacks.size()>capacity:slots_used+="  ·  Переполнено"
+ var used=bag_label(bag,slots_used,35,650,637,36,17)
+ used.name="BagUsage"
+ used.add_theme_color_override("font_color",gold)
  bag_label(window,"ЛКМ · сведения    /    ПКМ · надеть, снять или использовать",1178,986,688,44,16).add_theme_color_override("font_color",Color("c4b391"))
 func inventory_preview(p,id,x,y,w,h):
  # Match the scene equipped on the character; preview renders the item only once.
@@ -526,9 +553,15 @@ func inventory_preview(p,id,x,y,w,h):
  if img.load_svg_from_string(svg)==OK:icon.texture=ImageTexture.create_from_image(img)
 func inventory_kind(id):
  return 1 if id in Profiles.WEAPONS or id in Wardrobe.IDS or Accessories.contains(id) else 3 if id in ["ore","herb","bone","fiber","wood","book_path","book_skill"] else 2
-func move_bag_page(step:int):
- bag_page+=step
- inventory()
+func _restore_bag_scroll(scroll:ScrollContainer,position:int)->void:
+ if not is_instance_valid(scroll) or not scroll.is_inside_tree():return
+ await get_tree().process_frame
+ if not is_instance_valid(scroll) or not scroll.is_inside_tree():return
+ scroll.scroll_vertical=position
+ scroll.get_v_scroll_bar().value_changed.connect(_remember_bag_scroll)
+
+func _remember_bag_scroll(position:float)->void:
+ bag_scroll_position=int(position)
 func drop_inv_quick(at,id,i):
  drop_quick(at,id,i)
  inventory.call_deferred()
@@ -572,7 +605,7 @@ func right_click(e,id):
  if e is InputEventMouseButton and e.pressed and e.button_index==2:use(id)
 func choose_filter(i):
  filter=i
- bag_page=0
+ bag_scroll_position=0
  inventory()
 func inspect_item(id):
  var old=window.get_node_or_null("Info")
@@ -647,7 +680,7 @@ func crafting(show_example=false):
   inventory_preview(row,id,9,10,57,57)
   row.get_child(0).mouse_filter=MOUSE_FILTER_IGNORE
   bag_head(bag_label(row,items[id][0],77,8,355,36,24))
-  var recipe_status=bag_label(row,"Можно создать" if available else "Не хватает материалов",77,44,355,24,18)
+  var recipe_status=bag_label(row,"Можно создать" if available else ("Нет места в сумке" if world.has_craft_materials(id) else "Не хватает материалов"),77,44,355,24,18)
   recipe_status.add_theme_color_override("font_color",Color("cbe4ae") if available else Color("efbcaa"))
   if i==craft_recipe_index:
    var marker=put(row,ColorRect.new(),447,15,4,50)
